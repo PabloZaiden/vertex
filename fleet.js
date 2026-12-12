@@ -1,0 +1,225 @@
+import * as T from 'three'
+const V=T.Vector3
+// The first patrol is in view at takeoff. Later flights enter over the skyline.
+const routes=[[0,0,81,57,24,0],[4,44,96,12,38,1],[5,-44,103,-22,43,2]]
+export const types=[
+ {name:'SEGADOR',hp:6,range:36,pace:27,scale:.86,delay:1,damage:10},
+ {name:'CENTINELA',hp:9,range:68,pace:18,scale:1.06,delay:1.55,damage:19},
+ {name:'BASTIÓN',hp:15,range:52,pace:13,scale:1.36,delay:1.3,damage:9},
+ {name:'ECLIPSE',hp:38,range:60,pace:20,scale:2.18,delay:1.25,damage:12},
+ {name:'MANTA',hp:8,range:49,pace:35,scale:1.04,delay:.73,damage:12},
+ {name:'AVISPA',hp:5,range:34,pace:41,scale:.84,delay:.61,damage:9}
+]
+export function buildFleet({warmModels,scene,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring}){
+ const templates=types.map(({scale},type)=>{
+ const root=group(),hull=group(root)
+ hull.name='hull';hull.scale.setScalar(scale)
+ const dark=0x101422,trim=[0xbc3215,0x2a9fa7,0xe38230,0xefac4b,0x6f51ea,0x9cdd33][type]
+ const heavy=type===2||type===3,winged=type>=4
+ const armor=heavy?0x414354:0x52667a
+ const blade=new T.ConeGeometry(.5,1,5)
+ part(hull,dark,0,.48,0,2.05,2.45,1.27,gem)
+ part(hull,armor,0,-.57,0,1.33,.62,1)
+ part(hull,metal,0,1.86,0,.9,1.1,.99,gem)
+ plate(hull,armor,0,2.07,0,1.02,.87,1.04,.74)
+ part(hull,dark,0,1.88,.39,.82,.4,.34)
+ part(hull,red,0,1.91,.57,.55,.087,.12)
+ const eye=glow(hull,0,1.88,.67,1.8,0xff3714);eye.name='eye'
+ part(hull,trim,0,.71,.55,.48,.48,.24).rotation.z=.785
+ part(hull,red,0,.71,.69,.26,.26,.16).rotation.z=.785
+ for(let j=0;j<4;j++)part(hull,j===2?trim:steel,0,.19-j*.157,.46,.94-j*.065,.105,.15)
+ for(const side of [-1,1]){
+ shell(hull,side,armor,[[.04,1.21],[.83,1.53],[1.27,1.19],[.92,.61],[.29,.39],[.04,.81]],.19,.5,.047)
+ shell(hull,side,steel,[[.12,1.26],[.86,1.54],[1.21,1.22],[.81,1.09],[.24,1.02]],.65,.095,.022)
+ shell(hull,side,armor,[[.04,2.49],[.34,2.36],[.51,2.12],[.15,1.99],[.04,2.04]],.26,.29,.023)
+ shell(hull,side,steel,[[.42,1.93],[.49,2.04],[.37,1.54],[.14,1.44],[.08,1.75]],.27,.23,.024)
+ for(let k=0;k<4;k++)part(hull,metal,side*(.36+.126*k),.75+.044*k,.715,.071,.19,.083).rotation.z=-side*.38
+ for(let k=0;k<3;k++)shell(hull,side,armor,[[.28,.39-.24*k],[.91,.62-.24*k],[.73,.28-.24*k],[.33,.12-.24*k]],.14,.37,.023)
+ part(hull,trim,side*.72,.92,.724,.65,.12,.09).rotation.z=side*.33
+ part(hull,metal,side*.88,.71,-.51,.68,1.85,.83).rotation.z=-side*.26
+ glow(hull,side*.69,-.16,-.62,1.43,0xff5016)
+ if(heavy||type===5)part(hull,trim,side*.42,2.35,-.05,.33,1.03,.46,blade).rotation.z=-side*.46
+ if(winged||type===1){
+ for(let i=0;i<(type===5?2:1);i++){
+ const length=type===4?4.9:type===1?2.8:3.12
+ const angle=(i?2.17:type===1?.43:1.02)*-side
+ const pin=group(hull);pin.position.set(side*.79,.88,-.67);pin.rotation.z=angle
+ part(pin,armor,0,length*.43,0,1.09,length,.57,blade)
+ part(pin,trim,-side*.24,length*.39,.12,.17,length*.86,.16).rotation.z=-side*.09
+ part(pin,red,0,length*.71,.12,.045,length*.34,.046)
+ combinePanels(pin)
+ }
+ }
+ const leg=group(hull);leg.name='leg'+side;leg.position.set(.43*side,-.67,0)
+ part(leg,dark,0,-.61,0,.72,1.23,.74,gem)
+ part(leg,armor,side*.13,-.46,.11,.53,.82,.69).rotation.z=-side*.18
+ part(leg,trim,0,-1.05,.25,.48,.44,.42)
+ part(leg,steel,0,-1.54,-.18,.54,1.13,.63).rotation.x=.29
+ part(leg,dark,0,-2.12,-.27,.57,.34,.92)
+ part(leg,red,0,-2.28,-.36,.31,.14,.37)
+ glow(leg,0,-2.39,-.41,1.33,0xff562e)
+ combinePanels(leg)
+ const arm=group(hull);arm.name='wing'+side;arm.position.set(side*1.18,1.03,0)
+ plate(arm,armor,side*.1,.04,0,heavy?1.31:1,heavy?1.26:.98,1.05,.84).rotation.z=-side*.29
+ shell(arm,side,armor,[[-.31,.29],[.26,heavy?.87:.61],[.64,.27],[.81,-.32],[.38,-.51],[-.21,-.24]],.19,.26,.055)
+ part(arm,metal,side*.22,-.081,.47,.51,.51,.23,ring)
+ part(arm,steel,side*.22,-.081,.478,.32,.32,.09,gem)
+ for(let k=0;k<3;k++)part(arm,metal,side*.19,-1.15-k*.21,.629,.52,.081,.094).rotation.x=-.29
+ part(arm,trim,side*.24,.29,.07,.87,.18,1.11).rotation.z=-side*.32
+ part(arm,dark,0,-.78,0,.6,1.2,.59,gem)
+ part(arm,steel,0,-1.41,.22,heavy?1:.64,1.19,.78).rotation.x=-.34
+ part(arm,trim,0,-1.48,.655,.23,.77,.12).rotation.x=-.34
+ part(arm,dark,0,-2.02,.53,.63,.54,.56)
+ if(type===0||type===5)part(arm,trim,side*.23,-2,.23,.38,1.67,.32,blade).rotation.x=2.81
+ if(heavy||type===1){
+ part(arm,dark,side*.31,-1.72,.05,.6,1.85,.77)
+ part(arm,red,side*.31,-2.65,.05,.43,.19,.5)
+ }
+ combinePanels(arm)
+ }
+ if(type===3){
+ const rotor=group(hull);rotor.name='rotor'
+ part(rotor,dark,0,0,-1.02,7,7,1.8,ring)
+ part(rotor,red,0,0,-.91,6.08,6.08,.24,new T.TorusGeometry(.44,.009,6,64))
+ for(let j=0;j<12;j++){
+ const a=j*Math.PI/6
+ part(rotor,armor,3.17*Math.cos(a),3.17*Math.sin(a),-1,1.13,.55,.59).rotation.z=a
+ const pod=part(rotor,steel,3.66*Math.cos(a),3.66*Math.sin(a),-.85,1.24,.63,1.31)
+ pod.rotation.z=a
+ for(const [dia,depth,c] of [[.69,-.18,dark],[.53,-.12,trim],[.35,-.085,red]]){
+ part(rotor,c,3.78*Math.cos(a),3.78*Math.sin(a),depth,dia,dia,.32,ring)
+ }
+ for(let k=-1;k<=1;k++)part(rotor,metal,3.13*Math.cos(a)-k*.14*Math.sin(a),3.13*Math.sin(a)+k*.14*Math.cos(a),-.13,.43,.071,.12).rotation.z=a
+ }
+ combinePanels(rotor)
+ }
+ combinePanels(hull)
+ scene.remove(root);warmModels.push(root)
+ return root
+ })
+ return (wave,formation=routes)=>formation.map(([type,x,y,z,length,id])=>{
+ const g=templates[type].clone(),base=types[type]
+ const level=Math.min(12,wave-1)
+ const spec={...base,pace:base.pace+level*.95,damage:base.damage+Math.floor(level*.66),delay:base.delay*(1-level*.023)}
+ scene.add(g)
+ const mark=document.createElement('div')
+ mark.className='contact';mark.hidden=true;document.getElementById('contacts').append(mark)
+ const f={g,type,id,wave,spec,h:spec.hp,home:new V(x,y,z),length,mark,
+ hull:g.getObjectByName('hull'),rotor:g.getObjectByName('rotor'),eye:g.getObjectByName('eye'),
+ legs:[g.getObjectByName('leg-1'),g.getObjectByName('leg1')],
+ wings:[g.getObjectByName('wing-1'),g.getObjectByName('wing1')],
+ breakTime:0,slip:0,side:id%2?1:-1,wind:0,wait:.62+id%3*.34,stun:0,active:false,aim:new V(),velocity:new V(),screen:new V()}
+ g.position.copy(route(f,0))
+ return f
+ })
+}
+function route(f,t){
+ const p=f.home.clone(),phase=t*.24+f.id*1.75
+ p.z+=Math.sin(phase)*f.length
+ p.y+=Math.sin(phase*1.46)*3
+ return p
+}
+export function flyEnemy(f,dt,time,pos,blocked,shoot){
+ const p=f.g.position,dist=p.distanceTo(pos),spec=f.spec
+ const clear=blocked(p,pos)===1
+ f.active=dist<148
+ const chasing=f.active&&clear
+ const direction=pos.clone().sub(p).normalize()
+ const side=new V(direction.z,0,-direction.x).normalize()
+ f.stun=Math.max(0,f.stun-dt)
+ f.breakTime-=dt;f.slip-=dt
+ const phase=time*(f.type===5?1.92:1.13)+f.id*1.74
+ const fast=f.type===4||f.type===5
+ const desired=direction.clone().multiplyScalar(dist>110?Math.min(76,53+f.wave*3):spec.pace)
+ if(chasing){
+ const distanceGoal=f.enraged?40:spec.range
+ const closing=T.MathUtils.clamp((dist-distanceGoal)*1.95,-spec.pace*.72,spec.pace)
+ desired.copy(direction).multiplyScalar(closing)
+ // Crossing passes, circling escorts, and brief retreats between attacks.
+ if(f.type===4){
+ desired.addScaledVector(side,f.side*28)
+ desired.y+=Math.sin(phase*1.24)*14
+ }else if(f.type===5){
+ desired.addScaledVector(side,Math.sin(phase)*18)
+ desired.y+=Math.cos(phase)*14
+ // After firing, sweep across the pilot instead of diving into them.
+ if(f.wait>1&&dist<45)desired.addScaledVector(side,16*f.side)
+ }else{
+ desired.addScaledVector(side,f.side*(f.type===2?7:13)+Math.sin(phase)*6)
+ desired.y+=Math.cos(phase)*(f.type===1?11:5)
+ }
+ if(f.wind>0)desired.multiplyScalar(.78)
+ if(f.breakTime>0){
+ desired.addScaledVector(side,f.side*(fast?45:30))
+ desired.y+=f.side*21
+ }
+ // Ease out of close passes, leaving room to catch them with turbo.
+ const retreat=1-T.MathUtils.smoothstep(dist,10,26)
+ desired.addScaledVector(direction,-retreat*14)
+ }else if(!clear){
+ desired.y=pos.y>p.y||p.y<178?31:4
+ }
+ if(f.stun<=0)f.velocity.lerp(desired,1-Math.exp(-dt*(fast?7:5)))
+ const next=p.clone().addScaledVector(f.velocity,dt)
+ if(blocked(p,next,1.6)===1)p.copy(next)
+ else{
+ const vertical=p.clone();vertical.y=next.y
+ if(blocked(p,vertical,1)===1&&next.y>p.y)p.y=next.y
+ else p.y+=dt*18
+ f.velocity.set(0,16,0);f.side*=-1
+ }
+ p.y=T.MathUtils.clamp(p.y,6,215)
+ const heading=chasing?pos:p.clone().add(f.velocity)
+ const facing=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(heading,p,new V(0,1,0)))
+ f.g.quaternion.slerp(facing,1-Math.exp(-dt*6))
+ f.hull.rotation.z=Math.sin(time*1.8+f.id)*.11+f.stun*1.45+f.velocity.dot(side)*.014
+ f.hull.rotation.x=f.stun*1.17
+ const power=f.wind>0?1-f.wind/spec.delay:0
+ f.eye.scale.setScalar(1.55+power*4)
+ if(f.rotor)f.rotor.rotation.z+=dt*(f.enraged?2.8:.54)*(1+power*2)
+ f.wings.forEach((w,i)=>{
+ const sign=i?1:-1
+ const sweep=Math.sin(phase*2.1)*sign
+ w.rotation.set(-.36+sweep*.27-power*1.47,0,sign*(.25+.19*sweep+.18*power))
+ f.legs[i].rotation.set(.38+.35*sweep+Math.min(.73,f.velocity.length()*.012),0,sign*.15)
+ })
+ f.hull.rotation.x+=Math.min(.72,f.velocity.length()*.014)*(1-power)
+ f.hull.position.y=.19*Math.sin(phase*2)
+ f.wait-=dt
+ f.ready=chasing&&dist<110&&f.stun<=0&&f.wait<=0
+ if(!chasing||f.stun>0){f.wind=0;return}
+ if(f.wind>0){
+ f.wind-=dt
+ if(f.wind<=0){
+ shoot(f)
+ f.wait=f.enraged?1.2:2.4
+ }
+ }
+}
+
+// Only one enemy can telegraph an attack. Rotate through nearby fighters
+// and leave recovery time even when the entire wave is in range.
+export function attackDirector(){
+ let next=0,last=null,sequence=0
+ return {
+ reset(){next=0;last=null;sequence=0},
+ fired(time,wave,attacker){
+ const pace=Math.min(1,(wave-1)/9)
+ const variation=[.45,1.05,.08,.74][sequence++%4]
+ next=time+3.25+.65*(1-pace)+variation+(attacker.enraged?-.32:0)
+ last=attacker
+ },
+ rest(until){next=Math.max(next,until)},
+ choose(time,foes,pos){
+ if(time<next||foes.some(f=>f.wind>0))return null
+ let chosen=null,best=-Infinity
+ for(const f of foes){
+ if(!f.ready||f.h<=0)continue
+ const score=Math.min(5,-f.wait)+(f.type===3?2:0)-(f===last?5:0)-f.g.position.distanceTo(pos)*.007
+ if(score>best){best=score;chosen=f}
+ }
+ if(chosen)chosen.wind=chosen.spec.delay
+ return chosen
+ }
+ }
+}
