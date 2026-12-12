@@ -22,13 +22,13 @@ export function display(app,notify){
   const full=!!current()
   for(const b of buttons){
    b.hidden=!full&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)
-   b.title=b.ariaLabel=full?'Salir de pantalla completa':'Pantalla completa'
+   b.title=b.ariaLabel=full?'Exit fullscreen':'Fullscreen'
    b.setAttribute('aria-pressed',String(full))
   }
  }
  function unavailable(){
   const iphone=/iPhone|iPod|iPad/.test(navigator.userAgent)
-  const tip=iphone?'Safari → Compartir → Añadir a pantalla de inicio → Abrir como app web.':'Pantalla completa no disponible aquí. Abre el juego en una pestaña propia.'
+  const tip=iphone?'Safari → Share → Add to Home Screen → Open as Web App.':'Fullscreen unavailable. Open the game in its own tab.'
   if(document.getElementById('menu').hidden)notify(tip)
   else document.getElementById('tip').textContent=tip
  }

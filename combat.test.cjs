@@ -59,7 +59,7 @@ function blockedAll(p,q,padding=0,contact=null){
  }
  return {full:measure(blockedAll),grid:measure(blocked)}
  })
- console.log('24 000 consultas de colisión',collisionTimes)
+ console.log('24,000 collision checks',collisionTimes)
  const reverse=page.locator('#reverse')
  const pad=await page.locator('#pad').boundingBox(),button=await reverse.boundingBox()
  if(button.x+button.width>pad.x)throw Error('180 overlaps joystick')
@@ -102,7 +102,7 @@ function blockedAll(p,q,padding=0,contact=null){
  return foes.map(f=>Math.round(f.g.position.distanceTo(pos)))
  })
  if(gaps.some(d=>d<225))throw Error('Pursuer closed the gap at full throttle')
- console.log('Persecución desde 170 m, distancia después de 3 s',gaps)
+ console.log('Pursuit starting at 170 m, distance after 3 s',gaps)
  await page.touchscreen.tap(gas.x+gas.width/2,gas.y+gas.height/2)
  await page.evaluate(()=>{
  for(let i=0;i<100;i++)test.tick(1/60)
@@ -113,7 +113,7 @@ function blockedAll(p,q,padding=0,contact=null){
  for(let i=0;i<100;i++)test.tick(1/60)
  if(test.state().speed>.1)throw Error('Throttle did not hold hover')
  })
- console.log('OK — palanca, crucero y giro de 180° multitáctil')
+ console.log('OK — throttle, cruise and multitouch 180° turn')
  await page.evaluate(()=>{test.release();test.reset();test.hold('brake');test.tick(.016)})
  const target=await page.locator('#target').boundingBox()
  await page.touchscreen.tap(target.x+16,target.y+16)
@@ -135,7 +135,7 @@ function blockedAll(p,q,padding=0,contact=null){
  f.g.position.copy(pos);f.g.position.z-=6;f.aim.copy(pos)
  for(const e of foes){e.wait=30;e.wind=0}
  shoot(f);step(1)
- ok(shots[0].t>2.95&&document.querySelector('#alert').textContent.includes('MISIL'),'3 second warning')
+ ok(shots[0].t>2.95&&document.querySelector('#alert').textContent.includes('MISSILE'),'3 second warning')
  const before=pos.clone(),heading=state().yaw
  dodge();step(45)
  const travel=pos.clone().sub(before)
@@ -149,7 +149,7 @@ function blockedAll(p,q,padding=0,contact=null){
  step(36)
  ok(state().roll<=0,'roll completed')
  const {yaw}=state()
- for(const [angle,label] of [[0,'FRENTE'],[Math.PI/2,'DERECHA'],[Math.PI,'ATRÁS'],[-Math.PI/2,'IZQUIERDA']]){
+ for(const [angle,label] of [[0,'AHEAD'],[Math.PI/2,'RIGHT'],[Math.PI,'BEHIND'],[-Math.PI/2,'LEFT']]){
  f.g.position.copy(pos)
  f.g.position.x+=Math.sin(angle-yaw)*12
  f.g.position.z-=Math.cos(angle-yaw)*12
@@ -286,7 +286,7 @@ function blockedAll(p,q,padding=0,contact=null){
  assert(max===1&&gap>3.4&&times.length>=6,'poor pacing: '+times)
  return {count:times.length,max,minimumGap:gap.toFixed(2)}
  })
- console.log('60 s / 12 enemigos',pacing)
+ console.log('60 s / 12 enemies',pacing)
  await page.evaluate(()=>{test.release();test.reset()})
  await page.mouse.move(360,170);await page.mouse.down()
  await page.evaluate(()=>{test.dodge();test.tick(1/60)})
@@ -313,7 +313,7 @@ function blockedAll(p,q,padding=0,contact=null){
  step(32)
  if(attacker.h>0)throw Error('Counter failed')
  })
- console.log('OK — golpe en cola y contraataque a 48 m')
- console.log('OK — '+count+' rivales, oleadas, rumbo por arrastre, alertas 360°, evasión, Nova, derrumbe, reinicio, misiles y jefe')
+ console.log('OK — queued punch and counterattack at 48 m')
+ console.log('OK — '+count+' enemies, waves, drag steering, 360° warnings, dodge, Nova, collapse, reset, missiles and boss')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

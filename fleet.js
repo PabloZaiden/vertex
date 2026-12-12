@@ -3,12 +3,12 @@ const V=T.Vector3
 // The first patrol is in view at takeoff. Later flights enter over the skyline.
 const routes=[[0,0,81,57,24,0],[4,44,96,12,38,1],[5,-44,103,-22,43,2]]
 export const types=[
- {name:'SEGADOR',hp:6,range:36,pace:27,scale:.86,delay:1,damage:10},
- {name:'CENTINELA',hp:9,range:68,pace:18,scale:1.06,delay:1.55,damage:19},
- {name:'BASTIÓN',hp:15,range:52,pace:13,scale:1.36,delay:1.3,damage:9},
+ {name:'REAPER',hp:6,range:36,pace:27,scale:.86,delay:1,damage:10},
+ {name:'SENTINEL',hp:9,range:68,pace:18,scale:1.06,delay:1.55,damage:19},
+ {name:'BASTION',hp:15,range:52,pace:13,scale:1.36,delay:1.3,damage:9},
  {name:'ECLIPSE',hp:38,range:60,pace:20,scale:2.18,delay:1.25,damage:12},
  {name:'MANTA',hp:8,range:49,pace:35,scale:1.04,delay:.73,damage:12},
- {name:'AVISPA',hp:5,range:34,pace:41,scale:.84,delay:.61,damage:9}
+ {name:'WASP',hp:5,range:34,pace:41,scale:.84,delay:.61,damage:9}
 ]
 export function buildFleet({warmModels,scene,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring}){
  const templates=types.map(({scale},type)=>{

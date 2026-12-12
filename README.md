@@ -1,18 +1,20 @@
 # Vértice
 
-Juego de vuelo y combate en tercera persona para navegadores con WebGL 2. Sobreviví a las oleadas en Bahía Norte con controles táctiles o por inclinación.
+A third-person flight and combat game for WebGL 2 browsers. Survive waves of enemies over North Bay using touch or tilt controls.
 
-## Jugar
+## Play
 
-El archivo `index.html` incluye el juego y las texturas. Para servirlo localmente, ejecutá `python3 -m http.server 8080` y abrí http://localhost:8080. Para usar el giroscopio desde otro dispositivo, accedé por HTTPS y concedé permiso al sensor.
+The standalone `index.html` includes the game and its textures. To serve it locally, run `python3 -m http.server 8080` and open http://localhost:8080. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
-Deslizá la palanca derecha hacia arriba para acelerar y hacia abajo para frenar. Soltala para fijar la velocidad de 0 a 270 km/h. Con teclado, usá ↑ y ↓ para ajustar de a 5 km/h, Espacio para ir a fondo y Mayús izquierda para detenerte.
+Slide the right-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
 
-## Desarrollo
+Drag to steer and aim. Tap an enemy to lock on. Hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
 
-Con Node.js y npm instalados, ejecutá `npm ci` y después `npm run build` para regenerar `index.html` a partir de `shell.html`, `game.js` y los módulos del juego.
+## Development
 
-- `npm test` ejecuta las pruebas de controles, pantalla completa y combate con Chromium en Linux.
-- `node bench.cjs index.html /tmp/vertice.png --turbo` mide el renderizado y comprueba la precarga del turbo.
+Install Node.js and npm, then run `npm ci` and `npm run build` to rebuild `index.html` from `shell.html`, `game.js`, and the game modules.
 
-Los créditos de las texturas están en [assets/README.md](assets/README.md).
+- `npm test` runs controls, fullscreen, and combat tests in Chromium on Linux.
+- `node bench.cjs index.html /tmp/vertice.png --turbo` measures rendering time and checks that the first acceleration uses preloaded graphics resources.
+
+See [texture credits](assets/README.md) and [design direction](DESIGN.md).

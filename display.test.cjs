@@ -24,6 +24,6 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {display} from '.
  Object.assign(pinch,{touches:[{},{}],scale:1.3})
  if(el.dispatchEvent(pinch))throw Error('Pinch')
  })
- console.log('OK — pantalla completa, salida y gestos simulados')
+ console.log('OK — fullscreen, exit and simulated gestures')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -19,7 +19,7 @@ for(const sign of [1,-1]){
 }
 assert.equal(Math.abs(axis(1,0,25,false)),0)
 assert.equal(axis(-160,175,25,false),1)
-console.log('OK — horizontal ±90°, centro, giro, altura e inversión')
+console.log('OK — landscape ±90°, center, steering, pitch and inversion')
 import {phoneAngle,controls} from './motion.mjs'
 for(const side of [-1,1]){
  const expected=side===1?90:270
@@ -41,4 +41,4 @@ for(const side of [-1,1]){
 }
 assert.equal(phoneAngle(0,0,0,-90,true),270)
 assert.equal(phoneAngle(44,0,90,90,true),0)
-console.log('OK — cámara izquierda/derecha, rotación bloqueada, intercambio y aislamiento de ejes')
+console.log('OK — camera left/right, rotation lock, axis swap and isolation')

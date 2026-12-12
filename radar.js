@@ -1,5 +1,5 @@
 const tau=Math.PI*2
-const labels=['FRENTE','DELANTE DER.','DERECHA','ATRÁS DER.','ATRÁS','ATRÁS IZQ.','IZQUIERDA','DELANTE IZQ.']
+const labels=['AHEAD','FRONT RIGHT','RIGHT','REAR RIGHT','BEHIND','REAR LEFT','LEFT','FRONT LEFT']
 export function radar(canvas,alert,warning){
  const ctx=canvas.getContext('2d')
  const path=(x,y,r,a=0,b=tau)=>{ctx.beginPath();ctx.arc(x,y,r,a,b)}
@@ -42,7 +42,7 @@ export function radar(canvas,alert,warning){
  const a=direction(lead.g.position,pos,yaw)
  const name=labels[(Math.round(a*8/tau)%8+8)%8]
  warning.style.transform='rotate('+a+'rad)'
- alert.textContent='MISIL'+(count>1?' ×'+count:'')+'  ·  '+name+'  '+Math.max(.1,lead.t).toFixed(1)+' s'
+ alert.textContent='MISSILE'+(count>1?' ×'+count:'')+'  ·  '+name+'  '+Math.max(.1,lead.t).toFixed(1)+' s'
  alert.classList.toggle('urgent',lead.t<.85)
  }else alert.textContent=''
  return count>0

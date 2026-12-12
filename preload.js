@@ -29,11 +29,11 @@ export async function preload({renderer,scene,camera,draw,extras,status}){
  if(o.isInstancedMesh&&o.count===0)o.count=1
  o.visible=true;o.frustumCulled=false
  })
- status('Preparando la ciudad y el combate',45)
+ status('Preparing the city and combat systems',45)
  draw(scene,camera,54)
  await gpuReady(gl)
  // Compile the normal light count too, while inactive pools are visible.
- status('Preparando el vuelo y el turbo',82)
+ status('Preparing flight controls and thrusters',82)
  for(const [o] of saved)if(o.isLight)o.visible=activeLights.has(o)
  draw(scene,camera,54)
  await gpuReady(gl)

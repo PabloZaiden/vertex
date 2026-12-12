@@ -619,8 +619,8 @@ let raw,rotationTimer
 function calibrate(){
  raw=null
  playing=false;release();base=sample=null;ax=ay=0;lastReading=performance.now()
- $('hint').textContent='Sostén el teléfono en posición de vuelo.'
- $('detected').textContent='Detectando…'
+ $('hint').textContent='Hold your phone in your usual flying position.'
+ $('detected').textContent='Detecting…'
  $('menu').hidden=$('hud').hidden=true;$('setup').hidden=false
  $('go').disabled=true;$('dot').style.transform=''
 }
@@ -629,9 +629,9 @@ function centerPhone(){
  const mode=$('orientation').value
  angle=mode==='auto'?phoneAngle(...raw,screen.orientation?.angle,window.orientation,innerWidth>innerHeight):Number(mode)
  base=sample=angles(...raw,angle)
- $('detected').textContent=({0:'Vertical',90:'Cámara a la izquierda',180:'Vertical invertido',270:'Cámara a la derecha'})[angle]
+ $('detected').textContent=({0:'Portrait',90:'Camera on the left',180:'Upside down',270:'Camera on the right'})[angle]
  $('go').disabled=false
- $('hint').textContent='Baja el lado derecho para girar. Acerca el borde superior para subir.'
+ $('hint').textContent='Tilt right to turn. Pull the top edge toward you to climb.'
  read()
 }
 window.addEventListener('deviceorientation',e=>{
@@ -676,11 +676,11 @@ async function start(sensor){
  }
  }catch{}
  fly(false)
- if(sensor)message('Sin acceso al sensor · Joystick activo')
+ if(sensor)message('Motion access unavailable · Joystick enabled')
 }
 setInterval(()=>{
  if(tilt&&performance.now()-lastReading>3500){
- if(!playing&&!base){fly(false);message('Sin datos del sensor · Joystick activo')}
+ if(!playing&&!base){fly(false);message('No motion data · Joystick enabled')}
  else{ax=ay=0}
  }
 },400)
@@ -689,12 +689,12 @@ function pause(){
  if(!playing)return
  playing=false;tilt=false;release();engine?.update(false,0,0)
  $('menu').hidden=false;$('hud').hidden=true
- $('title').textContent=hp<=0?'FIN':'PAUSA'
+ $('title').textContent=hp<=0?'GAME OVER':'PAUSED'
  saveBest()
- $('info').textContent=clock(survival)+' · Oleada '+wave+' · '+kills+' bajas · '+points+' pts'
- $('record').textContent='RÉCORD  '+clock(bestTime)
+ $('info').textContent=clock(survival)+' · Wave '+wave+' · '+kills+(kills===1?' kill':' kills')+' · '+points+' pts'
+ $('record').textContent='BEST  '+clock(bestTime)
  $('again').hidden=false
- $('tip').textContent=hp<=0?'Elige un control para volver a volar.':'Elige un control para continuar.'
+ $('tip').textContent=hp<=0?'Choose your controls to play again.':'Choose your controls to resume.'
 }
 $('pause').onclick=pause
 document.onvisibilitychange=()=>{if(document.hidden)pause()}
@@ -827,12 +827,12 @@ function reinforcements(){
  }
  foes.push(...fleet(wave,wave===1?undefined:routes))
  nextWave=time+Math.max(14,25-wave)
- if(wave>1){message('OLEADA '+wave+(boss?'  ·  ECLIPSE':'  ·  +'+count+' NAVES'));notice=2;beep(270,550,.32)}
+ if(wave>1){message('WAVE '+wave+(boss?'  ·  ECLIPSE':'  ·  +'+count+' HOSTILES'));notice=2;beep(270,550,.32)}
 }
 function charge(value){
  const before=energy
  energy=Math.min(100,energy+value)
- if(before<100&&energy===100){beep(550,1140,.36);message('NOVA LISTA');notice=1.25}
+ if(before<100&&energy===100){beep(550,1140,.36);message('NOVA READY');notice=1.25}
 }
 const novaField=createNova(scene,glow)
 function nova(){
@@ -917,7 +917,7 @@ function hitEnemy(f,amount,close=false,special=false){
  if(f.type===3&&!f.enraged&&f.h<=f.spec.hp/2){
  f.enraged=true;f.wait=1.25;f.wind=0
  burst(f.g.position,true);shake=.17
- message('ECLIPSE  /  FASE II');beep(115,445,.56,'triangle')
+ message('ECLIPSE  /  PHASE II');beep(115,445,.56,'triangle')
  }
  burst(f.g.position.clone().addScaledVector(force,-1.42*f.spec.scale),false,close)
  return
@@ -930,14 +930,14 @@ function hitEnemy(f,amount,close=false,special=false){
  hp=Math.min(100,hp+(close?10:2))
  if(!special)charge(close?13:6)
  streak=1.45
- $('combo').textContent=(close?'REMATE':'BAJA')+'  +'+reward+(combo>1?'   ×'+combo:'')
+ $('combo').textContent=(close?'FINISHER':'KILL')+'  +'+reward+(combo>1?'   ×'+combo:'')
  if(orbit.target===f)orbit.target=null
  if(previous===f)previous=null
  f.mark.remove();remove(foes,f)
  beep(124,22,.43,'sawtooth')
  if(!foes.length){
  nextWave=Math.min(nextWave,time+3.5)
- message('OLEADA '+wave+' SUPERADA');notice=2
+ message('WAVE '+wave+' CLEARED');notice=2
  }
 }
 const hostile=hostiles({scene,glow,shots,beep,burst,blocked,combinePanels})
@@ -969,10 +969,10 @@ function dodge(){
  cool=0
  if(chain>0)chain=Math.max(4,chain)
  director.rest(time+2.1)
- message('EVASIÓN PERFECTA');notice=.72
+ message('PERFECT DODGE');notice=.72
  beep(440,940,.23)
  }else{
- if(threatened){message('MISIL EVADIDO');notice=.67}
+ if(threatened){message('MISSILE EVADED');notice=.67}
  beep(115,530,.31,'triangle')
  }
 }
@@ -998,7 +998,7 @@ function reverseStep(dt){
  return turnSide*Math.sin(Math.PI*after)
 }
 $('dodge').onpointerdown=dodge
-$('again').onclick=()=>{reset();$('title').textContent='VÉRTICE';$('info').textContent='Supervivencia · Nueva partida';$('tip').textContent='Elige un control para despegar.'}
+$('again').onclick=()=>{reset();$('title').textContent='VÉRTICE';$('info').textContent='Survival · New game';$('tip').textContent='Choose your controls to take off.'}
 function meleeReach(){return armor>0?56:38}
 function attack(dt,nearest){
  const held=keys.hit||keys.KeyE
@@ -1011,7 +1011,7 @@ function attack(dt,nearest){
  dash={victim:nearest,from:pos.clone(),elapsed:0,side:strikeIndex===2?-1:1,duration:.17+distance*(armor>0?.002:.004)+(strikeIndex===3?.11:0)}
  keys.trigger=false
  beep(102,450,.24,'triangle')
- }else if(notice<=0){message('Acércate a '+meleeReach()+' m para golpear');notice=.87}
+ }else if(notice<=0){message('Get within '+meleeReach()+' m to punch');notice=.87}
  }
  if(!dash)return
  const d=dash,f=d.victim
@@ -1142,7 +1142,7 @@ function tick(dt){
  let dir=new V(0,0,-1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ'))
  if(novaAge>.85&&!dash&&(melee<=0||roll>0))pos.addScaledVector(dir,dt*(speed+surgeRoll*31))
  pos.y=clamp(pos.y,4,218)
- if(Math.abs(pos.x)>515||Math.abs(pos.z)>725){yaw+=Math.PI;pos.x=clamp(pos.x,-514,514);pos.z=clamp(pos.z,-724,724);message('Regreso a la ciudad')}
+ if(Math.abs(pos.x)>515||Math.abs(pos.z)>725){yaw+=Math.PI;pos.x=clamp(pos.x,-514,514);pos.z=clamp(pos.z,-724,724);message('Returning to the city')}
  for(let t of currentLot(pos)){
  let dx=pos.x-t.x,dz=pos.z-t.z,a=t.w/2+1.6-Math.abs(dx),b=t.d/2+1.6-Math.abs(dz)
  if(a>0&&b>0&&pos.y<t.h+4){
@@ -1208,17 +1208,17 @@ function tick(dt){
  }
  if(aimPoint){
  const b=buildingAim.building
- $('enemy').textContent='TORRE · '+b.life+'/'+b.max
+ $('enemy').textContent='TOWER · '+b.life+'/'+b.max
  $('enemyLife').style.width=(100*b.life/b.max)+'%'
  }
  $('enemyBox').hidden=!lock&&!aimPoint
  $('hit').classList.toggle('on',!!nearest&&melee<=0)
- $('hitText').textContent=link>0?['GOLPE','GANCHO','PATADA','GOLPE'][strikeIndex]:'GOLPE'
+ $('hitText').textContent=link>0?['PUNCH','HOOK','KICK','PUNCH'][strikeIndex]:'PUNCH'
  $('dodge').style.setProperty('--cd',Math.min(100,100*Math.max(0,recovery)/1.16)+'%')
- $('dodgeText').textContent=recovery>0?recovery.toFixed(1)+' s':'EVADIR'
+ $('dodgeText').textContent=recovery>0?recovery.toFixed(1)+' s':'DODGE'
  $('fire').classList.toggle('ready',armor>0)
  $('counter').hidden=armor<=0||roll>0
- if(armor>0)$('counter').textContent='DAÑO ×2  ·  GOLPE 56 m  ·  '+armor.toFixed(1)+' s'
+ if(armor>0)$('counter').textContent='DAMAGE ×2  ·  PUNCH 56 m  ·  '+armor.toFixed(1)+' s'
  $('combo').hidden=streak<=0
  const nav=orbit.target||next
  $('nav').hidden=!nav||nav===lock||!!inBattle
@@ -1248,15 +1248,15 @@ function tick(dt){
  incoming(dt);particles(dt)
  $('hud').style.boxShadow=damage>0?'inset 0 0 55px #ff1739':novaAge<1?'inset 0 0 '+Math.round(94*(1-novaAge))+'px #46dfff':armor>0?'inset 0 0 22px #f99b35aa':''
  $('life').style.width=Math.max(hp,0)+'%'
- $('score').textContent='◆ '+Math.max(0,hp)+'  /  '+kills+(kills===1?' BAJA':' BAJAS')+'  ·  '+Math.round(speed*3.6)+' km/h'
- $('mission').textContent=clock(survival)+'  ·  OLA '+wave+'  ·  '+points+' PTS'
+ $('score').textContent='◆ '+Math.max(0,hp)+'  /  '+kills+(kills===1?' KILL':' KILLS')+'  ·  '+Math.round(speed*3.6)+' km/h'
+ $('mission').textContent=clock(survival)+'  ·  WAVE '+wave+'  ·  '+points+' PTS'
  $('nova').style.setProperty('--energy',energy+'%')
  $('nova').classList.toggle('charged',energy>=100)
- $('novaCharge').textContent=energy>=100?'LISTA':energy+'%'
+ $('novaCharge').textContent=energy>=100?'READY':energy+'%'
  if(hp<=0)pause()
 }
 reset()
-$('record').textContent='RÉCORD  '+clock(bestTime)
+$('record').textContent='BEST  '+clock(bestTime)
 let last=performance.now()
 function frame(now){
  let dt=Math.min(.05,(now-last)/1000);last=now
@@ -1299,13 +1299,13 @@ T.DefaultLoadingManager.onLoad=async()=>{
  await preload({renderer:r,scene,camera:cam,draw:renderFlight,extras,status:loadingStatus})
  warmModels.length=0
  showFire(fx);trails(0,0,cam);seed=initialSeed
- loadingStatus('Listo',100)
+ loadingStatus('Ready',100)
  last=performance.now()
  frame(last)
  $('menu').inert=false
  $('loading').hidden=true
  }catch(err){
  console.error(err)
- $('loadStep').textContent='No se pudo iniciar el juego. Recargá la página.'
+ $('loadStep').textContent='Unable to start the game. Reload the page to try again.'
  }
 }
