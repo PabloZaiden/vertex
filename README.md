@@ -1,6 +1,6 @@
-# Vértice
+# Vertex
 
-A third-person flight and combat game for WebGL 2 browsers. Survive waves of enemies over North Bay using touch or tilt controls.
+Explore six districts in Free Roam, complete the Campaign or fight waves in Survival. Tap the radar for the map and hangar. Tap the gold objective to navigate. At zero throttle, strafe in hover or land on rooftops and streets. Campaign and Free Roam share upgrades saved in this browser.
 
 ## Play
 

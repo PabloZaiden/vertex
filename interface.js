@@ -1,0 +1,109 @@
+// The tactical console lives outside the flight HUD so map gestures cannot steer.
+export function mount(){
+ const $=id=>document.getElementById(id)
+ $('menu').querySelector('small').textContent='NORTH BAY   /   FLIGHT OPERATIONS'
+ $('title').insertAdjacentHTML('afterend',`<div id="modes" role="group" aria-label="Game mode">
+ <button data-mode="campaign">Campaign</button><button data-mode="roam">Free Roam</button><button data-mode="rush">Survival</button></div>`)
+ $('hud').insertAdjacentHTML('beforeend',`
+ <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>
+ <button id="objective" hidden></button>
+ <button id="atlas" aria-label="Open map and hangar">MAP</button>
+ <button id="scan">SCAN</button>
+ <button id="stance">LAND</button><button id="grab" hidden>SLAM</button><button id="jump" hidden>JUMP</button>
+ <div id="radio" hidden></div><div id="escapeHint" hidden></div>`)
+ $('app').insertAdjacentHTML('beforeend',`
+ <section id="console" hidden>
+ <div class="opsHead"><small>VERTEX / OPS</small><button id="chart">Map</button><button id="bay">Hangar</button><button id="guide">Pilot</button><button id="back">Resume</button></div>
+ <div id="opsBody"></div></section>`)
+ const style=document.createElement('style')
+ style.textContent=`
+ #menu{background:linear-gradient(90deg,#04101cf7,#081523cc 32%,transparent 74%);overflow:auto;touch-action:pan-y}
+ #menu h1{margin:5px 0 10px;letter-spacing:-.075em}
+ #menu #record{margin:11px 0 0;color:#ffca86;font:700 10px monospace;letter-spacing:1px}
+ #menu #info{font-size:13px;line-height:1.45;max-width:min(46vw,385px);margin:5px 0 14px;min-height:38px}
+ #menu #tip{max-width:46vw;margin-top:9px}
+ #modes{display:flex;gap:3px;border-radius:10px;background:#050f1eca;border:1px solid #c1e3fa38;padding:3px}
+ #modes button{font-size:12px;padding:9px 12px;border:0;background:none;color:#c4dbea}
+ #modes button[aria-pressed=true],#console button.selected{color:#0a1b29;background:var(--ice)}
+ #hud #atlas,#scan,#stance,#jump,#grab{position:absolute;z-index:2;padding:0;display:grid;place-items:center;background:#03182bd9;border:1px solid #93eafa99;border-radius:15px;font:bold 10px monospace;letter-spacing:.7px;width:62px;height:40px}
+ #hud #atlas{top:78px;left:var(--edge);width:clamp(68px,21dvh,106px);height:clamp(68px,21dvh,106px);border:0;border-radius:50%;background:none;align-content:end;padding-bottom:1px;font-size:9px;text-shadow:0 1px 3px #000}
+ #hud #atlas:active,#hud #scan.on,#hud #stance:active,#hud #jump:active{color:#03131e;background:var(--ice)}
+ #hud #grab{border-color:#ffc773;color:#ffd598}
+ #stance{left:var(--edge);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 94px)}
+ #scan{left:calc(var(--edge) + 164px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 9px);border-radius:20px}
+ #jump,#grab{left:calc(var(--edge) + 164px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 94px)}
+ #objective{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:linear-gradient(100deg,#041324ed,#0c1b2bd4);border:1px solid #ffd09266;border-left:3px solid #ffbd64;width:max-content;max-width:34%;min-height:40px;font:700 11px/1.3 system-ui;padding:5px 10px;color:white;z-index:2}
+ #objective em{display:block;font:700 9px/1.3 monospace;color:#ffd394;letter-spacing:.65px;font-style:normal}
+ #waypoint{position:absolute;pointer-events:none;text-align:center;color:#ffcf7a;text-shadow:0 1px 4px black;transform:translate(-50%,-50%);font:700 10px monospace}
+ #waypoint b{display:block;font:800 28px/1 system-ui;color:#ffda81}
+ #waypoint span{display:block;background:#171524b8;border-radius:3px;padding:3px}
+ #scanner{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#44cff014,transparent 2px,transparent 5px);box-shadow:inset 0 0 75px #16bfe780}
+ #radio,#escapeHint{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);text-align:center;bottom:7%;width:max-content;max-width:min(33%,calc(100% - 525px));font:600 11px/1.45 system-ui;border-radius:5px;padding:7px 11px;color:#dcfaff;background:#031424e6;border-bottom:2px solid var(--ice)}
+ #radio:before{content:'IRIS  /  ';font:bold 10px monospace;color:var(--ice)}
+ #escapeHint{bottom:19%;font:700 10px monospace;color:#ffcd7e}
+ #hud.ops #nav{display:none}
+ #hud.ops #alert{top:17%}
+ #hud.ops #msg{top:29%;max-width:54%;font-size:10px}
+ #hud.ops #bossBar{top:64px}
+ #console{z-index:8;justify-content:flex-start;align-items:stretch;background:radial-gradient(ellipse at right bottom,#113a53fa,#061323fb 72%);padding:12px var(--edge);font-family:system-ui}
+ .opsHead{display:flex;align-items:center;gap:6px;border-bottom:1px solid #80ccea40;padding-bottom:9px}
+ .opsHead small{margin-right:auto}
+ #console button{padding:9px 13px;font-size:12px}
+ #back{border-color:#80fff6;color:#80fff6}
+ #opsBody,#opsBody *{touch-action:pan-y;overscroll-behavior:contain}
+ #opsBody{overflow-y:auto;flex:1;padding-top:12px;font-weight:450;font-size:13px;line-height:1.45;color:#c8ddea}
+ #opsBody h2{margin:5px 0;color:white;font:900 italic 25px system-ui;letter-spacing:-1px}
+ #opsBody p{font:inherit;color:inherit;margin:5px 0 12px}
+ .split{display:grid;grid-template-columns:1fr 1.15fr;gap:22px}
+ #mapGrid{display:grid;grid-template-columns:repeat(2,1fr);position:relative;background:repeating-linear-gradient(90deg,#14354a,transparent 2px,transparent 11px),repeating-linear-gradient(#14354a,transparent 2px,transparent 11px);align-self:start}
+ #mapGrid button{position:relative;min-height:60px;border-radius:0;text-align:left;padding:8px;background:#15476262;border:1px solid #7694aa70}
+ #mapGrid button.active{background:#ffb95b27;border-color:#ffc36a;color:#ffd696}
+ #mapGrid button.done{background:#37f9d322;color:#81fff1}
+ #mapGrid button span{display:block;font:600 10px/1.5 monospace;opacity:.8}
+ #pilotDot{position:absolute;border-radius:50%;width:10px;height:10px;background:#fff;box-shadow:0 0 10px 3px #01cfff;pointer-events:none;transform:translate(-50%,-50%)}
+ .hardware{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin:6px 0 12px}
+ .hardware button{text-align:left}
+ .hardware span{display:block;font:500 10px system-ui;margin-top:4px;opacity:.84}
+ #opsBody button:disabled{opacity:.55;cursor:default}
+ #opsBody b{color:#ffcc88}
+ #opsBody small{line-height:1.5}
+ @media(max-height:360px){
+ #menu #info{font-size:11px;line-height:1.35;margin:4px 0 9px;min-height:29px}
+ #menu #tip{font-size:10px;margin-top:4px}
+ #menu #record{margin-top:6px}
+ #menu button:not([data-full]){padding:8px 10px}
+ #hud #atlas{width:61px;height:61px;top:72px}
+ }
+ @media(max-width:740px){
+ #objective{top:68px;max-width:43%;font-size:10px}
+ #hud.ops #alert{top:112px}
+ #hud.ops #msg{top:41%}
+ #hud.ops #bossBar{top:112px}
+ #radio{font-size:10px;bottom:24%;max-width:37%}
+ #escapeHint{bottom:37%}
+ #scan,#jump,#grab{left:calc(var(--edge) + 139px);width:50px;height:36px}
+ #stance,#jump,#grab{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px)}
+ }
+ @media(max-width:580px){
+ #menu{justify-content:end;background:linear-gradient(0deg,#04101c 8%,#04101cec 34%,transparent 78%)}
+ #menu #info,#menu #tip{max-width:100%}
+ .split{grid-template-columns:1fr;gap:12px}
+ .opsHead small{display:none}
+ #console button{padding:9px}
+ #scan,#jump,#grab{left:9px}
+ #scan{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 148px)}
+ #stance{left:9px}
+ #jump,#grab{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 196px)}
+ #radio{bottom:38%;max-width:65%}
+ #hud.ops #msg{top:30%}
+ #objective{max-width:47%}
+ }
+ @media(max-height:360px) and (max-width:580px){
+ #menu{background:linear-gradient(90deg,#04101cf7,#081523cc 38%,transparent 82%);justify-content:center}
+ #menu #info,#menu #tip{max-width:60%}
+ #scan,#jump,#grab{left:147px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 8px)}
+ #jump,#grab{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px)}
+ }
+ `
+ document.head.append(style)
+}

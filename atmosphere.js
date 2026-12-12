@@ -34,8 +34,9 @@ export function atmosphere(renderer,scene){
  scene.environment=env.texture
  // The metallic reflections see the dark ground. Beyond the playable bay
  // the camera sees layers of distant coastline fading into aerial haze.
+ const skyTint=scene.userData.skyTint={value:1}
  const backdrop=new T.Mesh(new T.SphereGeometry(850,36,18),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{sky:{value:env.texture}},
+ side:T.BackSide,depthWrite:false,uniforms:{sky:{value:env.texture},skyTint},
  vertexShader:`
  varying vec3 ray;
  void main(){
@@ -44,7 +45,7 @@ export function atmosphere(renderer,scene){
  gl_Position.z=gl_Position.w;
  }`,
  fragmentShader:`
- varying vec3 ray; uniform samplerCube sky;
+ varying vec3 ray; uniform samplerCube sky; uniform float skyTint;
  void main(){
  vec3 d=normalize(ray);
  // Compress the photographed rooftops into the distant skyline.
@@ -53,7 +54,7 @@ export function atmosphere(renderer,scene){
  vec3 c=textureCube(sky,viewRay).rgb;
  float sun=pow(max(0.,dot(d,normalize(vec3(.29,.14,-1.)))),7.);
  vec3 haze=mix(vec3(.26,.35,.44),vec3(.95,.45,.18),sun);
- c=mix(haze,c,smoothstep(-.19,.12,d.y));
+ c=mix(haze,c,smoothstep(-.19,.12,d.y))*mix(vec3(.025,.067,.16),vec3(1.),skyTint);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

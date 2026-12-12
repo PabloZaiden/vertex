@@ -1,6 +1,6 @@
-# Vértice design direction
+# Vertex design direction
 
-The current game is Survival. The following decisions guide future development.
+Campaign, Free Roam and Survival share the same city. These are the design goals for all three modes.
 
 - **Free Roam** lets players choose where to explore and which incidents to tackle.
 - **Campaign** gives players a sequence of objectives across city districts.

@@ -26,7 +26,7 @@ function blockedAll(p,q,padding=0,contact=null){
  return limit
 }
 
- window.test={blockedAll,steer:(x,y)=>{ax=x;ay=y},stick:(x,y)=>{drag=99;jx=x;jy=y},hostile,hero,traffic,body,pause,release,burst,particles,draw:()=>{showFire(fx);renderFlight(scene,cam,speed)},wave:()=>wave,nova,charge,city,buildings,blocked,missiles,reinforcements,tick,fly,foes,pos,reset,orbit,shoot,dodge,hitEnemy,shots,cam,view,
+ window.test={ops,pilot,setCruise,blockedAll,steer:(x,y)=>{ax=x;ay=y},stick:(x,y)=>{drag=99;jx=x;jy=y},hostile,hero,traffic,body,pause,release,burst,particles,draw:()=>{showFire(fx);renderFlight(scene,cam,speed)},wave:()=>wave,nova,charge,city,buildings,blocked,missiles,reinforcements,tick,fly,foes,pos,reset,orbit,shoot,dodge,hitEnemy,shots,cam,view,
  state:()=>({yaw,pitch,speed,hp,kills,armor,roll,points,playing,combo,strikeIndex,bestTime,energy,survival,link}),hold:button=>{if(button==='brake')setCruise(0);else keys[button]=true}}
  `)
  const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl'},bundle:true,write:false}).outputFiles[0].text
@@ -35,6 +35,7 @@ function blockedAll(p,q,padding=0,contact=null){
  await page.waitForFunction(()=>!!window.test)
  await page.evaluate(()=>{
  const api=window.test
+ document.querySelector('[data-mode=rush]').click()
  api.fly(false);api.hold('brake')
  api.tick(.016)
  })
@@ -125,6 +126,7 @@ function blockedAll(p,q,padding=0,contact=null){
  function ok(value,label){if(!value)throw Error(label)}
  const step=n=>{for(let i=0;i<n;i++)tick(1/60)}
  const initial=foes.slice()
+ test.setCruise(50) // Test the axial roll in flight, not a stationary jet sidestep.
  step(4)
  ok(orbit.target===null&&state().yaw<-.4&&state().pitch>.2&&Math.abs(test.hero.rotation.y-state().yaw)<.001,'drag turns hero')
  step(90)

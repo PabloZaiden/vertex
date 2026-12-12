@@ -1,10 +1,10 @@
 {
-  "name": "vertice",
+  "name": "vertex",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "index.html",
   "scripts": {
-    "test": "node motion.test.mjs && node display.test.cjs && node combat.test.cjs && node check.cjs",
+    "test": "node motion.test.mjs && node display.test.cjs && node combat.test.cjs && node campaign.test.cjs && node check.cjs",
     "build": "node build.cjs"
   },
   "keywords": [],

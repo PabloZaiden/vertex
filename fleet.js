@@ -122,7 +122,7 @@ function route(f,t){
 export function flyEnemy(f,dt,time,pos,blocked,shoot){
  const p=f.g.position,dist=p.distanceTo(pos),spec=f.spec
  const clear=blocked(p,pos)===1
- f.active=dist<148
+ f.active=dist<(f.stealth?98:148)
  const chasing=f.active&&clear
  const direction=pos.clone().sub(p).normalize()
  const side=new V(direction.z,0,-direction.x).normalize()
@@ -159,6 +159,13 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  }else if(!clear){
  desired.y=pos.y>p.y||p.y<178?31:4
  }
+ if(f.courier&&f.path){
+ desired.copy(f.path).sub(p).multiplyScalar(3).clampLength(0,44)
+ }
+ if(f.sentry){
+ desired.set(0,0,T.MathUtils.clamp(pos.z-p.z,-7,7))
+ if(Math.abs(pos.z-p.z)<10)desired.z=0
+ }
  // Limit pursuit along the line to the pilot, preserving lateral dodges.
  const approach=desired.dot(direction)
  if(approach>56)desired.addScaledVector(direction,56-approach)
@@ -171,7 +178,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  else p.y+=dt*18
  f.velocity.set(0,16,0);f.side*=-1
  }
- p.y=T.MathUtils.clamp(p.y,6,215)
+ p.y=f.sentry?f.home.y:T.MathUtils.clamp(p.y,6,215)
  const heading=chasing?pos:p.clone().add(f.velocity)
  const facing=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(heading,p,new V(0,1,0)))
  f.g.quaternion.slerp(facing,1-Math.exp(-dt*6))
@@ -188,6 +195,10 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  })
  f.hull.rotation.x+=Math.min(.72,f.velocity.length()*.014)*(1-power)
  f.hull.position.y=.19*Math.sin(phase*2)
+ if(f.sentry){
+ f.hull.rotation.x=0;f.hull.rotation.z*=.2
+ f.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(time*8+i*Math.PI)*Math.min(.57,Math.abs(f.velocity.z)*.08))
+ }
  f.wait-=dt
  f.ready=chasing&&dist<110&&f.stun<=0&&f.wait<=0
  if(!chasing||f.stun>0){f.wind=0;return}

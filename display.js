@@ -13,7 +13,7 @@ export function display(app,notify){
   const now=performance.now()
   // The flight controls use pointer events. Preserve normal activation of
   // settings, permission prompts and menu buttons.
-  if(e.target.closest('#hud')&&!e.target.closest('header')&&now-lastTap<350)stop(e)
+  if(e.target.closest('#hud')&&!e.target.closest('header,#atlas,#stance,#jump,#grab,#scan,#objective')&&now-lastTap<350)stop(e)
   lastTap=now
  },options)
  const buttons=app.querySelectorAll('[data-full]')
