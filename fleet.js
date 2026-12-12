@@ -130,7 +130,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  f.breakTime-=dt;f.slip-=dt
  const phase=time*(f.type===5?1.92:1.13)+f.id*1.74
  const fast=f.type===4||f.type===5
- const desired=direction.clone().multiplyScalar(dist>110?Math.min(76,53+f.wave*3):spec.pace)
+ const desired=direction.clone().multiplyScalar(dist>110?Math.min(56,53+f.wave*3):spec.pace)
  if(chasing){
  const distanceGoal=f.enraged?40:spec.range
  const closing=T.MathUtils.clamp((dist-distanceGoal)*1.95,-spec.pace*.72,spec.pace)
@@ -159,6 +159,9 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  }else if(!clear){
  desired.y=pos.y>p.y||p.y<178?31:4
  }
+ // Limit pursuit along the line to the pilot, preserving lateral dodges.
+ const approach=desired.dot(direction)
+ if(approach>56)desired.addScaledVector(direction,56-approach)
  if(f.stun<=0)f.velocity.lerp(desired,1-Math.exp(-dt*(fast?7:5)))
  const next=p.clone().addScaledVector(f.velocity,dt)
  if(blocked(p,next,1.6)===1)p.copy(next)

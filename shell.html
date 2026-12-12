@@ -49,11 +49,11 @@ footer button{background:radial-gradient(ellipse at bottom,#19334b9c,#020910aa);
 footer svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linejoin:round}
 #dodge{margin-left:auto;margin-bottom:5px}
 #pad{position:absolute;right:14px;bottom:94px;width:96px;height:96px}
-#gas,#fire{width:76px;height:76px;border:1.5px solid #9feafa;box-shadow:inset 0 0 0 4px #09141caa,inset 0 0 24px #46ccff4d}
-#hit,#brake{margin-bottom:4px}
+#fire{width:76px;height:76px;border:1.5px solid #9feafa;box-shadow:inset 0 0 0 4px #09141caa,inset 0 0 24px #46ccff4d}
+#hit{margin-bottom:4px}
 #hud{background:radial-gradient(ellipse at center,transparent 58%,#01091555 100%)}
 #stats{background:linear-gradient(100deg,#020915bb,transparent);text-shadow:0 1px 4px #000}
-@media(max-width:580px),(max-height:340px){#pad{width:79px;height:79px;bottom:79px;right:0}#gas,#fire{width:64px;height:64px}footer button{width:54px;height:54px}}
+@media(max-width:580px),(max-height:340px){#pad{width:79px;height:79px;bottom:79px;right:0}#fire{width:64px;height:64px}footer button{width:54px;height:54px}}
 #contacts,#contacts div,#enemyBox,#combo,#alert,#nav{position:absolute;pointer-events:none}
 #contacts{inset:0;overflow:hidden}
 #combo,#mission,#alert,#nav,#enemyBox,.contact{font:700 10px/1.2 ui-monospace,monospace;letter-spacing:1px;text-shadow:0 1px 3px black,0 0 5px #030a17}
@@ -113,12 +113,23 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 @media(max-width:615px){#alert{top:28%}}
 #counter{position:absolute;pointer-events:none;bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 10px monospace;color:#ffd390;padding:4px 9px;background:#160c06bc;border-bottom:2px solid #ffa445}
 @media(max-width:580px){#counter{bottom:15%;font-size:9px}}
+#lever{position:relative;width:clamp(156px,22vw,208px);height:65px;flex-shrink:0;margin-bottom:4px;border-radius:18px;border:1px solid #9feafa99;background:linear-gradient(#071323dc,#081c2ee6);box-shadow:inset 0 0 0 3px #06101b88,0 3px 12px #040a1390;--level:18.52%;--glow:var(--ice)}
+#lever label{position:absolute;inset:8px 13px auto;display:flex;align-items:center;justify-content:space-between;font:700 10px monospace;color:#bacfdd;pointer-events:none}
+#setSpeed{color:var(--glow);font-size:13px}
+#throttle{position:absolute;inset:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:ew-resize;margin:0;width:100%;height:100%;padding:19px 8px 0;touch-action:none}
+#throttle::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(to right,var(--glow) var(--level),#39516a var(--level))}
+#throttle::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:29px;margin-top:-12px;border-radius:7px;border:2px solid var(--glow);background:linear-gradient(90deg,#18334b,#071624 37%,var(--glow) 43% 56%,#071624 63%,#18334b);box-shadow:0 0 8px #67daff80}
+#throttle::-moz-range-track{height:6px;background:#39516a}
+#throttle::-moz-range-progress{height:6px;background:var(--glow)}
+#throttle::-moz-range-thumb{width:24px;height:26px;border-radius:7px;background:#173448;border:2px solid var(--glow)}
+@media(max-width:580px),(max-height:340px){#lever{height:60px;margin-bottom:0;width:150px}}
+@media(max-width:430px){#lever{width:min(46vw,170px)}}
 #reverse{position:absolute;bottom:88px;right:119px;width:59px;height:59px;font-size:11px;border-color:#9feafa}
 #pad[hidden]~#reverse{right:43px}
 @media(max-width:580px),(max-height:340px){#reverse{bottom:77px;right:86px;width:53px;height:53px}#pad[hidden]~#reverse{right:34px}}
 @media(max-width:580px),(max-height:340px){#dodge{width:54px;height:54px}}
 @media(max-width:430px){
- #brake{margin-left:auto}
+ #lever{margin-left:auto}
  #dodge{position:absolute;bottom:77px;right:86px;margin:0}
  #reverse,#pad[hidden]~#reverse{bottom:141px;right:86px}
  #nova{left:18px}
@@ -135,10 +146,10 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 </style>
 <main id="app"><div id="loading" role="status"><div><small>BAHÍA NORTE</small><strong>VÉRTICE</strong><progress id="loadProgress" max="100" value="10" aria-label="Carga"></progress><span id="loadStep">Cargando texturas y modelos…</span></div></div><div id="hud" hidden><header><div id="stats"><span id="score"></span><i id="life"></i><div id="mission"></div></div><button id="center" hidden>Calibrar</button><button data-full aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M2 9V2H9 M15 2H22V9 M2 15V22H9 M15 22H22V15"/></svg></button><button id="pause">Ⅱ Pausa</button></header><div id="novaWave" hidden></div><canvas id="radar" width="216" height="216" aria-label="Radar de enemigos"></canvas><div id="incoming" hidden></div><div id="contacts"></div><div id="target"><div id="enemyBox" hidden><span id="enemy"></span><i id="enemyLife"></i></div></div>
 <div id="bossBar" hidden><span id="phase"></span><i id="bossLife"></i></div><div id="alert"></div><div id="counter" hidden></div><div id="combo"></div><div id="nav"><span id="arrow">↑</span><span id="distance"></span></div><div id="msg"></div>
-<footer><button id="fire"><svg viewBox="0 0 32 32"><path d="M10 18Q15 5 28 4Q27 17 14 22Z M10 18L5 17L12 11L15 11 M14 22L15 27L21 20L21 17 M9 23L4 28 M6 21L3 24 M11 26L8 29"/><circle cx="21" cy="11" r="2"/></svg>MISILES</button><button id="hit"><svg viewBox="0 0 32 32"><path d="M12 29 21 16l-12 2L22 3l-3 10 9-2Z M3 10l5 2M6 5l4 4"/></svg><span id="hitText">GOLPE</span></button><div id="pad"><div id="stick"></div></div><button id="nova" aria-label="Descarga Nova"><span>NOVA</span><strong id="novaCharge">0%</strong></button><button id="reverse" aria-label="Girar 180 grados"><svg viewBox="0 0 32 32"><path d="M25 27V14a9 9 0 0 0-18 0v10m-5-6 5 6 6-6"/></svg>180°</button><button id="dodge"><svg viewBox="0 0 32 32"><path d="M15 7 6 16l9 9M25 7l-9 9 9 9"/></svg><span id="dodgeText">EVADIR</span></button><button id="brake"><svg viewBox="0 0 32 32"><path d="M6 6v20M26 6v20M12 8v16M20 8v16"/></svg>FRENO</button><button id="gas"><svg viewBox="0 0 32 32"><path d="m5 15 11-10 11 10M5 25l11-10 11 10"/></svg>TURBO</button></footer></div>
+<footer><button id="fire"><svg viewBox="0 0 32 32"><path d="M10 18Q15 5 28 4Q27 17 14 22Z M10 18L5 17L12 11L15 11 M14 22L15 27L21 20L21 17 M9 23L4 28 M6 21L3 24 M11 26L8 29"/><circle cx="21" cy="11" r="2"/></svg>MISILES</button><button id="hit"><svg viewBox="0 0 32 32"><path d="M12 29 21 16l-12 2L22 3l-3 10 9-2Z M3 10l5 2M6 5l4 4"/></svg><span id="hitText">GOLPE</span></button><div id="pad"><div id="stick"></div></div><button id="nova" aria-label="Descarga Nova"><span>NOVA</span><strong id="novaCharge">0%</strong></button><button id="reverse" aria-label="Girar 180 grados"><svg viewBox="0 0 32 32"><path d="M25 27V14a9 9 0 0 0-18 0v10m-5-6 5 6 6-6"/></svg>180°</button><button id="dodge"><svg viewBox="0 0 32 32"><path d="M15 7 6 16l9 9M25 7l-9 9 9 9"/></svg><span id="dodgeText">EVADIR</span></button><div id="lever"><label for="throttle">0 <output id="setSpeed">50 km/h</output> 270</label><input id="throttle" type="range" aria-label="Velocidad de vuelo en km/h" min="0" max="270" step="5" value="50"></div></footer></div>
 <section id="menu" inert><button data-full aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M2 9V2H9 M15 2H22V9 M2 15V22H9 M15 22H22V15"/></svg></button><small>BAHÍA NORTE &nbsp; / &nbsp; SUPERVIVENCIA</small><h1 id="title">VÉRTICE</h1>
 <span id="record"></span><p id="info">Sobrevive a las oleadas. Mantén Golpe para encadenar.<br>Esquiva al límite y carga Nova con cada impacto.<br>Toca una torre y usa Misiles para derribarla.</p>
-<div><button class="primary" id="motion">Volar con inclinación</button> <button id="touch">Joystick</button> <button id="again" hidden>Reiniciar</button></div><p id="tip">Arrastra para dirigir y apuntar · Toca un rival para seguirlo.</p></section>
+<div><button class="primary" id="motion">Volar con inclinación</button> <button id="touch">Joystick</button> <button id="again" hidden>Reiniciar</button></div><p id="tip">Arrastrá para apuntar · Deslizá la palanca para fijar la velocidad.</p></section>
 <section id="setup" hidden><small>CALIBRACIÓN</small><p id="hint">Sostén el teléfono en posición de vuelo.</p>
 <div id="mapping"><select aria-label="Orientación física del teléfono" id="orientation"><option value="auto">Automática</option><option value="90">Cámara izquierda</option><option value="270">Cámara derecha</option><option value="0">Vertical</option></select><span id="detected"></span></div>
 <div id="meter"><div id="dot"></div></div>

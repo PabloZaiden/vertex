@@ -560,7 +560,19 @@ const fill=new T.DirectionalLight(0xe4f4ff,1.85);fill.position.set(2,5,5);hero.a
 let shoulder=0
 const pos=hero.position,foes=[],shots=[],fx=[]
 let yaw,pitch,speed,hp,kills,time,playing=false,cool,melee,damage,notice=0,tilt=false,base,ax=0,ay=0,jx=0,jy=0,drag,keys={}
+const throttle=$('throttle')
+let cruise
+function setCruise(kmh){
+ throttle.value=kmh
+ const target=throttle.valueAsNumber
+ cruise=target/3.6
+ $('setSpeed').textContent=target+' km/h'
+ $('lever').style.setProperty('--level',100*target/270+'%')
+ $('lever').style.setProperty('--glow',target===270?'#ffbc72':'var(--ice)')
+}
+throttle.oninput=()=>setCruise(throttle.value)
 function reset(){
+ setCruise(50)
  shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
  director.reset();hostile.clear()
  for(let a of [foes,fx]){a.forEach(o=>scene.remove(o.g));a.length=0}
@@ -686,7 +698,7 @@ function pause(){
 }
 $('pause').onclick=pause
 document.onvisibilitychange=()=>{if(document.hidden)pause()}
-for(let id of ['gas','brake','fire','hit','pad']){
+for(let id of ['fire','hit','pad']){
  const el=$(id)
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[id]=true;if(id==='fire')keys.trigger=true;if(id==='hit')keys.punch=true;if(id==='pad'){drag=e.pointerId;el.onpointermove(e)}}
  el.onpointermove=e=>{if(id==='pad'&&drag===e.pointerId){
@@ -695,7 +707,13 @@ for(let id of ['gas','brake','fire','hit','pad']){
  }}
  el.onlostpointercapture=()=>{keys[id]=false;if(id==='pad'){drag=null;jx=jy=0;$('stick').style.transform=''}}
 }
-window.onkeydown=e=>{keys[e.code]=true;if(e.code==='KeyE')keys.punch=true;if(e.code==='Escape')pause();if(e.code==='KeyQ')dodge();if(e.code==='KeyR')nova()}
+window.onkeydown=e=>{
+ if(playing&&['Space','ShiftLeft','ArrowUp','ArrowDown'].includes(e.code)){
+ e.preventDefault()
+ setCruise(e.code==='Space'?270:e.code==='ShiftLeft'?0:throttle.valueAsNumber+(e.code==='ArrowUp'?5:-5))
+ return
+ }
+ keys[e.code]=true;if(e.code==='KeyE')keys.punch=true;if(e.code==='Escape')pause();if(e.code==='KeyQ')dodge();if(e.code==='KeyR')nova()}
 window.onkeyup=e=>keys[e.code]=false
 function remove(a,o){scene.remove(o.g);a.splice(a.indexOf(o),1)}
 // The two launch flashes are attached to the suit.
@@ -1096,7 +1114,7 @@ function view(orient=true){
  if(distance<1)cam.position.copy(pos).addScaledVector(off,Math.max(.18,distance-.04))
  cam.rotation.set(elevation-.109-surge*.165-rush*.058,angle,-bank*(.076+rush*.19)-rollSide*.054*envelope(roll),'YXZ')
  cam.position.x+=Math.sin(time*141)*shake;cam.position.y+=Math.cos(time*193)*shake
- cam.fov=59+5*envelope(roll)+surge*14+speed*.32-6*Math.abs(shoulder)+cinematic*13;cam.updateProjectionMatrix()
+ cam.fov=59+5*envelope(roll)+surge*14+Math.min(speed,54)*.32-6*Math.abs(shoulder)+cinematic*13;cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
 }
 function tick(dt){
@@ -1120,7 +1138,7 @@ function tick(dt){
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
  if(dragTime>0)pitch=clamp(pitch+driveY*dt*1.25,-1.18,1.18)
  else pitch+=(driveY*1.04-pitch)*dt*5
- speed+=((keys.brake||keys.ShiftLeft?0:keys.gas||keys.Space?54:14)-speed)*dt*3
+ speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)))
  let dir=new V(0,0,-1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ'))
  if(novaAge>.85&&!dash&&(melee<=0||roll>0))pos.addScaledVector(dir,dt*(speed+surgeRoll*31))
  pos.y=clamp(pos.y,4,218)

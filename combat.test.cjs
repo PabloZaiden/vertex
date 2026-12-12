@@ -27,7 +27,7 @@ function blockedAll(p,q,padding=0,contact=null){
 }
 
  window.test={blockedAll,steer:(x,y)=>{ax=x;ay=y},stick:(x,y)=>{drag=99;jx=x;jy=y},hostile,hero,traffic,body,pause,release,burst,particles,draw:()=>{showFire(fx);renderFlight(scene,cam,speed)},wave:()=>wave,nova,charge,city,buildings,blocked,missiles,reinforcements,tick,fly,foes,pos,reset,orbit,shoot,dodge,hitEnemy,shots,cam,view,
- state:()=>({yaw,pitch,speed,hp,kills,armor,roll,points,playing,combo,strikeIndex,bestTime,energy,survival,link}),hold:button=>keys[button]=true}
+ state:()=>({yaw,pitch,speed,hp,kills,armor,roll,points,playing,combo,strikeIndex,bestTime,energy,survival,link}),hold:button=>{if(button==='brake')setCruise(0);else keys[button]=true}}
  `)
  const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl'},bundle:true,write:false}).outputFiles[0].text
  await page.setContent(fs.readFileSync('shell.html','utf8'))
@@ -71,20 +71,48 @@ function blockedAll(p,q,padding=0,contact=null){
  api.reset();api.tick(.016)
  })
  const session=await page.context().newCDPSession(page)
- const gas=await page.locator('#gas').boundingBox()
+ const gas=await page.locator('#throttle').boundingBox()
  const center=(r,id)=>({x:r.x+r.width/2,y:r.y+r.height/2,id})
- const turbo=center(gas,1),turn=center(button,2)
+ const turbo={x:gas.x+gas.width-12,y:gas.y+gas.height*.65,id:1},turn=center(button,2)
  const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
  await page.evaluate(()=>{test.release();test.pos.y=204})
- await touch('touchStart',[turbo])
+ await touch('touchStart',[center(gas,1)])
+ await touch('touchMove',[turbo])
  await page.evaluate(()=>{for(let i=0;i<75;i++)test.tick(1/60)})
  const start=await page.evaluate(()=>test.state())
  await touch('touchStart',[turbo,turn])
  await page.evaluate(()=>{for(let i=0;i<30;i++)test.tick(1/60)})
  const end=await page.evaluate(()=>test.state())
  await touch('touchEnd',[])
- if(start.speed<50||end.speed<start.speed||Math.abs(Math.abs(end.yaw-start.yaw)-Math.PI)>.001)throw Error('Turbo + reverse')
- console.log('OK — giro de 180° con turbo multitáctil')
+ if(start.speed<70||end.speed<start.speed||Math.abs(Math.abs(end.yaw-start.yaw)-Math.PI)>.001)throw Error('Turbo + reverse')
+ await page.evaluate(()=>{
+ for(let i=0;i<90;i++)test.tick(1/60)
+ if(test.state().speed<74)throw Error('Throttle released unexpectedly')
+ })
+ const gaps=await page.evaluate(()=>{
+ const {foes,pos,tick,state}=test
+ const yaw=state().yaw
+ pos.set(0,199,0)
+ for(const f of foes){
+ f.g.position.set(Math.sin(yaw)*170,199,Math.cos(yaw)*170)
+ f.velocity.set(0,0,0)
+ }
+ for(let i=0;i<180;i++)tick(1/60)
+ return foes.map(f=>Math.round(f.g.position.distanceTo(pos)))
+ })
+ if(gaps.some(d=>d<225))throw Error('Pursuer closed the gap at full throttle')
+ console.log('Persecución desde 170 m, distancia después de 3 s',gaps)
+ await page.touchscreen.tap(gas.x+gas.width/2,gas.y+gas.height*.65)
+ await page.evaluate(()=>{
+ for(let i=0;i<100;i++)test.tick(1/60)
+ if(Math.abs(test.state().speed*3.6-135)>6)throw Error('Cruise speed not retained')
+ })
+ await page.touchscreen.tap(gas.x+11,gas.y+gas.height*.65)
+ await page.evaluate(()=>{
+ for(let i=0;i<100;i++)test.tick(1/60)
+ if(test.state().speed>.1)throw Error('Throttle did not hold hover')
+ })
+ console.log('OK — palanca, crucero y giro de 180° multitáctil')
  await page.evaluate(()=>{test.release();test.reset();test.hold('brake');test.tick(.016)})
  const target=await page.locator('#target').boundingBox()
  await page.touchscreen.tap(target.x+16,target.y+16)
