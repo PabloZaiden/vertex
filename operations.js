@@ -19,8 +19,9 @@ export function operations(api){
  const protection=escort(api),wings=airPatrols(api,districts,reward)
  let tracking=null
  const env=scenery(api),profile=loadPilot()
- const practice=new URLSearchParams(location.search).get('practice')==='grip'
- const data={protection,mode:practice?'practice':'campaign',kind:'',index:0,stage:0,scan:0,target:null,auto:false,ready:false,profile,paused:false}
+ const drill=new URLSearchParams(location.search).get('practice')
+ const practice=drill==='grip'||drill==='focus'
+ const data={protection,drill,mode:practice?'practice':'campaign',kind:'',index:0,stage:0,scan:0,target:null,auto:false,ready:false,profile,paused:false}
  let chosen=0,route=[],progress=0,phaseTime=0,clock=0,group=[],started=false,gate=0,radioTime=0,incident=0,incidentAt=0,active=false,story=false,storage=true
  const anchors=districts.map(d=>{
  const candidates=api.buildings.filter(b=>b.parts.length===1&&b.height>34&&sector(b)===districts.indexOf(d))
@@ -69,6 +70,12 @@ export function operations(api){
  }
  function describe(){
  if(data.mode==='practice'){
+ if(drill==='focus'){
+ $('record').textContent='BLACKOUT   /   TARGET FOCUS'
+ $('info').textContent='Tap Focus to track a rival. Eliminate it to switch targets. Tap Free to release the camera.'
+ $('tip').textContent='Practice · No progress saved · T on keyboard or R3 on gamepad'
+ return
+ }
  $('record').textContent='BLACKOUT   /   AIR GRAB'
  $('info').textContent='Hold Grab, drag to aim, then release to throw. Tap for a quick slam. Dodge to break away.'
  $('tip').textContent='Practice · No progress saved · G + WASD on keyboard'
@@ -93,8 +100,9 @@ export function operations(api){
  apply()
  document.body.classList.toggle('drill',data.mode==='practice')
  if(data.mode==='practice'){
- group=api.spawn([[0,0,52,120,0,1]],1)
- group[0].practice=true
+ const targets=drill==='focus'?[[0,0,126,114,0,1],[1,-27,132,101,0,2],[4,32,122,93,0,3]]:[[0,0,52,120,0,1]]
+ group=api.spawn(targets,1)
+ for(const f of group)f.practice=true
  }else if(data.mode==='campaign'&&profile.chapter<6){
  startJob(profile.chapter,districts[profile.chapter].steps,profile.step,true)
  }else if(data.mode==='campaign')data.kind='complete'
@@ -321,7 +329,7 @@ export function operations(api){
  function update(dt,time,yaw,lock){
  if(data.mode==='practice'){
  $('objective').hidden=false
- const prompt=foes.length?'Grab drill · Restart':'Repeat drill'
+ const prompt=foes.length?(drill==='focus'?'Targets '+foes.length+'/3 · Restart':'Grab drill · Restart'):'Repeat drill'
  if($('objective').textContent!==prompt)$('objective').textContent=prompt
  env.update({mode:data.mode,time,pos,target:null,kind:'',scanning:0,restored:profile.cleared,anchors})
  return
@@ -387,7 +395,7 @@ export function operations(api){
  for(const id of ['chart','bay','guide'])$(id).classList.toggle('selected',id===tab)
  if(tab==='guide'){
  box.innerHTML=`<h2>Pilot handbook</h2>
- <p><b>Flight</b> · Set the right throttle. Tap the speed readout to brake. In hover, move with the stick and aim with tilt or drag. Pitch up or down to climb or descend as you move forward. Drag to turn and aim. Tap an enemy to lock on, then strafe around it.</p>
+ <p><b>Flight</b> · Set the right throttle. Tap the speed readout to brake. In hover, move with the stick and aim with tilt or drag. Pitch up or down to climb or descend as you move forward. Drag to turn and aim. Tap Focus, press T or click R3 to track an enemy. Tap a different enemy to switch. Dodge and strafe while tracking. Tap Free to look around. Destroying the target or losing sight of it switches to another clear target.</p>
  <p><b>Ground</b> · Land from altitude to send a shockwave through nearby enemies. Nudge the stick to walk or push to its edge to run. Drag or tilt to aim. Jump or launch back into the air. Move the throttle to take off.</p>
  <p><b>Operations</b> · Tap the objective for assisted flight. Steering cancels it. Scan to see threats behind buildings. Hold Punch for a hook and spinning kick. Tap Chain after a melee kill to jump to the next opponent within 82 m. After two missile hits (four on a commander), tap Rush within 91 m. Tap Return during the last 0.65 seconds of a homing warning to send the missile back. Dodge a commander pulse when the wave reaches you. Every third locked shot launches a four-missile salvo. A perfect dodge readies a salvo immediately. Within 42 m of an airborne fighter, tap Grab for a slam or hold, drag and release to throw. Dodge cancels. On keyboard hold G and steer with WASD. Dodge just before impact for double damage.</p>
  <p><b>Keyboard</b> · WASD steer or move, ↑ ↓ throttle, Shift hover, Space boost, L land, J jump, Q dodge, E punch, G grab, F fire, R Nova, C scan, M map.</p>

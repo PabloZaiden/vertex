@@ -24,6 +24,10 @@ Drag to steer and aim. Tap an enemy to lock on. Hold Punch to chain attacks. Dod
 - In escort missions, follow the orange line and stop the raider before the countdown expires. Three breaches restart the current objective. The convoy comes under attack again along the route. Couriers have a 20-second escape window once intercepted.
 - In Free Roam, use the radar map to pick a district marked **Patrol** and tap **Intercept**. Clearing both fighters pays 35 XP and 55 credits. Break away at full speed to lose pursuit. Starting a contract clears roaming enemies.
 
+## Focus drill
+
+Open [the three-target drill](http://localhost:8080/?practice=focus) or append `?practice=focus` to the game URL. Press **Focus**, **T** or **R3** on a standard gamepad. Tap a specific enemy to switch. Tap **Free**, tap the same enemy again or toggle with T or R3 to release the camera. Steering and dodging retain explicit focus. The camera holds through brief obstructions, then switches to another clear target after 1.1 seconds out of sight, on a kill or beyond 245 m. If none is available, it returns to free look. The practice targets move without attacking and do not award campaign progress.
+
 ## Air grab drill
 
 Open [the local drill](http://localhost:8080/?practice=grip) with the local server running, or append `?practice=grip` to this build’s URL. Choose touch or motion controls. A single Reaper moves above the avenue without firing. Tap the top objective to repeat. The drill does not award progression or change your campaign checkpoint.

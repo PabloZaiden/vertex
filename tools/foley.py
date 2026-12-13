@@ -150,6 +150,51 @@ for name, root in [('tick', 660), ('warning', 965)]:
             for f,g,d in [(1,.64,24),(1.51,.36,31),(2.27,.19,71)])
     save(name, y*np.minimum(1,t/.005))
 
+# Preserve the original attack and add a separate material decay. Bake the
+# spatial response once instead of running long convolutions on the phone.
+def ring_out(name, dry):
+    if name.startswith(('latch', 'hit')):
+        duration, decay, wet = 1.52, 3.75, .22
+    elif name.startswith('blast'):
+        duration, decay, wet = 3.28, 1.42, .38
+    elif name in ('glass', 'rubble'):
+        duration, decay, wet = 3.72, 1.81, .28
+    elif name in ('drive', 'swipe', 'rush', 'vent'):
+        duration, decay, wet = (1.82 if name in ('drive','rush') else 1.16), 2.85, .29
+    else:
+        return dry
+    y = track(duration)
+    place(y, dry, 0, 1)
+    # Short, bright reflections at the facade. The lower frequencies
+    # return later from the street, with irregular diffuse reflections.
+    for delay, lo, hi, speed, volume in [(.058, 370, 5900, 1.65, .66),
+                                         (.121, 72, 1550, 1, 1)]:
+        response = air(duration, lo, hi, decay*speed, .11)
+        tail = signal.fftconvolve(dry, response)
+        place(y, norm(tail), delay, wet*volume)
+    if name in ('glass', 'rubble'):
+        for i in range(31):
+            at = .32+2.87*rng.random()**1.6
+            source = 'Glass_light' if name == 'glass' else 'Mining'
+            x = sample(source, i%5, rng.uniform(.67, 1.8), 600 if name=='glass' else 130)
+            place(y, x, at, rng.uniform(.14,.36)*np.exp(-.56*at))
+    if name.startswith(('latch','hit')):
+        place(y, sample('Metal_light', 3, .43), .041, .095)
+    if name.startswith('blast'):
+        place(y, air(3.04, 47, 364, 1.12, .39), .175, .38)
+    if name in ('drive','rush'):
+        place(y, air(1.52, 110, 1470, 2.33, .22), .174, .32)
+    y[-round(.19*sr):] *= np.linspace(1, 0, round(.19*sr))**2
+    return norm(y)
+
+
+extended = []
+for name, clip in zip(cues, bank):
+    mix = ring_out(name, clip)
+    cues[name] = [sum(map(len, extended)), len(mix)]
+    extended.append(mix)
+bank = extended
+
 # Logarithmic companding, with exact integer offsets and no codec latency.
 x = np.concatenate(bank)
 u = np.rint(127*np.sign(x)*np.log1p(255*np.abs(x))/np.log(256)).astype(np.int8)

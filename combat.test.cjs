@@ -26,13 +26,49 @@ function blockedAll(p,q,padding=0,contact=null){
  return limit
 }
 
- window.test={ops,pilot,setCruise,blockedAll,steer:(x,y)=>{ax=x;ay=y},stick:(x,y)=>{drag=99;jx=x;jy=y},hostile,hero,traffic,body,pause,release,burst,particles,draw:()=>{showFire(fx);renderFlight(scene,cam,speed)},wave:()=>wave,nova,charge,city,buildings,blocked,missiles,reinforcements,tick,fly,foes,pos,reset,orbit,shoot,dodge,hitEnemy,shots,cam,view,
+ window.test={ops,pilot,setCruise,blockedAll,steer:(x,y)=>{ax=x;ay=y},stick:(x,y)=>{drag=99;jx=x;jy=y},hostile,hero,traffic,body,pause,release,burst,particles,draw:()=>{showFire(fx);renderFlight(scene,cam,speed)},wave:()=>wave,nova,charge,city,buildings,blocked,missiles,reinforcements,tick(dt){body.position.y=0;tick(dt)},fly,foes,pos,reset,orbit,shoot,dodge,hitEnemy,shots,cam,view,
  state:()=>({yaw,pitch,speed,hp,kills,armor,roll,points,playing,combo,strikeIndex,bestTime,energy,survival,link}),hold:button=>{if(button==='brake')setCruise(0);else keys[button]=true}}
  `)
  const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
- await page.setContent(fs.readFileSync('shell.html','utf8'))
+ await page.goto('file://'+process.cwd()+'/shell.html?practice=focus')
  await page.addScriptTag({content:js})
- await page.waitForFunction(()=>!!window.test)
+ await page.waitForFunction(()=>!!window.test,null,{timeout:60000})
+ await page.tap('#touch')
+ await page.evaluate(()=>{for(let i=0;i<18;i++)test.tick(1/60)})
+ await page.tap('#focus')
+ await page.evaluate(()=>{
+ const {pos,foes,orbit,tick,hold,ops,blocked,draw}=test
+ if(ops.mode!=='practice'||foes.length!==3||orbit.target!==foes[0])throw Error('Initial focus drill')
+ const first=foes[0]
+ hold('fire')
+ for(let i=0;i<160&&foes.includes(first);i++)tick(1/60)
+ if(foes.length!==2||!orbit.pinned||orbit.target===first)throw Error('Focus drill kill')
+ test.release()
+ for(let i=0;i<24;i++)tick(1/60)
+ draw()
+ })
+ await page.screenshot({path:'/tmp/vertex-drill.png'})
+ await page.evaluate(()=>{
+ const {pos,foes,orbit,blocked}=test
+ const target=orbit.target,other=foes.find(f=>f!==target)
+ pos.set(0,8,66)
+ target.g.position.set(44,8,66);other.g.position.set(0,8,22)
+ if(blocked(pos,target.g.position)===1||blocked(pos,other.g.position)<1)throw Error('Cover fixture')
+ const track=()=>orbit.update(.1,pos,0,0)
+ for(let i=0;i<9;i++)track()
+ if(orbit.target!==target)throw Error('Momentary obstruction lost lock')
+ target.g.position.set(0,8,44);track()
+ target.g.position.set(44,8,66)
+ for(let i=0;i<9;i++)track()
+ if(orbit.target!==target)throw Error('Cover timer failed to reset')
+ for(let i=0;i<3;i++)track()
+ if(orbit.target!==other)throw Error('No switch behind tower')
+ other.cloaked=true
+ for(let i=0;i<12;i++)track()
+ if(orbit.pinned||orbit.target||!orbit.free)throw Error('Locked to an invisible target')
+ test.pause()
+ })
+ console.log('OK — 3-target drill, actual missile kill, brief and sustained cover, cloak')
  await page.evaluate(()=>{
  const api=window.test
  document.querySelector('[data-mode=rush]').click()
@@ -119,6 +155,11 @@ function blockedAll(p,q,padding=0,contact=null){
  const target=await page.locator('#target').boundingBox()
  await page.touchscreen.tap(target.x+16,target.y+16)
  if(await page.evaluate(()=>test.orbit.target?.id)!==0)throw Error('Tap lock failed')
+ await page.mouse.move(450,245);await page.mouse.down()
+ await page.mouse.move(560,194);await page.mouse.up()
+ if(!await page.evaluate(()=>test.orbit.pinned&&test.orbit.target.id===0))throw Error('Drag cancelled explicit focus')
+ await page.tap('#focus')
+ if(!await page.evaluate(()=>test.orbit.free&&!test.orbit.target))throw Error('Focus toggle failed')
  await page.mouse.move(450,245);await page.mouse.down()
  await page.mouse.move(560,194);await page.mouse.up()
  const count=await page.evaluate(()=>{
@@ -316,6 +357,45 @@ function blockedAll(p,q,padding=0,contact=null){
  if(attacker.h>0)throw Error('Counter failed')
  })
  console.log('OK — queued punch and counterattack at 48 m')
+ await page.evaluate(()=>{
+ const {release,reset,pos,foes,tick,setCruise,fly}=test
+ release();reset();fly(false);pos.set(0,184,110);setCruise(100)
+ foes.forEach((f,i)=>{
+ f.g.position.set([0,21,-25][i],184,56)
+ f.velocity.set(0,0,0);f.stun=f.wait=12
+ })
+ tick(1/60)
+ })
+ await page.tap('#focus')
+ await page.evaluate(()=>{
+ const {pos,orbit,foes,hitEnemy,dodge,tick,state,cam,draw}=test
+ const step=n=>{for(let i=0;i<n;i++)tick(1/60)}
+ const first=foes[0]
+ if(orbit.target!==first||!orbit.pinned)throw Error('Center priority')
+ dodge();step(15)
+ if(orbit.target!==first)throw Error('Dropped during dodge')
+ hitEnemy(first,100,true);step(10)
+ if(!orbit.pinned||!foes.includes(orbit.target))throw Error('In-flight handoff')
+ const current=orbit.target
+ current.g.position.set(0,185,-300);step(2)
+ if(!orbit.pinned||orbit.target===current)throw Error('Out of range handoff')
+ step(25)
+ const a=state().yaw+orbit.x,b=state().pitch+orbit.y
+ let r3=true
+ Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{mapping:'standard',buttons:{11:{pressed:r3}}}]})
+ orbit.poll();orbit.poll()
+ if(!orbit.free||orbit.target||Math.abs(state().yaw-a)>.001||Math.abs(state().pitch-b)>.001)throw Error('R3 unlock changed heading')
+ orbit.assist(foes[0])
+ if(orbit.target)throw Error('Free look auto locked')
+ r3=false;orbit.poll();r3=true;orbit.poll()
+ if(!orbit.pinned||!orbit.target)throw Error('R3 failed to re-lock')
+ delete navigator.getGamepads
+ step(8);draw()
+ })
+ await page.screenshot({path:'/tmp/vertex-focus.png'})
+ await page.keyboard.press('t')
+ if(!await page.evaluate(()=>test.orbit.free))throw Error('Keyboard unlock')
+ console.log('OK — touch focus, dodge, handoff, range, R3 and free look')
  console.log('OK — '+count+' enemies, waves, drag steering, 360° warnings, dodge, Nova, collapse, reset, missiles and boss')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

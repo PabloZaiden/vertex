@@ -1,15 +1,68 @@
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-export function orbit(hud,select,steer){
- let pointer=null
- const state={x:0,y:0,target:null,
- reset(){pointer=null;state.x=state.y=0;state.target=null},
- release(){pointer=null},
- update(dt,pos,yaw,pitch){
 
- const f=state.target
+// Soft camera assists can follow a mission or a finisher. Explicit focus
+// owns the camera until the pilot releases it or tracking is lost.
+export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocus,enabled}){
+ let pointer=null,lost=0,r3=false,padAvailable=true
+ const button=document.getElementById('focus')
+ const state={x:0,y:0,target:null,pinned:false,free:false,
+ reset(keepMode=false){
+ pointer=null;state.x=state.y=lost=0
+ if(!keepMode||!state.pinned)state.target=null
+ if(!keepMode){state.pinned=state.free=false}
+ sync()
+ },
+ release(){pointer=null},
+ assist(f){
+ if(!state.free&&!state.pinned)state.target=f
+ },
+ pin(f){
+ if(!f||f.h<=0)return
+ state.target=f;state.pinned=true;state.free=false;lost=0
+ sync();onFocus(f)
+ },
+ unlock(){
+ releaseView(state.x,state.y)
+ state.free=true;state.pinned=false;state.target=null;state.x=state.y=lost=0
+ sync()
+ },
+ toggle(){
+ if(!enabled())return
+ if(state.pinned){state.unlock();return}
+ const f=choose()
+ if(f)state.pin(f)
+ else onFocus(null)
+ },
+ next(old){
+ const f=choose(old)
+ if(f)state.pin(f)
+ else state.unlock()
+ },
+ poll(){
+ if(!padAvailable||!navigator.getGamepads)return
+ try{
+ const pads=navigator.getGamepads()
+ let pressed=false
+ for(const pad of pads)if(pad?.mapping==='standard'&&pad.buttons[11]?.pressed)pressed=true
+ if(pressed&&!r3)state.toggle()
+ r3=pressed
+ }catch{padAvailable=false}
+ },
+ update(dt,pos,yaw,pitch){
+ let f=state.target
+ if(state.pinned&&f){
+ const gone=f.h<=0||!foes.includes(f)||pos.distanceTo(f.g.position)>245
+ const hidden=f.cloaked||blocked(pos,f.g.position)<1
+ lost=hidden?lost+dt:0
+ if(gone||lost>=1.1){
+ state.next(f);f=state.target
+ if(!f)return
+ }
+ button.classList.toggle('obscured',lost>0)
+ }
  if(f){
  const p=f.g.position,dx=p.x-pos.x,dz=p.z-pos.z
- const ease=1-Math.exp(-dt*7)
+ const ease=1-Math.exp(-dt*(state.pinned?10:7))
  state.x=wrap(state.x+wrap(Math.atan2(-dx,-dz)-yaw-state.x)*ease)
  state.y+=(Math.atan2(p.y-pos.y,Math.hypot(dx,dz))-pitch-state.y)*ease
  }else{
@@ -17,8 +70,32 @@ export function orbit(hud,select,steer){
  state.x*=k;state.y*=k
  }
  }}
+ function sync(){
+ button.setAttribute('aria-pressed',String(state.pinned))
+ button.setAttribute('aria-label',state.pinned?'Release target':'Focus enemy')
+ button.querySelector('span').textContent=state.pinned?'FREE':'FOCUS'
+ button.classList.remove('obscured')
+ hud.classList.toggle('focused',state.pinned)
+ }
+ function choose(except){
+ const {yaw,pitch}=view()
+ let best=Infinity,pick=null
+ for(const f of foes){
+ if(f===except||f.h<=0||f.cloaked||f.grabbed)continue
+ const p=f.g.position,d=pos.distanceTo(p)
+ if(d>210||blocked(pos,p)<1)continue
+ const dx=p.x-pos.x,dz=p.z-pos.z
+ const angle=Math.hypot(wrap(Math.atan2(-dx,-dz)-yaw),Math.atan2(p.y-pos.y,Math.hypot(dx,dz))-pitch)
+ const score=angle+d*.005+(d>115?.44:0)-(f.raid?.3:0)
+ if(score<best){best=score;pick=f}
+ }
+ return pick
+ }
+ button.onpointerdown=e=>{if(e.button===0)state.toggle()}
+ button.onclick=e=>{if(e.detail===0)state.toggle()}
+ sync()
  hud.addEventListener('pointerdown',e=>{
- if(pointer||e.target.closest('button,#pad,input,select'))return
+ if(pointer||!enabled()||e.target.closest('button,#pad,input,select'))return
  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
  hud.setPointerCapture(e.pointerId)
  })
@@ -26,17 +103,27 @@ export function orbit(hud,select,steer){
  if(!pointer||pointer.id!==e.pointerId)return
  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y
  if(!pointer.moved&&Math.hypot(dx,dy)<5)return
- pointer.moved=true;state.target=null
- steer(state.x-dx*5.6/hud.clientWidth,state.y-dy*2.7/hud.clientHeight)
+ pointer.moved=true
+ const a=-dx*5.6/hud.clientWidth,b=-dy*2.7/hud.clientHeight
+ if(state.pinned){
+ // Change the flight vector under the camera without dropping the lock.
+ const delta=steer(a,b)
+ if(delta){state.x=wrap(state.x-delta.x);state.y-=delta.y}
+ }else{
+ state.target=null
+ steer(state.x+a,state.y+b)
  state.x=state.y=0
+ }
  pointer.x=e.clientX;pointer.y=e.clientY
  })
  hud.addEventListener('pointerup',e=>{
  if(!pointer||pointer.id!==e.pointerId)return
- if(!pointer.moved){
+ if(!pointer.moved&&enabled()){
  const rect=hud.getBoundingClientRect()
  const f=select(e.clientX-rect.left,e.clientY-rect.top)
- state.target=state.target===f?null:f
+ if(f===state.target&&f&&state.pinned)state.unlock()
+ else if(f)state.pin(f)
+ else if(!state.pinned)state.target=null
  }
  pointer=null
  })

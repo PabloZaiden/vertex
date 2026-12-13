@@ -16,6 +16,9 @@ export function mount(){
  <section id="console" hidden>
  <div class="opsHead"><small>VERTEX / OPS</small><button id="chart">Map</button><button id="bay">Hangar</button><button id="guide">Pilot</button><button id="back">Resume</button></div>
  <div id="opsBody"></div></section>`)
+ $('hud').querySelector('footer').insertAdjacentHTML('beforeend',`
+ <button id="focus" type="button"><svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7">
+ <path d="M3 10V4h6m10 0h6v6M3 18v6h6m10 0h6v-6"/><circle cx="14" cy="14" r="6"/><circle cx="14" cy="14" r="1.4" fill="currentColor"/></svg><span>FOCUS</span></button>`)
  const style=document.createElement('style')
  style.textContent=`
  #menu{background:linear-gradient(90deg,#04101cf7,#081523cc 32%,transparent 74%);overflow:auto;touch-action:pan-y}
@@ -121,6 +124,14 @@ export function mount(){
  #hud #msg{border-radius:2px;background:#0712248a;box-shadow:none;pointer-events:none}
  #hud #alert{border:0;background:linear-gradient(90deg,transparent,#7b130ddb 20%,#7b130ddb 80%,transparent);box-shadow:none}
  #hud #alert.urgent{background:linear-gradient(90deg,transparent,#dc4317ee 15%,#dc4317ee 85%,transparent)}
+ #hud footer #focus{position:absolute;bottom:88px;right:184px;width:54px;height:54px;padding:0;gap:1px;place-items:center;align-content:center;color:#d4f9ff;font:bold 8px monospace;letter-spacing:.8px}
+ #hud footer #focus[aria-pressed=true]{background:#97f6ff;color:#03202a;border-color:#d6feff;opacity:1;text-shadow:none;box-shadow:0 0 16px #44cddd55}
+ #hud footer #focus.obscured{background:#ffc376}
+ #hud.gripping #focus{visibility:hidden}
+ #hud.focused #target.lock{filter:drop-shadow(0 0 3px #102534);outline:1px solid #91f8ff;outline-offset:4px;border-radius:50%}
+ #hud.focused #enemy{color:#acf6ff}
+ @media(max-width:580px),(max-height:340px){#hud footer #focus{right:159px;bottom:80px;width:50px;height:50px}}
+ @media(max-width:490px){#hud footer #focus{right:8px;bottom:calc(clamp(132px,36vh,176px) + 38px)}}
  #hud #grab{min-height:44px;color:#ffe1a1;border-color:#ffca67bc;background:#19160f99}
  #hud.gripping #grab{opacity:.63;color:#19170d;background:#ffcc7a;text-shadow:none;font-size:8px}
  #hud.gripping :is(#target,#waypoint,#radio,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#scan,#atlas,#pad,#lever,#bossBar,#fire,#hit,#nova,#reverse),.drill #hud :is(#atlas,#scan){visibility:hidden;pointer-events:none}

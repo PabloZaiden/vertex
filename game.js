@@ -488,7 +488,10 @@ function reset(){
  $('again').hidden=true
  missiles.clear();smokeFX.clear();city.reset()
  ops.init()
- if(ops.mode==='practice'){pos.set(0,52,146);orbit.target=foes[0]}
+ if(ops.mode==='practice'){
+ if(ops.drill==='focus')pos.set(0,126,146)
+ else{pos.set(0,52,146);orbit.target=foes[0]}
+ }
  if(ops.mode==='rush')reinforcements()
  else{wave=1;nextWave=Infinity;setCruise(0);speed=0}
  $('hud').classList.toggle('ops',ops.mode!=='rush')
@@ -620,6 +623,7 @@ window.onkeydown=e=>{
  if(playing&&(e.code==='KeyM'||(ops.paused&&e.code==='Escape'))){ops.paused?ops.close():ops.open();return}
  if(ops.paused)return
  if(playing&&!e.repeat){
+ if(e.code==='KeyT')orbit.toggle()
  if(e.code==='KeyC')ops.scanNow()
  if(e.code==='KeyG'&&!$('grab').hidden)gripControl.down()
  if(e.code==='KeyL'&&!grab.active)$('stance').click()
@@ -696,12 +700,12 @@ let buildingAim=null,dragTime=0,dragBank=0,bank=0
 const orbit=makeOrbit($('hud'),(x,y)=>{
  let closest=null,best=44
  for(const f of foes){
- if(!f.visible)continue
+ if(!f.visible||f.cloaked||f.grabbed||f.g.position.distanceTo(pos)>245||blocked(pos,f.g.position)<1)continue
  const q=f.screen,d=Math.hypot(x-(1+q.x)*app.clientWidth*.5,y-(1-q.y)*app.clientHeight*.5)
  if(d<best){best=d;closest=f}
  }
  buildingAim=null
- if(!closest){
+ if(!closest&&!orbit.pinned){
  const aim=new V(x/app.clientWidth*2-1,1-y/app.clientHeight*2,.5).unproject(cam)
  const far=aim.sub(cam.position).normalize().multiplyScalar(180).add(cam.position)
  const contact={},fraction=blocked(cam.position,far,0,contact)
@@ -716,9 +720,24 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
  ops.auto=false
  dragBank=clamp(dragBank-dx*2.4,-1,1)
  buildingAim=previous=null
+ const before=pitch
  yaw+=dx
  pitch=clamp(pitch+dy,-1.18,1.18)
  dragTime=1.2
+ return {x:dx,y:pitch-before}
+},{
+ foes,pos,blocked,
+ enabled:()=>playing&&!ops.paused&&!grab.active&&turnTime<=0,
+ view:()=>({yaw:yaw+orbit.x,pitch:pitch+orbit.y}),
+ releaseView(x,y){
+ yaw+=x;pitch=clamp(pitch+y,-1.18,1.18);previous=null
+ dragTime=1.2
+ },
+ onFocus(f){
+ if(!f){message('No clear target');notice=.62;return}
+ ops.auto=false;buildingAim=null;previous=f
+ cue('tick')
+ }
 })
 const warmModels=[]
 const fleet=buildFleet({warmModels,scene,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring})
@@ -881,11 +900,14 @@ function hitEnemy(f,amount,close=false,special=false){
  streak=1.45
  $('combo').textContent=(close?'FINISHER':'KILL')+'  +'+reward+(combo>1?'   ×'+combo:'')
  if(orbit.target===f){
+ if(orbit.pinned)orbit.next(f)
+ else{
  const handoff=foes.filter(o=>o!==f&&o.h>0&&!o.cloaked&&pos.distanceTo(o.g.position)<82&&blocked(pos,o.g.position)===1)
  .sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))[0]
  if(cruise===0){yaw+=orbit.x;pitch=clamp(pitch+orbit.y,-1.15,1.15);orbit.x=orbit.y=0}
  orbit.target=cruise===0&&handoff?handoff:null
- if(close&&orbit.target&&link>0)handoff.chaseUntil=time+1.55
+ }
+ if(close&&orbit.target&&link>0)orbit.target.chaseUntil=time+1.55
  }
  if(previous===f)previous=null
  f.mark.remove();remove(foes,f)
@@ -955,7 +977,8 @@ $('reverse').onpointerdown=()=>{
  if(!playing||grab.active||turnTime>0)return
  turnSide=driveX+dragBank<0?-1:1
  turnTime=turnDuration
- orbit.target=buildingAim=previous=dash=null
+ if(!orbit.pinned)orbit.target=null
+ buildingAim=previous=dash=null
  queued=0;keys.punch=false
  $('reverse').classList.add('on')
  cue('roll',turnSide)
@@ -983,7 +1006,7 @@ function attack(dt,nearest,chase){
  const s=shots[0],victim=s.source?.h>0?s.source:previous
  keys.trigger=keys.punch=false;queued=0
  hostile.returnShot(victim)
- if(victim)orbit.target=victim
+ if(victim)orbit.assist(victim)
  motion.deflect();focusTime=.34;melee=.37;armor=Math.max(armor,1.5);charge(17)
  director.rest(time+2);cue('return')
  message('RETURN TO SENDER');notice=.64
@@ -999,7 +1022,7 @@ function attack(dt,nearest,chase){
  if(nearest.open>0||distance>meleeReach()){
  ops.auto=false;setCruise(0);speed=0
  }
- if(cruise===0)orbit.target=nearest
+ if(cruise===0)orbit.assist(nearest)
  dash={victim:nearest,from:pos.clone(),elapsed:0,side:strikeIndex===2?-1:1,duration:.217+distance*(armor>0?.002:.004)+(strikeIndex===3?.11:0)}
  keys.trigger=false
  engine?.swing(dash.side,dash.duration,strikeIndex)
@@ -1032,7 +1055,7 @@ function attack(dt,nearest,chase){
  for(const other of [...foes])if(other!==f&&other.g.position.distanceTo(pos)<16)hitEnemy(other,6,true)
  }
  if(f.h>0){
- orbit.target=f;f.velocity.multiplyScalar(finisher?1.8:.38)
+ orbit.assist(f);f.velocity.multiplyScalar(finisher?1.8:.38)
  if(strikeIndex===2&&!f.sentry&&f.commander==null){f.velocity.y+=22;f.stun=.66}
  }
  dash=null;melee=finisher?.46:.16
@@ -1167,7 +1190,7 @@ function tick(dt){
  const standing=cruise===0&&(speed<4||pilot.ground||pilot.landing)
  if(ops.auto&&(Math.abs(driveX)>.28||Math.abs(driveY)>.28||turn))ops.auto=false
  const guided=ops.nav(dt,yaw,pitch)
- if(grab.active){orbit.reset()}
+ if(grab.active){orbit.release()}
  else if(guided){yaw=guided.yaw;pitch=guided.pitch}
  else if(!standing){
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
@@ -1272,7 +1295,7 @@ function tick(dt){
  surfaces.update(dt,speed,cruise,bank,!!dash||grab.reaching,surgeRoll,!pilot.ground)
  motion.base(dt,!dash&&!grab.active&&roll<=0&&novaAge>1,speed,cam,pos)
  grab.pose()
- orbit.update(dt,pos,yaw,pitch)
+ if(!grab.active)orbit.update(dt,pos,yaw,pitch)
  view(!grab.active)
  grab.draw(cam,time)
  let lock=null,best=Infinity,nearest=null,range=meleeReach(),next=null,closest=Infinity
@@ -1305,6 +1328,7 @@ function tick(dt){
  f.mark.className='contact'+(f.wind>0?' charging':'')+(f.type===3?' boss':'')
  f.mark.textContent=(d>115&&(d<225||f===orbit.target||f.type===3))?Math.round(d)+' m':''
  if(f.grabbed){f.mark.hidden=true;continue}
+ if(orbit.pinned&&f!==orbit.target)continue
  if(!clear||d>ops.range||blocked(pos,p)<1)continue
  const rank=Math.hypot(q.x,q.y-.12)+.003*d-(f.raid?.87:0)-(f===previous ? .23 : 0)-(orbit.target===f?3:0)
  if(rank<best){lock=f;best=rank}
@@ -1313,9 +1337,9 @@ function tick(dt){
  if(!pulse.source&&!shots.length&&novaAge>=1&&roll<=0&&director.choose(time,foes,pos))cue('locked')
  if(lock&&lock.g.position.distanceTo(pos)<(lock.open>0?91:meleeReach()))nearest=lock
  if(ops.mode!=='rush'&&foes.length&&standing&&!lock&&next&&closest<133&&(firing||keys.hit)){
- orbit.target=next
+ orbit.assist(next)
  }
- if(ops.mode!=='rush'&&!nearest&&next&&closest<meleeReach()&&blocked(pos,next.g.position)===1)nearest=next
+ if(!orbit.pinned&&ops.mode!=='rush'&&!nearest&&next&&closest<meleeReach()&&blocked(pos,next.g.position)===1)nearest=next
  const boss=foes.find(f=>f.type===3)
  const inBattle=boss&&(boss.active||boss===orbit.target)
  $('bossBar').hidden=!inBattle
@@ -1331,7 +1355,7 @@ function tick(dt){
  else{lock=null;aimPoint=projected}
  }
  previous=lock
- if(orbit.target&&orbit.target.g.position.distanceTo(pos)>500)orbit.target=null
+ if(!orbit.pinned&&orbit.target&&orbit.target.g.position.distanceTo(pos)>500)orbit.target=null
  const target=$('target'),point=aimPoint||lock?.screen
  target.style.left=(point?50+point.x*50:50)+'%';target.style.top=(point?50-point.y*50:41)+'%'
  target.classList.toggle('lock',!!lock||!!aimPoint)
@@ -1410,7 +1434,7 @@ function tick(dt){
  $('score').textContent='◆ '+Math.max(0,hp)+'  /  '+kills+(kills===1?' KILL':' KILLS')+'  ·  '+Math.round((cruise===0&&speed<4?pilot.move:speed)*3.6)+' km/h'
  if(ops.mode==='rush')$('mission').textContent=clock(survival)+'  ·  WAVE '+wave+'  ·  '+points+' PTS'
  ops.update(dt,time,yaw+orbit.x,lock)
- if(ops.mode==='practice')$('mission').textContent='TRAINING   /   AERIAL GRAB'
+ if(ops.mode==='practice')$('mission').textContent=ops.drill==='focus'?'TRAINING   /   FOCUS':'TRAINING   /   AERIAL GRAB'
  else if(ops.mode!=='rush')$('mission').textContent=(pilot.ground?'GROUND':cruise===0?'HOVER':'FLIGHT')+'  ·  LV '+(1+Math.floor(ops.profile.xp/100))+'  ·  '+ops.profile.credits+' CR'
  $('nova').style.setProperty('--energy',energy+'%')
  $('nova').classList.toggle('charged',energy>=100)
@@ -1429,7 +1453,7 @@ shock.visible=false;scene.add(shock)
 const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
  const heavy=landingSpeed>35
  const nearby=foes.filter(f=>f.sentry&&pos.distanceTo(f.g.position)<35).sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))
- if(nearby.length){orbit.target=nearby[0];pitch=0}
+ if(nearby.length&&!orbit.pinned&&!orbit.free){orbit.target=nearby[0];pitch=0}
  shake=heavy?.34:.13
  if(heavy){
  shock.position.copy(pos);shock.position.y-=2.025;shock.visible=true;shockTime=.38
@@ -1452,7 +1476,7 @@ const grab=grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blo
  },
  launched(angle,elevation){
  yaw=angle;pitch=clamp(elevation,-1.1,.85)
- orbit.target=grab.subject
+ if(!orbit.free)orbit.target=grab.subject
  cue('throw',grab.turn);shake=.078
  },
  impact(point,tower,kind,face){
@@ -1471,13 +1495,13 @@ const grab=grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blo
 const gripControl=gripInput(grab,()=>{
  if(!playing||ops.paused||pilot.landing||pilot.ground||dash||roll>0||novaAge<1||turnTime>0||!grab.start(grabCandidate,speed))return false
  ops.auto=false;setCruise(0);speed=0
- yaw+=orbit.x;pitch+=orbit.y;orbit.reset()
+ yaw+=orbit.x;pitch+=orbit.y;orbit.reset(true)
  buildingAim=null;notice=0
  return true
 })
 const ops=operations({dressBoss,burst,blocked,equip,scene,glass,pos,cam,foes,locomotion:pilot,materials,cue,sun,rim,glow,buildings,
  message,best:()=>clock(bestTime),speed:()=>speed,playing:()=>playing,release,restart:reset,throttle:setCruise,
- focus(f){orbit.target=f;buildingAim=null},heal:n=>{hp=Math.min(100,hp+n)},unlock(){orbit.reset();previous=dash=buildingAim=null},
+ focus(f){if(f)orbit.pin(f);buildingAim=null},heal:n=>{hp=Math.min(100,hp+n)},unlock(){orbit.reset();previous=dash=buildingAim=null},
  clear(){
  grab.reset();pulse.reset()
  for(const f of foes){scene.remove(f.g);f.mark.remove()}
@@ -1497,6 +1521,7 @@ function frame(now){
  let dt=Math.min(.05,(now-last)/1000);last=now
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
  if(playing){
+ orbit.poll()
  const ratio=1-.6*T.MathUtils.smoothstep(focusTime,0,.19)
  focusTime=Math.max(0,focusTime-dt)
  body.position.y=0;tick(dt*ratio)

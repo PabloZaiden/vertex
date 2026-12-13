@@ -14,7 +14,7 @@ const {buildSync}=require('esbuild')
  const result=await page.evaluate(async({kind,exportPCM})=>{
  let seed=37
  Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
- const hz=44100,ctx=new OfflineAudioContext(2,hz*5,hz)
+ const hz=44100,ctx=new OfflineAudioContext(2,hz*7,hz)
  const engine=audioBank.turbine(ctx)
  engine.update(true,0,0)
  const events=[
@@ -32,7 +32,7 @@ const {buildSync}=require('esbuild')
  for(let i=0;i<12;i++){engine.impact('blast',4,-.5);engine.impact('hit',2,.5)}
  }
  }],
- [4.18,()=>engine.update(false,0,0)]
+ [6.13,()=>engine.update(false,0,0)]
  ]
  const stops=events.map(([t])=>ctx.suspend(t))
  const done=ctx.startRendering()
@@ -49,7 +49,9 @@ const {buildSync}=require('esbuild')
  for(let i=Math.round(start*hz);i<end*hz;i++)total+=((a[i]+b[i])/2)**2
  return Math.sqrt(total/((end-start)*hz))
  }
- const levels=[[.2,.49],[.52,.73],[1.3,1.5],[1.52,1.94],[2.14,2.6],[4.6,5]].map(pair=>rms(...pair))
+ // Check the actual post-impact signal above the idle engine bed.
+ const tail=rms(3.76,4.2),idle=rms(5.8,6.08)
+ const levels=[[.2,.49],[.52,.73],[1.3,1.5],[1.52,1.94],[2.14,2.6],[6.6,7]].map(pair=>rms(...pair))
  let pcm=''
  if(exportPCM){
  const data=new Int16Array(a.length*2)
@@ -57,10 +59,11 @@ const {buildSync}=require('esbuild')
  const bytes=new Uint8Array(data.buffer)
  for(let i=0;i<bytes.length;i+=12000)pcm+=btoa(String.fromCharCode(...bytes.subarray(i,i+12000)))
  }
- return {peak,levels,hash,pcm}
+ return {peak,levels,hash,pcm,tail,idle}
  },{kind,exportPCM:!!process.env.VERTEX_AUDIO_DIR})
- console.log(kind,'peak',result.peak.toFixed(3),'mono RMS',result.levels.map(v=>v.toFixed(3)).join(' '))
+ console.log(kind,'tail/idle',(result.tail/result.idle).toFixed(2),'peak',result.peak.toFixed(3),'mono RMS',result.levels.map(v=>v.toFixed(3)).join(' '))
  if(result.pcm)fs.writeFileSync(process.env.VERTEX_AUDIO_DIR+'/'+kind+'.pcm',Buffer.from(result.pcm,'base64'))
+ if(kind!=='stress')assert.ok(result.tail>result.idle*1.2,kind+' impact decayed too quickly')
  assert.ok(result.peak<.99&&result.peak>.16,kind+' peak')
  assert.ok(result.levels.slice(0,5).every(n=>n>.008),kind+' silent phase')
  assert.ok(result.levels[5]<.0001,kind+' audio after pause')
