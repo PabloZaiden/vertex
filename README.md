@@ -18,7 +18,7 @@ Tap the speed readout to brake into hover. At zero throttle, use the stick for t
 
 Fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.
 
-By default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pull down to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. The stick and W/S still move forward and back in hover and on foot. Tilt uses **Invert pitch** in calibration.
+On the touch stick, push up to climb and down to dive. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. The stick and W/S still move forward and back in hover and on foot. Tilt uses **Invert pitch** in calibration.
 
 Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on. Hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
 

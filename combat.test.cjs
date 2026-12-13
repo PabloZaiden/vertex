@@ -102,7 +102,7 @@ function blockedAll(p,q,padding=0,contact=null){
  })
  const session=await page.context().newCDPSession(page)
  const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
- async function steerVertical({focused=false,down=true,drag=false,climb=down,hover=false}){
+ async function steerVertical({focused=false,down=true,drag=false,climb=!down,hover=false,distance=36}){
  await page.evaluate(({focused,hover})=>{
  const {release,reset,pos,orbit,foes,tick,setCruise}=test
  release();reset();pos.set(0,160,100)
@@ -113,7 +113,7 @@ function blockedAll(p,q,padding=0,contact=null){
  const r=await page.locator('#pad').boundingBox()
  const start=drag?{x:390,y:200,id:1}:{x:r.x+r.width/2,y:r.y+r.height/2,id:1}
  await touch('touchStart',[start])
- await touch('touchMove',[{...start,y:start.y+(down?36:-36)}])
+ await touch('touchMove',[{...start,y:start.y+(down?distance:-distance)}])
  await page.evaluate(()=>new Promise(requestAnimationFrame))
  const result=await page.evaluate(()=>{
  for(let i=0;i<30;i++)test.tick(1/60)
@@ -128,14 +128,17 @@ function blockedAll(p,q,padding=0,contact=null){
  }
  if(result.focused!==focused||(hover?result.z>98||result.pitch!==0:(result.alt-160)*sign<1||result.pitch*sign<.12))
  throw Error('Vertical steering '+JSON.stringify({focused,down,drag,climb,hover,result}))
+ return result.pitch
  }
  for(const focused of [true,false]){
- await steerVertical({focused})
+ const full=await steerVertical({focused})
+ const half=await steerVertical({focused,distance:15.5})
+ if(half/full<.28||half/full>.37)throw Error('Touch pitch curve '+half/full)
  await steerVertical({focused,down:false})
  await steerVertical({focused,down:false,drag:true})
  await steerVertical({focused,down:false,hover:true})
  }
- // Pull the left stick down while looking down and right with the other thumb.
+ // Push the touch stick up while looking down and right with the other thumb.
  const left=await page.locator('#pad').boundingBox()
  const stickPoint={x:left.x+left.width/2,y:left.y+left.height/2,id:1}
  const cameraPoint={x:378,y:180,id:2}
@@ -149,7 +152,7 @@ function blockedAll(p,q,padding=0,contact=null){
  if(stick)await touch('touchStart',[stickPoint])
  await touch('touchStart',!stick?[cameraPoint]:[stickPoint,cameraPoint])
  const look={...cameraPoint,x:452,y:244}
- await touch('touchMove',!stick?[look]:[{...stickPoint,x:stickPoint.x-18,y:stickPoint.y+28},look])
+ await touch('touchMove',!stick?[look]:[{...stickPoint,x:stickPoint.x-18,y:stickPoint.y-28},look])
  await page.evaluate(()=>new Promise(requestAnimationFrame))
  await page.evaluate(()=>{
  for(let i=0;i<25;i++)test.tick(1/60)
@@ -166,7 +169,7 @@ function blockedAll(p,q,padding=0,contact=null){
  await steerVertical({drag:true})
  await steerVertical({focused:true,drag:true})
  await page.click('#pause');await page.click('#pullFree')
- console.log('OK — inverted stick, independent drag with joystick and tilt, focus settings and hover')
+ console.log('OK — progressive touch steering, independent drag with joystick and tilt, focus settings and hover')
  console.log('OK — independent takeoff, firing, half-turn and camera return')
  console.log('OK — 3-target drill, actual missile kill, brief and sustained cover, cloak')
  await page.evaluate(()=>{
@@ -395,7 +398,7 @@ function blockedAll(p,q,padding=0,contact=null){
  function assert(value,why){if(!value)throw Error(why)}
  function step(n){while(n-->0)tick(1/60)}
  for(const [control,sign] of [[steer,-1],[stick,1]]){
- release();reset();pos.set(0,155,0);control(sign*.75,control===stick?-.46:.46)
+ release();reset();pos.set(0,155,0);control(sign*.75,.46)
  step(17)
  const angle=state().yaw,start=pos.clone()
  dodge()

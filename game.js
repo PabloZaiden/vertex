@@ -1172,12 +1172,14 @@ function tick(dt){
  $('pad').classList.toggle('fine',fine)
  const [lx,ly,rx,ry]=pad.axes
  const smooth=1-Math.exp(-(fine?35:10)*dt)
- driveX+=smooth*(clamp(drag!=null?jx:(pad.active?lx:fine?0:ax)+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1)-driveX)
+ // Soften small touch corrections while preserving full travel and hover precision.
+ const touchGain=drag!=null&&!fine ? .3+.7*Math.hypot(jx,jy):1
+ driveX+=smooth*(clamp(drag!=null?jx*touchGain:(pad.active?lx:fine?0:ax)+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1)-driveX)
  // At rest the stick translates along the ground. Tilt has its own calibration.
  const standing=fine&&(speed<4||pilot.ground||pilot.landing)
- const vertical=drag!=null?jy:-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0)
+ const vertical=drag!=null?jy*touchGain:(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(standing?1:pitchSign())
  const tiltY=drag==null&&!fine&&!pad.active?ay:0
- driveY+=smooth*(clamp(tiltY+vertical*(standing?1:pitchSign()),-1,1)-driveY)
+ driveY+=smooth*(clamp(tiltY+vertical,-1,1)-driveY)
  if(rx||ry)orbit.look(-rx*dt*2.9,-ry*dt*1.85)
  const surgeRoll=envelope(roll)
  const startYaw=yaw,startPitch=pitch
