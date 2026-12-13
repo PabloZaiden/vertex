@@ -46,12 +46,13 @@ export function exhaust(scene,jets){
 
 // Linear HDR through the lens pass. Depth stays in camera space so occlusion
 // scales down from city blocks to the seams between plates at close range.
-export function flightCamera(renderer){
+export function flightCamera(renderer,asphalt){
  const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
  const target=new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1)})
  const glow=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false})
  const size=new T.Vector2(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
- const uniforms={frame:{value:target.texture},depthMap:{value:target.depthTexture},halo:{value:glow.texture},rush:{value:0},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2()}}
+ const sunlight=new T.Vector3(.29,.16,-1).normalize()
+ const uniforms={eyeBasis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},sunScreen:{value:new T.Vector3()},slopeUV:{value:new T.Vector2()},grit:{value:asphalt},frame:{value:target.texture},depthMap:{value:target.depthTexture},halo:{value:glow.texture},rush:{value:0},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2()}}
  function pass(fragmentShader,inputs){
  const scene=new T.Scene()
  const mat=new T.ShaderMaterial({uniforms:inputs,depthTest:false,depthWrite:false,
@@ -74,6 +75,10 @@ export function flightCamera(renderer){
  const post=pass(`
  varying vec2 st;
  uniform sampler2D frame,depthMap,halo;
+ uniform mat3 eyeBasis;
+ uniform vec3 origin,sunScreen;
+ uniform vec2 slopeUV;
+ uniform sampler2D grit;
  uniform float rush;
  uniform vec2 pixel,clip;
  float distanceAt(vec2 uv){
@@ -113,13 +118,67 @@ export function flightCamera(renderer){
  +contact(p*vec2(1.6,-.7),z)+contact(p*vec2(.7,1.6),z);
  sum*=1.-min(.52,ao*.09)*(1.-smoothstep(95.,220.,z));
  }
+ // A world-space water film on asphalt. March the reflected view through the
+ // actual depth buffer, then refine the first crossing. Reject the sky edge.
+ vec3 unitRay=vec3((st*2.-1.)*slopeUV,-1.);
+ vec3 ray=eyeBasis*unitRay;
+ vec3 world=origin+ray*z;
+ float rise=dot(normalize(ray),normalize(vec3(.29,.16,-1.)));
+ if(z<95.&&abs(world.y-.055)<.024){
+ vec2 asphalt=world.xz;
+ vec3 grain=texture2D(grit,asphalt*.214).rgb;
+ float wet=smoothstep(.244,.446,texture2D(grit,asphalt*.041).r);
+ vec3 bounce=reflect(ray,vec3(0.,1.,0.));
+ bounce.y+=(grain.r-.31)*.084;
+ vec3 delta=vec3(dot(bounce,eyeBasis[0]),dot(bounce,eyeBasis[1]),dot(bounce,eyeBasis[2]));
+ vec3 start=unitRay*z;
+ float last=.02;
+ for(int i=1;i<=16;i++){
+ float t=float(i)*float(i)*.118;
+ vec3 q=start+delta*t;
+ vec2 uv=.5-.5*q.xy/(q.z*slopeUV);
+ if(q.z>=-.1||any(lessThan(uv,vec2(.003)))||any(greaterThan(uv,vec2(.997))))break;
+ float diff=-q.z-distanceAt(uv);
+ if(diff>0.&&diff<1.3+.31*t){
+ for(int j=0;j<3;j++){
+ float mid=(last+t)*.5;
+ vec3 probe=start+delta*mid;
+ vec2 test=.5-.5*probe.xy/(probe.z*slopeUV);
+ if(-probe.z>distanceAt(test)){t=mid;uv=test;}else last=mid;
+ }
+ vec3 image=texture2D(frame,uv).rgb;
+ float fade=1.-smoothstep(.38,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+ float glaze=.055+.46*pow(1.-abs(normalize(ray).y),2.);
+ sum=mix(sum,min(image,vec3(3.)),glaze*fade*(.36+.64*wet));
+ break;
+ }
+ last=t;
+ }
+ }
+ // Forward scattering around the sun. Occluders suppress the halo.
+ float transmission=0.;
+ if(rise>.71&&sunScreen.z>0.){
+ for(int i=0;i<7;i++){
+ vec2 probe=mix(st,sunScreen.xy,float(i)/7.);
+ transmission+=smoothstep(340.,825.,distanceAt(probe))*.142857;
+ }
+ }
+ sum+=vec3(1.,.48,.19)*transmission*pow(max(rise,0.),14.)*.44;
  vec3 light=texture2D(halo,st).rgb*.25;
  for(int i=0;i<8;i++){
  float a=float(i)*2.4;
  vec2 q=vec2(cos(a),sin(a))*pixel*(4.+float(i)*1.75);
  light+=texture2D(halo,st+q).rgb*.09375;
  }
- sum+=light*.155;
+ sum+=light*.22;
+ // Lens diffusion on the brightest sources.
+ vec3 streak=vec3(0.);
+ for(int i=1;i<=4;i++){
+ vec2 p=vec2(float(i*i)*pixel.x*3.7,0.);
+ streak+=texture2D(halo,st+p).rgb+texture2D(halo,st-p).rgb;
+ }
+ sum+=streak*vec3(.018,.015,.013);
+ sum*=mix(vec3(.91,.985,1.09),vec3(1.08,1.015,.955),smoothstep(.022,.56,dot(luma,sum)));
  sum*=vec3(1.015,1.,.99)*(1.-mask*.23);
  gl_FragColor=vec4(sum,1.);
  #include <tonemapping_fragment>
@@ -134,6 +193,14 @@ export function flightCamera(renderer){
  uniforms.clip.value.set(view.near,view.far)
  uniforms.rush.value=T.MathUtils.clamp((speed-22)/32,0,1)
  renderer.setRenderTarget(target);renderer.render(world,view)
+ uniforms.eyeBasis.value.setFromMatrix4(view.matrixWorld)
+ uniforms.origin.value.copy(view.position)
+ const proj=view.projectionMatrix.elements
+ uniforms.slopeUV.value.set(1/proj[0],1/proj[5])
+ const sun=uniforms.sunScreen.value.copy(sunlight).transformDirection(view.matrixWorldInverse)
+ const ahead=-sun.z
+ sun.applyMatrix4(view.projectionMatrix).multiplyScalar(.5).addScalar(.5)
+ sun.z=ahead
  renderer.setRenderTarget(glow);renderer.render(bright,cam)
  renderer.setRenderTarget(null);renderer.render(post,cam)
  }

@@ -23,6 +23,13 @@ function chassis(hull,crawler){
  part(hull,red,0,.17,length*.49+.24,1.1,.12,.07)
  const eye=glow(hull,0,.17,length*.49+.35,2,0xff5720);eye.name='eye'
  for(const s of [-1,1]){
+ // Protective brow, split cheek cowl and stacked optical rangefinders.
+ const nose=length*.49
+ shell(hull,s,alloy,[[.04,.81],[.51,1.03],[1.21,.58],[1.1,-.05],[.74,.27],[.16,.38]],nose-.43,.61,.042)
+ shell(hull,s,paint,[[.26,.67],[.62,.84],[1.19,.51],[1.08,.32],[.51,.51]],nose+.2,.065,.013)
+ shell(hull,s,dark,[[.11,-.034],[.89,.11],[.77,-.52],[.41,-.61],[.18,-.39]],nose-.1,.43,.025)
+ for(let j=0;j<4;j++)part(hull,steel,s*(.32+j*.111),-.22,nose+.351,.055,.247,.058).rotation.z=s*.31
+ for(const [diam,z,c] of [[.33,.24,steel],[.22,.28,dark],[.15,.31,red]])part(hull,c,s*.78,.19,nose+z,diam,diam,.13,ring)
  const arm=group(hull);arm.name='wing'+s
  const leg=group(hull);leg.name='leg'+s
  for(let j=0;j<6;j++)part(hull,metal,s*.93,.66,-1.32+j*.25,.3,.27,.13).rotation.z=-s*.61
@@ -33,6 +40,17 @@ function chassis(hull,crawler){
  plate(bone,paint,s*.52,.05,q*.18,1.38,.62,.81,.82).rotation.z=s*.34
  part(bone,dark,s*1.15,.18,q*.31,.86,.86,.84,gem)
  plate(bone,alloy,s*1.41,-.76,q*.47,.55,2.08,.58,.6).rotation.z=s*.31
+ // Twin hydraulic links and nested shin guards on each leg.
+ for(const sign of [-1,1]){
+ part(bone,steel,s*1.39,-.62,q*.49+sign*.31,.098,1.26,.098).rotation.z=s*.36
+ part(bone,dark,s*1.48,-.94,q*.57+sign*.31,.154,.72,.151).rotation.z=s*.36
+ }
+ shell(bone,s,paint,[[1.16,-.45],[1.72,-.47],[1.97,-.96],[1.76,-1.52],[1.36,-1.08]],q*.46+.23,.17,.034)
+ for(let j=0;j<3;j++)part(bone,dark,s*(1.48+j*.055),-.67-j*.133,q*.46+.44,.37,.053,.043).rotation.z=-s*.12
+ for(const [r,c,z] of [[.78,alloy,.43],[.61,dark,.48],[.39,paint,.52],[.19,steel,.55]]){
+ part(bone,c,s*1.15,.18,q*.31+z,r,r,.156,ring)
+ }
+ for(const dx of [-.22,.22])plate(bone,steel,s*1.71+dx,-1.79,q*.58+.43,.25,.28,.68,.61)
  part(bone,metal,s*1.71,-1.8,q*.58,.7,.32,.94)
  part(bone,red,s*1.69,-1.44,q*.79,.37,.1,.21)
  combinePanels(bone)
@@ -42,6 +60,14 @@ function chassis(hull,crawler){
  arm.position.set(s*3.91,.28,0)
  for(const [r,c,y] of [[2.14,dark,0],[2.16,paint,.17],[1.96,steel,-.21]]){
  part(arm,c,0,y,0,1,1,1,new T.TorusGeometry(r,.15,8,36)).rotation.x=Math.PI/2
+ }
+ for(let j=0;j<10;j++){
+ const a=Math.PI*j*.2
+ part(arm,metal,2.1*Math.sin(a),.1,2.1*Math.cos(a),.278,.61,.42).rotation.y=a
+ }
+ for(const z of [-1,1]){
+ part(hull,dark,s*2,.14,z*1.01,2.42,.184,.24).rotation.y=-s*z*.43
+ part(hull,alloy,s*2,.19,z*1.01,2.2,.094,.218).rotation.y=-s*z*.43
  }
  leg.position.copy(arm.position)
  for(let n=0;n<8;n++)part(leg,alloy,0,0,0,.14,.067,3.97).rotation.y=n*Math.PI/8
@@ -80,6 +106,10 @@ function chassis(hull,crawler){
  shell(hull,side,steel,[[.42,1.93],[.49,2.04],[.37,1.54],[.14,1.44],[.08,1.75]],.27,.23,.024)
  for(let k=0;k<4;k++)part(hull,metal,side*(.36+.126*k),.75+.044*k,.715,.071,.19,.083).rotation.z=-side*.38
  for(let k=0;k<3;k++)shell(hull,side,armor,[[.28,.39-.24*k],[.91,.62-.24*k],[.73,.28-.24*k],[.33,.12-.24*k]],.14,.37,.023)
+ for(let k=0;k<3;k++){
+ part(hull,steel,side*(.34+k*.12),1.23+k*.04,.824,.091,.126,.078).rotation.z=-side*.42
+ part(hull,k===0?red:metal,side*(.14+k*.095),1.77,.654,.054,.128,.097).rotation.z=-side*.36
+ }
  part(hull,trim,side*.72,.92,.724,.65,.12,.09).rotation.z=side*.33
  part(hull,metal,side*.88,.71,-.51,.68,1.85,.83).rotation.z=-side*.26
  glow(hull,side*.69,-.16,-.62,1.43,0xff5016)

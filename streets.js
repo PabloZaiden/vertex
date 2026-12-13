@@ -57,10 +57,12 @@ export function streets(scene,texture,asphalt,heights,cam){
  #include <opaque_fragment>
  `)
  }
+ ground.receiveShadow=true
  ground.rotation.x=-Math.PI/2;ground.position.y=.055;scene.add(ground)
  const parts=[]
  function component(geo,x,y,z,color){
  const g=geo.index?geo.toNonIndexed():geo.clone()
+ g.deleteAttribute("uv")
  g.translate(x,y,z)
  const tint=new T.Color(color),colors=new Float32Array(g.attributes.position.count*3)
  for(let i=0;i<colors.length;i+=3)tint.toArray(colors,i)
@@ -68,36 +70,60 @@ export function streets(scene,texture,asphalt,heights,cam){
  parts.push(g)
  }
  function box(x,y,z,w,h,d,c){component(new T.BoxGeometry(w,h,d),x,y,z,c)}
- const tire=new T.CylinderGeometry(.355,.355,.22,12).rotateZ(Math.PI/2)
- const rim=new T.CylinderGeometry(.196,.196,.235,10).rotateZ(Math.PI/2)
- const dark=0x0e1117
+ // A continuous body loft preserves wheel arches, a sloping hood and trunk.
+ function coach(rows){
+ const coords=[],indices=[]
+ for(let j=0;j<rows.length;j++){
+ const [z,w,base,top,shoulder]=rows[j]
+ const profile=[[-.91,base],[-1,base+.08],[-1,shoulder],[-.925,top-.04],[-.77,top],[0,top+.016],[.77,top],[.925,top-.04],[1,shoulder],[1,base+.08],[.91,base]]
+ for(const [x,y] of profile)coords.push(w*x,y,z)
+ for(let i=0;j&&i<10;i++){
+ const k=(j-1)*11+i
+ indices.push(k,k+11,k+1,k+11,k+12,k+1)
+ }
+ }
+ for(const j of [0,rows.length-1]){
+ const k=j*11
+ for(let i=1;i<10;i++)indices.push(k,k+(j?i+1:i),k+(j?i:i+1))
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(coords,3));g.setIndex(indices);g.computeVertexNormals()
+ return g
+ }
+ const tire=new T.CylinderGeometry(.353,.353,.212,20).rotateZ(Math.PI/2)
+ const rim=new T.CylinderGeometry(.254,.254,.228,20).rotateZ(Math.PI/2)
+ const dark=0x090b0e
  for(const s of [-1,1])for(const v of [-1,1]){
- component(tire,s*.8,.372,v*1.31,dark)
- component(rim,s*.8,.372,v*1.31,0x77848d)
+ component(tire,s*.831,.393,v*1.4,dark)
+ component(rim,s*.831,.393,v*1.4,0x343c46)
+ component(new T.TorusGeometry(.234,.016,4,24).rotateY(Math.PI/2),s*.95,.393,v*1.4,0xb8b6ad)
+ for(let i=0;i<5;i++)component(new T.BoxGeometry(.021,.441,.028).rotateX(i*Math.PI/5),s*.955,.393,v*1.4,0xb1aca3)
  }
- box(0,.17,0,2.1,.024,4.67,0x14151c)
- box(0,.392,0,1.68,.234,4.22,0x25272b)
- box(0,.61,2.129,.81,.224,.062,dark)
- box(0,.58,-2.14,.47,.16,.025,0xf8dfb9)
+ box(0,.214,0,1.62,.162,4.31,0x12161b)
+ box(0,.43,2.217,1.04,.25,.065,dark)
+ for(let i=0;i<4;i++)box(0,.35+i*.052,2.257,.98,.012,.034,0x687279)
+ box(0,.49,-2.217,.43,.154,.031,0xe3d1ac)
  for(const s of [-1,1]){
- box(s*.604,.74,2.111,.48,.155,.091,0xfff4cc)
- box(s*.582,.748,-2.11,.535,.163,.093,0xff2715)
- box(s*.84,1.012,.784,.287,.11,.155,dark)
- box(s*.772,1.127,-.26,.04,.572,.104,dark)
+ box(s*.626,.635,2.205,.412,.116,.092,0x151621)
+ box(s*.626,.667,2.263,.388,.038,.033,0xfff5d6)
+ box(s*.581,.691,-2.191,.487,.106,.068,0x7d0913)
+ box(s*.581,.713,-2.228,.49,.027,.025,0xff3018)
+ box(s*.883,1.011,.737,.243,.094,.147,dark)
+ box(s*.778,1.12,-.25,.055,.491,.115,dark)
+ for(const z of [.24,-.86])box(s*.91,.806,z,.027,.031,.19,0xb4bfca)
+ box(s*.909,.556,-.26,.015,.56,.019,dark)
+ box(s*.926,.234,0,.068,.075,1.91,0x21252b)
+ box(s*.801,.928,-.192,.053,.024,2.46,0xb5b0ab)
  }
- const cabin=new T.BoxGeometry(1.56,.6,2.76)
- const attr=cabin.attributes.position
- for(let i=0;i<attr.count;i++)if(attr.getY(i)>0){
- attr.setX(i,attr.getX(i)*.85)
- attr.setZ(i,attr.getZ(i)*.61-.1)
- }
- cabin.computeVertexNormals()
- component(cabin,0,1.103,-.18,0x182632)
+ component(coach([[-1.64,.72,.81,.941,.896],[-.976,.764,.86,1.32,1.17],[-.611,.79,.849,1.38,1.26],[.352,.78,.847,1.332,1.23],[1.06,.78,.806,.91,.87]]),0,0,0,0x202f3b)
  const trimGeometry=mergeGeometries(parts)
  parts.length=0
- component(new RoundedBoxGeometry(1.76,.54,4.25,1,.13),0,.653,0,0xffffff)
- box(0,1.43,-.29,1.36,.092,1.72,0xffffff)
- for(const s of [-1,1])box(s*.875,.752,0,.028,.071,1.63,0x85939e)
+ component(coach([[-2.2,.739,.282,.783,.664],[-2,.876,.242,.851,.723],[-1.47,.899,.22,.936,.78],[-.693,.91,.205,.952,.8],[.828,.916,.201,.913,.783],[1.403,.906,.231,.878,.767],[2.02,.866,.225,.76,.679],[2.215,.74,.294,.677,.574]]),0,0,0,0xffffff)
+ component(coach([[-1.12,.63,1.249,1.288,1.264],[-.72,.684,1.307,1.4,1.345],[.27,.682,1.299,1.384,1.32],[.486,.639,1.223,1.289,1.25]]),0,0,0,0xffffff)
+ for(const s of [-1,1]){
+ component(new T.BoxGeometry(.066,.69,.079).rotateX(-.96),s*.718,1.113,.694,0xffffff)
+ component(new T.BoxGeometry(.099,.766,.164).rotateX(.938),s*.721,1.112,-1.26,0xffffff)
+ }
  const paintGeometry=mergeGeometries(parts)
  const paints=[0xd6e1e5,0x284657,0x8b2226,0xffa412,0x596270,0x0e141a,0xdddddc]
  const cars=[]
@@ -114,8 +140,20 @@ export function streets(scene,texture,asphalt,heights,cam){
  }
  }
  const make=(geo,mat)=>{const mesh=new T.InstancedMesh(geo,mat,110);mesh.frustumCulled=false;scene.add(mesh);return mesh}
- const paint=make(paintGeometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.23,metalness:.43}))
+ const paint=make(paintGeometry,new T.MeshPhysicalMaterial({vertexColors:true,roughness:.29,metalness:.56,clearcoat:.73,clearcoatRoughness:.19}))
  const trim=make(trimGeometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.28}))
+ for(const layer of [paint,trim]){
+ layer.castShadow=layer.receiveShadow=true
+ layer.material.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 streetPos;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n streetPos=(instanceMatrix*vec4(transformed,1.)).xyz;')
+ shader.fragmentShader='varying vec3 streetPos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ float fade=mix(.17,.86,smoothstep(.12,1.17,streetPos.y));
+ outgoingLight*=vec3(.88,.91,1.)*fade;
+ if(diffuseColor.r>.89&&streetPos.y<.72&&streetPos.y>.64)outgoingLight+=vec3(1.8,1.4,.96);
+ if(diffuseColor.r>.86&&diffuseColor.g<.09)outgoingLight+=vec3(1.43,.035,.012);
+ #include <opaque_fragment>`)
+ }
+ }
  const fast=make(new T.BoxGeometry(1.75,1.2,4.25),new T.MeshLambertMaterial())
  // Allocate both color attributes before compilation, even when every
  // detailed car is outside the initial camera frustum.

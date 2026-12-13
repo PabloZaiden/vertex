@@ -22,3 +22,7 @@ Install Node.js and npm, then run `npm ci` and `npm run build` to rebuild `index
 - `node bench.cjs index.html /tmp/vertice.png --turbo` measures rendering time and checks that the first acceleration uses preloaded graphics resources.
 
 See [texture credits](assets/README.md) and [design direction](DESIGN.md).
+
+## Rendering
+
+The city uses instanced facade bays, separate street-level materials and a height field that updates as structures collapse. A local shadow camera follows the pilot. Wet road reflections use the current frame and depth buffer, so objects outside the camera view cannot appear in them. The harbor samples the sky environment and animated surface normals. The armor plates are built from cross-sections in `carapace.js` and merged by joint and finish before play.

@@ -26,6 +26,7 @@ export function visibility(scene,cam){
  draw.instanceMatrix.setUsage(T.DynamicDrawUsage)
  draw.instanceColor.setUsage(T.DynamicDrawUsage)
  draw.frustumCulled=false
+ draw.receiveShadow=src.receiveShadow
  draw.renderOrder=range==='wall'?-3:-2
  scene.add(draw)
  const matrix=src.instanceMatrix.array,colors=src.instanceColor.array

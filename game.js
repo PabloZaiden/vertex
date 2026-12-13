@@ -23,7 +23,7 @@ display(app,text=>{message(text);notice=7})
 function resize(){
  const w=app.clientWidth,h=app.clientHeight
  if(!w||!h)return
- r.setPixelRatio(Math.min(1.65,devicePixelRatio,Math.sqrt(1800000/(w*h))))
+ r.setPixelRatio(Math.min(2.25,Math.max(1.35,devicePixelRatio),Math.sqrt(2250000/(w*h))))
  r.setSize(w,h)
  scene.userData.viewportHeight=r.domElement.height
  cam.aspect=w/h;cam.updateProjectionMatrix()
@@ -35,7 +35,7 @@ import {atmosphere} from './atmosphere.js'
 r.toneMapping=T.ACESFilmicToneMapping
 r.toneMappingExposure=1.08
 scene.fog=new T.FogExp2(0x9eafbb,.00315)
-import masonry from './assets/brick_wall_005.webp'
+import {architecture} from './elevation.js'
 import slab from './assets/concrete_floor_01.webp'
 import pavement from './assets/asphalt_02.webp'
 function surface(url){
@@ -44,10 +44,22 @@ function surface(url){
  map.anisotropy=4
  return map
 }
-const brickMap=surface(masonry),cement=surface(slab),asphalt=surface(pavement)
+const cement=surface(slab),asphalt=surface(pavement)
 const environment=atmosphere(r,scene)
 scene.add(new T.HemisphereLight(0xcadbf5,0x405168,.38))
-const sun=new T.DirectionalLight(0xffca88,4.8);sun.position.set(3,2,-10);scene.add(sun)
+r.shadowMap.enabled=true
+r.shadowMap.type=T.PCFShadowMap
+const sun=new T.DirectionalLight(0xffca88,4.8);sun.position.set(3,2,-10);scene.add(sun,sun.target)
+sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:.5,far:124})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.00024;sun.shadow.normalBias=.022
+function trackLight(){
+ sun.target.position.copy(pos)
+ sun.position.copy(pos).addScaledVector(lightOffset,54)
+ sun.updateMatrixWorld();sun.target.updateMatrixWorld()
+}
+const lightOffset=new V(.29,.33,-1)
 const rim=new T.DirectionalLight(0xb4dfff,2.4);rim.position.set(-6,3,-1);scene.add(rim)
 let seed=65
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -62,162 +74,12 @@ function texture(size,draw){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=size
  draw(canvas.getContext('2d'));const t=new T.CanvasTexture(canvas);t.wrapS=t.wrapT=T.RepeatWrapping;return t
 }
-const windowsTex=texture(1024,c=>{
- c.fillStyle='#142131';c.fillRect(0,0,1024,1024)
- for(let i=0;i<32;i++)for(let j=0;j<16;j++){
- const x=i*32,y=j*64,n=rand(),shade=rand()
- const room=c.createLinearGradient(0,y,0,y+54)
- room.addColorStop(0,n<.095?'#ffd69a':n<.16?'#b3cbd9':'#2c4055')
- room.addColorStop(.23,n<.095?'#bf865f':n<.16?'#77899a':'#253348')
- room.addColorStop(1,n<.095?'#593b2d':'#101b29')
- c.fillStyle=room;c.fillRect(x+1,y+2,30,51)
- c.fillStyle='#0b142688';c.fillRect(x+2,y+41,11,12);c.fillRect(x+24,y+28,4,25)
- if(shade<.52){
- c.fillStyle='#93a0a64f'
- for(let k=0;k<shade*19;k++)c.fillRect(x+1,y+2+k*3,29,2)
- }
- c.fillStyle='#101522';c.fillRect(x,y,2,64);c.fillRect(x,y+53,32,4)
- c.fillStyle='#a8bbce66';c.fillRect(x+2,y,1,64);c.fillRect(x,y+56,32,1)
- }
-})
-windowsTex.anisotropy=4
+// Keep the city seed stable across the migration from procedural windows.
+for(let i=0;i<1024;i++)rand()
 const trees=[]
-const glass=new T.ShaderMaterial({uniforms:{masonry:{value:brickMap},tex:{value:windowsTex},skybox:{value:environment}},vertexShader:`
-varying vec3 world,n,tint; varying vec2 st;
-void main(){
- vec3 size=vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z);
- world=(instanceMatrix*vec4(position,1.)).xyz;n=normal;tint=instanceColor;
- float width=abs(n.x)>.5?size.z:size.x;
- st=uv*vec2(floor(width/1.6)/32.,floor(size.y/3.25)/16.)+floor(fract(instanceMatrix[3].xz*.127)*vec2(32.,16.))/vec2(32.,16.);
- gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-}`,fragmentShader:`
-uniform float online[6],night,sweep; uniform sampler2D masonry, heights;uniform samplerCube skybox;uniform sampler2D tex;varying vec3 world,n,tint;varying vec2 st;
-void main(){
- vec3 v=world-cameraPosition;float dist=length(v);
- vec3 w=texture2D(tex,st).rgb;
- float light=smoothstep(.54,.97,w.r);
- float h=smoothstep(0.,125.,world.y);
- vec3 ray=reflect(normalize(v),n);
- vec2 face=vec2(dot(world.xz,vec2(n.z,-n.x)),world.y);
- vec2 bend=fract(st*vec2(32.,16.))-.5;
- ray.y+=bend.y*.024;
- ray.xz+=vec2(n.z,-n.x)*bend.x*.019;
- vec3 reflection=textureCube(skybox,ray,.45).rgb;
- reflection*=.62+1.24*pow(1.-abs(dot(n,normalize(v))),3.);
- vec3 atmosphere=mix(vec3(.26,.35,.44),vec3(.95,.45,.18),pow(max(0.,dot(normalize(v),normalize(vec3(.29,.14,-1.)))),7.));
- float shadow=0.;
- for(int i=1;i<=6;i++){
- float stepDist=float(i)*13.;
- vec3 test=world+vec3(.29,.2,-1.)*stepDist;
- float obstacle=texture2D(heights,test.xz*vec2(1.,.8)/1024.+.5).r*255.;
- shadow=max(shadow,smoothstep(-3.,5.,obstacle-test.y));
- }
- float style=fract(tint.r*91.);
- float brick=step(tint.b,tint.r+.05);
- vec2 panel=fract(st*vec2(32.,16.));
- vec2 pane=abs(panel-.5)*2.;
- float wall=max(pane.x,1.35*pane.y);
- float dither=fract(sin(dot(floor(world*9.),vec3(2.4,7.6,3.5)))*14536.);
-
- // Trace nearby city blocks in reflected space. The same height field
- // that drives sunlight is repainted whenever a tower falls.
- if(dist<160.){
- float found=0.;
- vec3 mirrored=reflection;
- for(int i=1;i<=5;i++){
- vec3 probe=world+ray*(7.*float(i));
- float top=texture2D(heights,probe.xz*vec2(1.,.8)/1024.+.5).r*255.;
- float hit=step(probe.y,top)*step(.1,probe.y)*(1.-found);
- vec2 opposite=vec2(dot(probe.xz,vec2(n.z,-n.x)),probe.y)/vec2(51.2,52.);
- vec3 windows=texture2D(tex,opposite,1.).rgb;
- mirrored=mix(mirrored,windows*windows*.64+vec3(.061,.079,.102),hit);
- found+=hit;
- }
- reflection=mix(reflection,mirrored,1.-smoothstep(80.,160.,dist));
- }
- float strip=abs(fract(st.x*8.)-.5);
- float ledge=abs(fract(st.y*4.)-.5);
- vec3 col=pow(w,vec3(2.2))*(.21+tint*.85)*(.25+.75*h);
- float glass=smoothstep(.045,.16,w.r)*(.17+.64*tint.b)*(.48+.52*h);
- glass*=1.-.77*smoothstep(.91,1.,pane.x);
- // Intersect a recessed office bay with the view ray. Floors, ceiling
- // fixtures and side walls shift independently of the glass mullions.
- if(dist<105.&&world.y>4.5){
- vec2 cell=st*vec2(16.,16.);
- vec2 ori=fract(cell)-.5;
- vec2 dir=vec2(dot(v.xz,vec2(n.z,-n.x)),v.y)/max(.01,abs(dot(v,n)));
- vec2 depth=(.5-sign(dir)*ori)/max(abs(dir),vec2(.0001));
- float reach=min(min(depth.x,depth.y),1.18);
- vec2 q=ori+dir*reach;
- float seed=fract(dot(floor(cell),vec2(.3251,.7823))+style*8.);
- float ceiling=step(.499,q.y);
- float side=step(.499,abs(q.x));
- float fixture=ceiling*step(abs(q.x),.27)*step(.39,fract(reach*2.5));
- float desk=step(q.y,-.21)*step(abs(q.x-.13),.31);
- float shade=step(.81,seed)*step(.09,ori.y)*(.5+.5*cos(ori.y*96.));
- vec3 room=mix(vec3(.062,.095,.135),vec3(.63,.39,.18),step(.77,seed));
- room*=.66+.32*q.y-.22*side-.37*desk+.15*ceiling;
- room+=vec3(1.,.81,.58)*fixture*step(.38,seed);
- room=mix(room,vec3(.2,.21,.22),shade*.74);
- float opening=(1.-smoothstep(.84,.96,pane.x))*(1.-smoothstep(.64,.76,pane.y));
- col=mix(col,room,opening*(1.-smoothstep(60.,105.,dist))*.76);
- }
- col+=reflection*glass;
- col+=vec3(.22,.12,.065)*max(0.,n.x)*h*.34;
- col*=1.-.56*shadow;
- col=mix(col,pow(w,vec3(2.2))*.83,light*.79);
- if(style<.37){
- float rib=smoothstep(.414,.46,strip);
- col=mix(col,(.082+.087*max(n.x,0.))*tint*(1.-.62*shadow),rib);
- }else if(style>.7){
- col=mix(col,tint*.048,smoothstep(.39,.43,ledge));
- }
- if(brick>.5){
- vec3 stone=pow(texture2D(masonry,face/3.8).rgb,vec3(2.2))*vec3(1.05,.89,.81)*(1.-.67*shadow);
- col=mix(col,stone,smoothstep(.69,.73,wall));
- col*=1.-.44*smoothstep(.64,.7,wall)*(1.-smoothstep(.72,.75,wall));
- }else{
- col+=vec3(.056,.077,.099)*smoothstep(.926,1.,pane.x);
- col*=.8+.2*step(.11,panel.y);
- }
- if(world.y<4.53){
- float post=step(.93,fract(st.x*16.));
- float u=fract(st.x*16.);
- float y=world.y;
- float row=fract(st.x*4.);
- vec3 lobby=mix(vec3(.15,.084,.049),vec3(.035,.05,.068),smoothstep(1.,3.6,y));
- float lit=step(.23,fract(floor(st.x*16.)*.793));
- lobby+=vec3(.32,.156,.048)*lit*smoothstep(.81,1.9,y);
- // Parallax behind the storefront mullions.
- vec3 inside=normalize(v)/max(.24,abs(dot(normalize(v),n)));
- vec2 room=face+vec2(dot(inside.xz,vec2(n.z,-n.x)),inside.y)*2.4;
- float shelving=step(.83,fract(room.y*1.7))*step(.13,fract(room.x*.27));
- float partitions=step(.91,fract(room.x*.335));
- lobby*=.39+.45*smoothstep(.0,2.9,room.y);
- lobby*=1.-.65*max(partitions,shelving);
- lobby+=vec3(1.6,.96,.48)*smoothstep(3.02,3.15,room.y)*step(.71,fract(room.x*.6));
- lobby+=reflection*.42;
- float bar=max(post,step(abs(y-2.94),.057));
- bar=max(bar,step(abs(u-.49),.013));
- bar=max(bar,step(y,.61));
- float signLight=smoothstep(.84,.93,sin(67.*st.x)*cos(7.*y));
- if(y>3.25)lobby=vec3(.018,.027,.04)+vec3(1.5,.68,.21)*signLight*step(y,3.88);
- if(y<1.74&&row<.29)lobby*=.18;
- col=mix(lobby,vec3(.025,.035,.049),bar);
- if(abs(y-3.12)<.035)col=vec3(1.3,.62,.18);
- }
- if(abs(n.y)>.5)col=vec3(.08,.11,.13);
- int zone=world.z< -198.?(world.x<0.?4:5):world.z<198.?(world.x<0.?0:1):(world.x<0.?3:2);
- float current=online[zone];
- if(current<0.)col*=vec3(.66,.76,.88)*(1.-.8*light);
- col*=mix(vec3(1.),vec3(.17,.23,.38),night);
- if(current>0.)col+=vec3(1.,.64,.31)*light*(.7+night);
- if(sweep>0.)col+=vec3(.03,.49,.61)*(1.-smoothstep(0.,9.,abs(dist-(4.-sweep)*155.)));
- gl_FragColor=vec4(mix(col,atmosphere*(1.-.78*night),1.-exp(-dist*dist*.000009)),1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
-}`})
-block(0,-1,0,1800,1,1800,0x23547a)
+const glass=architecture(surface,environment)
+import {harbor} from './harbor.js'
+const waterClock=harbor(scene,environment,texture)
 block(0,-.5,0,836,1,1276,0x151b29)
 for(let i=-9;i<9;i++)for(let j=-14;j<14;j++){
  const x=i*44+22,z=j*44+22
@@ -270,6 +132,9 @@ for(let i=-9;i<9;i++)for(let j=-14;j<14;j++){
  for(let k=0;k<3;k++)block(x-6,h+.7,z+k*3-4,2,1.35,2,0x707783)
  }
  if(landmark)towers.push({x,z,w:1,d:1,h})
+ // Stop the main cornice at the first setback, below the spire.
+ const topHeight=h
+ h=towers[b.first].h
  const stone=color===0x956a66||color===0x757c89
  const tint=stone?0x8c7769:0x475766
  const edge=stone?0xd0b292:0x8897a1
@@ -301,7 +166,7 @@ for(let i=-9;i<9;i++)for(let j=-14;j<14;j++){
  block(x,h-1,z,w+.22,.17,d+.22,0xb3c7c9)
  block(x,h-1.48,z,w+.22,.18,d+.22,0x526677)
  }
- b.wallEnd=facades.length;b.roofEnd=blocks.length;b.height=h
+ b.wallEnd=facades.length;b.roofEnd=blocks.length;b.height=topHeight
  b.life=b.max=landmark?3:2
  b.parts=towers.slice(b.first)
  for(const t of b.parts){t.owner=b;t.initial=t.h}
@@ -350,6 +215,7 @@ roof.onBeforeCompile=shader=>{
 
 }
 const wallMesh=batch(facades,glass),roofMesh=batch(blocks,roof)
+roofMesh.receiveShadow=true
 const foliage=roof.clone();foliage.onBeforeCompile=roof.onBeforeCompile
 const crowns=new T.IcosahedronGeometry(1,2)
 const vertices=crowns.attributes.position
@@ -381,6 +247,9 @@ trees.forEach(([x,y,z],i)=>{
 scene.add(clusters)
 import {visibility} from './visibility.js'
 const cull=visibility(scene,cam)
+import {cityKit} from './cityKit.js'
+const dress=cityKit(scene,buildings,cam),updateVisibility=scene.onBeforeRender
+scene.onBeforeRender=()=>{trackLight();updateVisibility();dress()}
 cull(wallMesh,'wall');cull(roofMesh,'detail')
 cull(canopy,'tree');cull(clusters,'leaves')
 const traffic=streets(scene,texture,asphalt,heights,cam)
@@ -445,7 +314,7 @@ function shell(parent,s,c,profile,z,depth,bevel=.012){
 }
 const lacquer=0xae2020,garnet=0x63151a,brass=0xe2aa68
 for(const color of [lacquer,garnet,brass]){
- materials.set(color,new T.MeshPhysicalMaterial({color,metalness:color===brass?.93:.71,roughness:.28,clearcoat:color===brass?.24:.88,clearcoatRoughness:.145}))
+ materials.set(color,new T.MeshPhysicalMaterial({color,metalness:color===brass?.87:.64,roughness:.244,clearcoat:color===brass?.24:.88,clearcoatRoughness:.145}))
 }
 plate(body,graphite,0,.02,0,.9,1.25,.49)
 plate(body,lacquer,0,-.48,0,.71,.38,.48,.89)
@@ -555,6 +424,9 @@ for(const s of [-1,1]){
  glow(jet,0,-.12,0,1.24);glow(jet,0,-.49,0,.61,0x007fff)
  }
 }
+import {forge,brushed} from './carapace.js'
+forge({body,legs,arms,helmet,part,red:lacquer,wine:garnet,gold:brass,dark:graphite,steel,light:cyan})
+for(const color of [lacquer,garnet,brass])brushed(materials.get(color))
 helmet.position.y=.674
 for(const m of helmet.children)m.position.y-=.674
 for(const leg of legs){
@@ -791,6 +663,7 @@ function panelGeometry(shape){
  return indexed.clone()
 }
 const panelFinish=new T.MeshStandardMaterial({vertexColors:true,metalness:.89,roughness:.235})
+brushed(panelFinish)
 function combinePanels(bone){
  const byMaterial=new Map()
  for(const m of bone.children){
@@ -1170,7 +1043,7 @@ function blocked(p,q,padding=0,contact=null){
  return limit
 }
 
-const trails=exhaust(scene,[jets[0],jets[2]]),renderFlight=flightCamera(r)
+const trails=exhaust(scene,[jets[0],jets[2]]),renderFlight=flightCamera(r,asphalt)
 function view(orient=true){
  const angle=yaw+orbit.x,elevation=clamp(pitch+orbit.y,-1.25,1.29)
  if(orient)hero.rotation.y=yaw+((keys.fire||keys.KeyF||cruise===0)?orbit.x*(1-envelope(roll)):0)
@@ -1178,7 +1051,7 @@ function view(orient=true){
  const cinematic=dash?Math.sin(dash.elapsed/dash.duration*Math.PI):0
  const rush=clamp((speed-15)/39,0,1)
  let off=new V(shoulder+cinematic*1.43,2.64+surge*4+.52*rush-.65*cinematic,8.18+surge*5+speed*.032-2.15*Math.abs(shoulder)).applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(new V(0,1,0),angle)
- const frameShift=new V((1-shoulder)*(.87*precision+.32*footCam),-.55*precision-.83*footCam-.51*precision*shoulder,-.68*precision-1.39*footCam+2.4*rush*rush-.89*precision*shoulder)
+ const frameShift=new V((1-shoulder)*(1.29*precision+.58*footCam),-.55*precision-.83*footCam-.51*precision*shoulder,-1.06*precision-.98*footCam+2.4*rush*rush-.89*precision*shoulder)
  frameShift.applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(new V(0,1,0),angle)
  off.add(frameShift)
  cam.position.copy(pos).add(off)
@@ -1194,7 +1067,7 @@ function tick(dt){
  survival+=dt
  if(freeze>0){freeze-=dt;return}
  roll-=dt;recovery-=dt;armor-=dt;chain-=dt;streak-=dt;shake*=Math.exp(-dt*12)
- time+=dt
+ time+=dt;waterClock.value=time
  if(ops.mode==='rush'&&time>=nextWave)reinforcements()
  novaTick(dt)
  link-=dt;queued-=dt
@@ -1250,6 +1123,19 @@ function tick(dt){
  pose(bank,Math.min(1,speed/40),Math.sin(Math.PI*clamp(melee/.47,0,1)))
  if(standing||pilot.landing){
  pilot.animate(bank,pitch,surgeRoll,rollSide)
+ if(!pilot.ground&&!pilot.jump&&!pilot.landing&&roll<=0){
+ const breathe=.5+.5*Math.sin(2.15*time)
+ const weight=precision*(1-shoulder)
+ body.position.y+=.098*breathe
+ body.rotation.y+=weight*(.29+.086*breathe)
+ helmet.rotation.y-=weight*.29
+ arms[0].rotation.x-=.28*weight
+ arms[1].rotation.x+=.14*weight
+ emitters[0].elbow.rotation.x=.31*weight
+ legs[0].rotation.x+=(.36+.15*breathe)*weight
+ knees[0].rotation.x-=.27*weight
+ legs[1].rotation.x-=.23*weight
+ }
  if(pilot.landing&&!pilot.jump){
  body.rotation.x=-.51
  arms[0].rotation.x=-.63;arms[1].rotation.x=.43
@@ -1259,7 +1145,18 @@ function tick(dt){
  body.rotation.x-=brace*.54;body.rotation.y-=brace*.45
  legs[0].rotation.x+=brace*.63;arms[1].rotation.x+=brace*.87
  }
- if(pilot.ground)for(const e of emitters)e.elbow.rotation.x=.36+Math.min(.65,pilot.move*.1)
+ if(pilot.ground){
+ for(const e of emitters)e.elbow.rotation.x=.36+Math.min(.65,pilot.move*.1)
+ if(orbit.target&&roll<=0){
+ const guard=1-Math.min(1,pilot.move/7)
+ body.rotation.y+=.27*guard
+ body.rotation.x-=.093*guard
+ knees[0].rotation.x-=.19*guard
+ legs[0].rotation.z-=.19*guard
+ emitters[1].elbow.rotation.x+=.69*guard
+ arms[0].rotation.x+=.35*guard
+ }
+ }
  }
  if(firing&&standing&&!dash){
  const aim=hand?0:1
@@ -1463,6 +1360,11 @@ const ops=operations({equip,scene,glass,pos,cam,foes,locomotion:pilot,materials,
  spawn(routes,level){
  const units=fleet(level,routes);foes.push(...units);return units
  }})
+for(const root of [hero,...warmModels])root.traverse(m=>{
+ if(m.isMesh&&m.material.isMeshStandardMaterial){
+ m.castShadow=m.receiveShadow=true
+ }
+})
 reset()
 let last=performance.now()
 function frame(now){
@@ -1472,7 +1374,7 @@ function frame(now){
  else if(!time){
  const small=app.clientWidth<581
  cam.fov=48;cam.updateProjectionMatrix()
- cam.position.copy(pos).add(new V(small?0:-1.73,small?-.9:.23,small?6.7:4.36))
+ cam.position.copy(pos).add(new V(small?0:-1.38,small?-.9:.32,small?6.7:3.36))
  cam.rotation.set(-.08,0,0)
  hero.rotation.y=-.68+.07*Math.sin(now*.00031);pose(-.19,.07,0)
  legs[0].rotation.x=-.49;legs[1].rotation.x=.12;arms[0].rotation.x=.33;arms[1].rotation.x=-.42;body.position.y=Math.sin(now*.002)*.075

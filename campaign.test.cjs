@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild')
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-600))})
  const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={ops,pilot,foes,pos,fly,reset,pause,setCruise,tick,keys:()=>keys,hitEnemy,dodge,
+ window.api={look:(a,b)=>{yaw=a;pitch=b},ops,pilot,foes,pos,fly,reset,pause,setCruise,tick,keys:()=>keys,hitEnemy,dodge,
  step:n=>{for(let i=0;i<n;i++){body.position.y=0;tick(1/30)}},
  paint:()=>{showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)},state:()=>({yaw,speed,playing,hp,energy})}
  `)
@@ -17,7 +17,19 @@ const fs=require('fs'),esbuild=require('esbuild')
  await p.addScriptTag({content:js})
  await p.waitForFunction(()=>window.api!=null,null,{timeout:60000})
  async function shot(name){
- await p.evaluate(()=>api.paint())
+ // Detect geometry occluding the whole camera even if mission logic passes.
+ const contrast=await p.evaluate(()=>{
+ api.paint()
+ const c=document.createElement('canvas')
+ c.width=72;c.height=32
+ const ctx=c.getContext('2d')
+ ctx.drawImage(document.querySelector('#app>canvas'),0,0,c.width,c.height)
+ const data=ctx.getImageData(0,0,c.width,c.height).data
+ let min=255,max=0
+ for(let i=1;i<data.length;i+=4){min=Math.min(min,data[i]);max=Math.max(max,data[i])}
+ return max-min
+ })
+ if(contrast<82)throw Error('Obstructed camera in '+name+' · '+contrast)
  await p.screenshot({path:'/tmp/vertex-'+name+'.png'})
  }
  await p.tap('#touch')
@@ -83,6 +95,16 @@ const fs=require('fs'),esbuild=require('esbuild')
  const saved=JSON.parse(localStorage.getItem('vertex.pilot.v1'))
  if(saved.chapter!==6||saved.suit!==2||saved.parts[0]!==1)throw Error('missing progress')
  })
+ await p.evaluate(()=>{
+ const {pos,ops,step}=api
+ ops.mode='roam';api.reset()
+ pos.set(-498,42,30);api.look(-1.08,-.27);step(24)
+ })
+ await shot('quay')
+ await p.evaluate(()=>{api.pos.set(-88,5,73);api.look(0,0);api.step(21)})
+ await shot('avenue')
+ await p.evaluate(()=>{api.pos.set(0,119,171);api.setCruise(270);api.look(0,-.1);api.step(28)})
+ await shot('flight')
  if(errors.length)throw Error(errors.join(' ').slice(-900))
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

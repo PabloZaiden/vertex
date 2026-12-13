@@ -50,11 +50,12 @@ export function atmosphere(renderer,scene){
  vec3 d=normalize(ray);
  // Compress the photographed rooftops into the distant skyline.
  vec3 viewRay=d;
- viewRay.y+=.115*(1.-smoothstep(.0,.42,abs(d.y)));
+ viewRay.y=.34+.66*max(d.y,0.);
  vec3 c=textureCube(sky,viewRay).rgb;
  float sun=pow(max(0.,dot(d,normalize(vec3(.29,.14,-1.)))),7.);
- vec3 haze=mix(vec3(.26,.35,.44),vec3(.95,.45,.18),sun);
- c=mix(haze,c,smoothstep(-.19,.12,d.y))*mix(vec3(.025,.067,.16),vec3(1.),skyTint);
+ vec3 haze=mix(vec3(.26,.35,.44),vec3(1.16,.62,.29),sun);
+ c+=vec3(1.,.63,.29)*.015/(.001+pow(length(d-normalize(vec3(.29,.155,-1.))),2.));
+ c=mix(haze,c,smoothstep(-.13,.25,d.y))*mix(vec3(.025,.067,.16),vec3(1.),skyTint);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

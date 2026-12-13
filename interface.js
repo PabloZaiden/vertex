@@ -104,6 +104,23 @@ export function mount(){
  #scan,#jump,#grab{left:147px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 8px)}
  #jump,#grab{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px)}
  }
+ /* Keep touch targets full size while reducing their visual footprint. */
+ #hud footer button:not(.ready):not(.charged):not(.on):not(:active),#hud #stance,#hud #scan:not(.on),#hud #jump,#hud #grab{
+ backdrop-filter:none;text-shadow:0 1px 4px #02050a,0 0 9px #000;
+ border-color:#c6e6fa7d;box-shadow:inset 0 0 12px #11243661;
+ background:radial-gradient(ellipse at bottom,#09182992,#06101c54);opacity:.95}
+ #hud footer #nova:not(.charged){background:radial-gradient(circle,#051626b5 64%,transparent 66%),conic-gradient(#93ecff var(--energy),#a9d7ef3d 0)}
+ #hud #lever{background:#0715225e;box-shadow:none;border-color:#b7ebff48}
+ #hud #pad.fine{background:radial-gradient(circle,#0a1b2580 29%,#aff3ff5a 30%,#071c2a37 31%,#101e3036 62%,#a0edff55 63%,#101e3044 65%)}
+ #hud #objective{background:linear-gradient(100deg,#061423dc,#15212b88);border-radius:2px;box-shadow:none;text-shadow:0 1px 5px #000;border-width:0 0 0 2px}
+ #hud #radio{background:linear-gradient(90deg,transparent,#081625a6 15%,#081625a6 85%,transparent);border:none;box-shadow:none;text-shadow:0 1px 3px #000,0 0 4px #000;bottom:1.5%;font-weight:500}
+ #hud #enemyBox{border:0;border-radius:0;background:linear-gradient(90deg,transparent,#040811c4 17%,#040811c4 83%,transparent);box-shadow:none}
+ #hud #stance,#hud #scan,#hud #grab,#hud #jump{border-radius:7px;font-size:9px;letter-spacing:1px}
+ #hud #fire.salvo{border-color:#ffbc69;box-shadow:inset 0 0 16px #ff9a354d}
+ #hud #msg{border-radius:2px;background:#0712248a;box-shadow:none;pointer-events:none}
+ #hud #alert{border:0;background:linear-gradient(90deg,transparent,#7b130ddb 20%,#7b130ddb 80%,transparent);box-shadow:none}
+ #hud #alert.urgent{background:linear-gradient(90deg,transparent,#dc4317ee 15%,#dc4317ee 85%,transparent)}
+ @media(max-width:580px){#hud #radio{bottom:36%}}
  `
  document.head.append(style)
 }
