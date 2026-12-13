@@ -18,11 +18,14 @@ const press=async id=>{
 }
 await press('fire');await p.screenshot({path:'/tmp/missile.png'});await p.waitForFunction(()=>document.querySelector('#score').textContent.includes('1 KILL'),null,{timeout:120000})
 await p.screenshot({path:'/tmp/game.png'})
-console.log(await p.textContent('#score'));await p.tap('#pause');await p.tap('#motion');await p.waitForTimeout(500);console.log(await p.textContent('#msg'));await p.mouse.up()
+console.log(await p.textContent('#score'));await p.tap('#pause')
+await p.tap('label:has(#pullFree)')
+await p.tap('#motion');await p.waitForTimeout(500);console.log(await p.textContent('#msg'));await p.mouse.up()
 await p.setViewportSize({width:640,height:320})
 await p.reload()
 await p.locator('#loading').waitFor({state:'hidden',timeout:60000})
 await p.evaluate(async()=>{
+ if(document.getElementById('pullFree').checked||!document.getElementById('pullFocus').checked)throw Error('Flight pitch preferences lost on reload')
  Object.defineProperty(window,'DeviceOrientationEvent',{value:{requestPermission:async()=>'granted'}})
  Object.defineProperty(screen.orientation,'angle',{value:0,configurable:true})
  document.querySelector('[data-mode=rush]').click()

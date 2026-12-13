@@ -99,8 +99,42 @@ function blockedAll(p,q,padding=0,contact=null){
  const start=pos.clone()
  for(let i=0;i<90;i++)tick(1/60)
  if(Math.abs(pos.x-start.x)>.001||pos.z-start.z<60||Math.abs(orbit.x)>.02||Math.abs(orbit.y)>.02)throw Error('Unlock altered course or failed to recenter')
- test.pause()
  })
+ const session=await page.context().newCDPSession(page)
+ const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+ async function steerVertical({focused=false,down=true,drag=false,climb=down,hover=false}){
+ await page.evaluate(({focused,hover})=>{
+ const {release,reset,pos,orbit,foes,tick,setCruise}=test
+ release();reset();pos.set(0,160,100)
+ if(focused)orbit.pin(foes[0])
+ if(!hover)setCruise(160)
+ tick(1/60)
+ },{focused,hover})
+ const r=await page.locator('#pad').boundingBox()
+ const start=drag?{x:390,y:200,id:1}:{x:r.x+r.width/2,y:r.y+r.height/2,id:1}
+ await touch('touchStart',[start])
+ await touch('touchMove',[{...start,y:start.y+(down?36:-36)}])
+ const result=await page.evaluate(()=>{
+ for(let i=0;i<30;i++)test.tick(1/60)
+ return {alt:test.pos.y,z:test.pos.z,pitch:test.state().pitch,focused:test.orbit.pinned}
+ })
+ await touch('touchEnd',[])
+ const sign=climb?1:-1
+ if(result.focused!==focused||(hover?result.z>98||result.pitch!==0:(result.alt-160)*sign<1||result.pitch*sign<.12))
+ throw Error('Vertical steering '+JSON.stringify({focused,down,drag,climb,hover,result}))
+ }
+ for(const focused of [true,false]){
+ await steerVertical({focused})
+ await steerVertical({focused,down:false,drag:true})
+ await steerVertical({focused,down:false,hover:true})
+ }
+ await page.click('#pause');await page.click('#pullFree')
+ if(!await page.evaluate(()=>localStorage.getItem('pullFree')==='false'&&document.getElementById('pullFocus').checked))throw Error('Independent pitch settings')
+ await page.click('#touch')
+ await steerVertical({climb:false})
+ await steerVertical({focused:true,drag:true})
+ await page.click('#pause');await page.click('#pullFree')
+ console.log('OK — inverted stick and drag, independent focus settings, forward hover')
  console.log('OK — independent takeoff, firing, half-turn and camera return')
  console.log('OK — 3-target drill, actual missile kill, brief and sustained cover, cloak')
  await page.evaluate(()=>{
@@ -141,12 +175,10 @@ function blockedAll(p,q,padding=0,contact=null){
  if(Math.abs(Math.abs(api.state().yaw-initial)-Math.PI)>.001)throw Error('180 turn')
  api.reset();api.tick(.016)
  })
- const session=await page.context().newCDPSession(page)
  const gas=await page.locator('#throttle').boundingBox()
  if(gas.height<=gas.width||gas.x+gas.width>pad.x)throw Error('Vertical throttle layout')
  const center=(r,id)=>({x:r.x+r.width/2,y:r.y+r.height/2,id})
  const turbo={x:gas.x+gas.width/2,y:gas.y+12,id:1},turn=center(button,2)
- const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
  await page.evaluate(()=>{test.release();test.pos.y=204})
  await touch('touchStart',[center(gas,1)])
  await touch('touchMove',[turbo])
@@ -203,7 +235,7 @@ function blockedAll(p,q,padding=0,contact=null){
  const initial=foes.slice()
  test.setCruise(50) // Test the axial roll in flight, not a stationary jet sidestep.
  step(4)
- ok(orbit.target===null&&state().yaw<-.4&&state().pitch>.2&&Math.abs(test.hero.rotation.y-state().yaw)<.001,'drag turns hero')
+ ok(orbit.target===null&&state().yaw<-.4&&state().pitch<-.2&&Math.abs(test.hero.rotation.y-state().yaw)<.001,'drag turns hero')
  step(90)
  ok(Math.abs(orbit.x)<.01&&Math.abs(orbit.y)<.01&&state().yaw<-.4,'heading held')
  ok(foes.length===3&&initial.every(f=>foes.includes(f)),'fleet persisted')
@@ -331,7 +363,7 @@ function blockedAll(p,q,padding=0,contact=null){
  function assert(value,why){if(!value)throw Error(why)}
  function step(n){while(n-->0)tick(1/60)}
  for(const [control,sign] of [[steer,-1],[stick,1]]){
- release();reset();pos.set(0,155,0);control(sign*.75,.46)
+ release();reset();pos.set(0,155,0);control(sign*.75,control===stick?-.46:.46)
  step(17)
  const angle=state().yaw,start=pos.clone()
  dodge()
@@ -371,7 +403,7 @@ function blockedAll(p,q,padding=0,contact=null){
  await page.mouse.up()
  await page.evaluate(()=>{
  const {yaw,pitch,roll}=test.state()
- if(roll<=0||yaw>-.4||pitch<.2)throw Error('Drag blocked while rolling')
+ if(roll<=0||yaw>-.4||pitch>-.2)throw Error('Drag blocked while rolling')
  })
  await page.evaluate(()=>{
  const {release,reset,pos,foes,tick,shoot,hold,dodge,state}=test

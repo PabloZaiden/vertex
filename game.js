@@ -504,7 +504,7 @@ function audioStart(){
  try{sound??=new AudioContext();sound.resume();engine??=turbine(sound)}catch{}
 }
 function cue(name,side){engine?.cue(name,side)}
-for(const id of ['invX','invY','sense','swap']){
+for(const id of ['invX','invY','sense','swap','pullFocus','pullFree']){
  const el=$(id)
  try{let value=localStorage.getItem(id);if(value!==null){if(id==='sense')el.value=value;else el.checked=value==='true'}}catch{}
  el.oninput=()=>{try{localStorage.setItem(id,id==='sense'?el.value:el.checked)}catch{};read()}
@@ -697,6 +697,10 @@ const up=new V(0,1,0)
 const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,cue})
 const missiles=comets({scene,glow,blocked,hitEnemy,burst,strike:city.strike})
 let buildingAim=null,dragTime=0,dragBank=0,bank=0
+const pullFocus=$('pullFocus'),pullFree=$('pullFree')
+function pitchSign(){
+ return (orbit.pinned?pullFocus:pullFree).checked?-1:1
+}
 const orbit=makeOrbit($('hud'),(x,y)=>{
  let closest=null,best=44
  for(const f of foes){
@@ -722,7 +726,7 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
  buildingAim=previous=null
  const before=pitch
  yaw+=dx
- pitch=clamp(pitch+dy,-1.18,1.18)
+ pitch=clamp(pitch+dy*(pilot.ground?1:pitchSign()),-1.18,1.18)
  dragTime=1.2
  return {x:dx,y:pitch-before}
 },{
@@ -1177,14 +1181,17 @@ function tick(dt){
  $('pad').classList.toggle('fine',fine)
  const smooth=1-Math.exp(-(fine?35:10)*dt)
  driveX+=smooth*(clamp(drag!=null?jx:(fine?0:ax)+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1)-driveX)
- driveY+=smooth*(clamp(drag!=null?jy:(fine?0:ay)+(keys.KeyW?1:0)-(keys.KeyS?1:0),-1,1)-driveY)
+ // At rest the stick translates along the ground. Tilt has its own calibration.
+ const standing=fine&&(speed<4||pilot.ground||pilot.landing)
+ const vertical=drag!=null?jy:(keys.KeyW?1:0)-(keys.KeyS?1:0)
+ const tiltY=drag==null&&!fine?ay:0
+ driveY+=smooth*(clamp(tiltY+vertical*(standing?1:pitchSign()),-1,1)-driveY)
  dragTime-=dt
  const surgeRoll=envelope(roll)
  const startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
  bank+=(clamp(driveX+dragBank+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
  dragBank*=Math.exp(-dt*5)
- const standing=cruise===0&&(speed<4||pilot.ground||pilot.landing)
  if(ops.auto&&(Math.abs(driveX)>.28||Math.abs(driveY)>.28||turn))ops.auto=false
  const guided=ops.nav(dt,yaw,pitch)
  if(grab.active){orbit.release()}
