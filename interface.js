@@ -9,7 +9,8 @@ export function mount(){
  <button id="objective" hidden></button>
  <button id="atlas" aria-label="Open map and hangar">MAP</button>
  <button id="scan">SCAN</button>
- <button id="stance">LAND</button><button id="grab" hidden>SLAM</button><button id="jump" hidden>JUMP</button>
+ <button id="stance">LAND</button><button id="grab" hidden aria-label="Grab, drag to aim and release to throw">GRAB</button>
+ <div id="gripMeter" hidden><b id="gripLabel"></b><i></i><span>DRAG TO AIM · RELEASE TO THROW</span></div><button id="jump" hidden>JUMP</button>
  <div id="radio" hidden></div><div id="escapeHint" hidden></div>`)
  $('app').insertAdjacentHTML('beforeend',`
  <section id="console" hidden>
@@ -120,6 +121,13 @@ export function mount(){
  #hud #msg{border-radius:2px;background:#0712248a;box-shadow:none;pointer-events:none}
  #hud #alert{border:0;background:linear-gradient(90deg,transparent,#7b130ddb 20%,#7b130ddb 80%,transparent);box-shadow:none}
  #hud #alert.urgent{background:linear-gradient(90deg,transparent,#dc4317ee 15%,#dc4317ee 85%,transparent)}
+ #hud #grab{min-height:44px;color:#ffe1a1;border-color:#ffca67bc;background:#19160f99}
+ #hud.gripping #grab{opacity:.63;color:#19170d;background:#ffcc7a;text-shadow:none;font-size:8px}
+ #hud.gripping :is(#target,#waypoint,#radio,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#scan,#atlas,#pad,#lever,#bossBar,#fire,#hit,#nova,#reverse),.drill #hud :is(#atlas,#scan){visibility:hidden;pointer-events:none}
+ #gripMeter{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:#fff;pointer-events:none;text-align:center;font:700 11px monospace;letter-spacing:1.1px;white-space:nowrap;text-shadow:0 1px 4px #000;background:linear-gradient(90deg,transparent,#051523c9 17% 83%,transparent);padding:9px 32px}
+ #gripMeter span{display:block;font-size:9px;letter-spacing:.4px;color:#dbf5ff}
+ #gripMeter i{display:block;margin:6px auto;width:145px;height:5px;background:linear-gradient(90deg,#91feff var(--charge),#b4f9ff30 0) top/100% 2px,linear-gradient(90deg,#ffc970 var(--hold),transparent 0) bottom/100% 1px;background-repeat:no-repeat}
+ @media(max-width:740px){#hud.gripping #grab{left:var(--edge)}}
  @media(max-width:580px){#hud #radio{bottom:36%}}
  `
  document.head.append(style)

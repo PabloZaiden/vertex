@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.html",
   "scripts": {
-    "test": "node motion.test.mjs && node display.test.cjs && node encounters.test.mjs && node combat.test.cjs && node campaign.test.cjs && node check.cjs",
+    "test": "node motion.test.mjs && node display.test.cjs && node encounters.test.mjs && node combat.test.cjs && node campaign.test.cjs && node grapple.test.cjs && node check.cjs",
     "build": "node build.cjs"
   },
   "keywords": [],

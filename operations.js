@@ -19,7 +19,8 @@ export function operations(api){
  const protection=escort(api),wings=airPatrols(api,districts,reward)
  let tracking=null
  const env=scenery(api),profile=loadPilot()
- const data={protection,mode:'campaign',kind:'',index:0,stage:0,scan:0,target:null,auto:false,ready:false,profile,paused:false}
+ const practice=new URLSearchParams(location.search).get('practice')==='grip'
+ const data={protection,mode:practice?'practice':'campaign',kind:'',index:0,stage:0,scan:0,target:null,auto:false,ready:false,profile,paused:false}
  let chosen=0,route=[],progress=0,phaseTime=0,clock=0,group=[],started=false,gate=0,radioTime=0,incident=0,incidentAt=0,active=false,story=false,storage=true
  const anchors=districts.map(d=>{
  const candidates=api.buildings.filter(b=>b.parts.length===1&&b.height>34&&sector(b)===districts.indexOf(d))
@@ -67,6 +68,12 @@ export function operations(api){
  data.stealth=model===3
  }
  function describe(){
+ if(data.mode==='practice'){
+ $('record').textContent='BLACKOUT   /   AIR GRAB'
+ $('info').textContent='Hold Grab, drag to aim, then release to throw. Tap for a quick slam. Dodge to break away.'
+ $('tip').textContent='Practice · No progress saved · G + WASD on keyboard'
+ return
+ }
  for(const button of document.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',button.dataset.mode===data.mode)
  const d=districts[profile.chapter]
  const campaign=data.mode==='campaign'
@@ -84,7 +91,11 @@ export function operations(api){
  $('hud').classList.toggle('ops',data.mode!=='rush')
  $('scan').classList.remove('on')
  apply()
- if(data.mode==='campaign'&&profile.chapter<6){
+ document.body.classList.toggle('drill',data.mode==='practice')
+ if(data.mode==='practice'){
+ group=api.spawn([[0,0,52,120,0,1]],1)
+ group[0].practice=true
+ }else if(data.mode==='campaign'&&profile.chapter<6){
  startJob(profile.chapter,districts[profile.chapter].steps,profile.step,true)
  }else if(data.mode==='campaign')data.kind='complete'
  else if(data.mode==='roam')speak('Two patrols on radar. Tap the map to intercept one for 55 credits or pick a contract.')
@@ -182,6 +193,7 @@ export function operations(api){
  if(data.kind==='cache'&&i===data.index)complete()
  }
  function scan(){
+ if(data.mode==='practice')return
  data.scan=4;beep(210,1170,.67)
  for(let i=0;i<6;i++)if(data.mode!=='rush'&&pos.distanceTo(cachePoints[i])<65)collect(i)
  }
@@ -307,6 +319,13 @@ export function operations(api){
  return tasks[k]
  }
  function update(dt,time,yaw,lock){
+ if(data.mode==='practice'){
+ $('objective').hidden=false
+ const prompt=foes.length?'Grab drill · Restart':'Repeat drill'
+ if($('objective').textContent!==prompt)$('objective').textContent=prompt
+ env.update({mode:data.mode,time,pos,target:null,kind:'',scanning:0,restored:profile.cleared,anchors})
+ return
+ }
  clock+=dt
  data.scan=Math.max(0,data.scan-dt);radioTime-=dt
  if(data.mode!=='rush'){
@@ -370,8 +389,8 @@ export function operations(api){
  box.innerHTML=`<h2>Pilot handbook</h2>
  <p><b>Flight</b> · Set the right throttle. Tap the speed readout to brake. In hover, move with the stick and aim with tilt or drag. Pitch up or down to climb or descend as you move forward. Drag to turn and aim. Tap an enemy to lock on, then strafe around it.</p>
  <p><b>Ground</b> · Land from altitude to send a shockwave through nearby enemies. Nudge the stick to walk or push to its edge to run. Drag or tilt to aim. Jump or launch back into the air. Move the throttle to take off.</p>
- <p><b>Operations</b> · Tap the objective for assisted flight. Steering cancels it. Scan to see threats behind buildings. Hold Punch for a hook and spinning kick. Tap Chain after a melee kill to jump to the next opponent within 82 m. After two missile hits (four on a commander), tap Rush within 91 m. Tap Return during the last 0.65 seconds of a homing warning to send the missile back. Dodge a commander pulse when the wave reaches you. Every third locked shot launches a four-missile salvo. A perfect dodge readies a salvo immediately. Within 42 m of an airborne fighter, use Slam to grab it and drive it down. Dodge just before impact for double damage.</p>
- <p><b>Keyboard</b> · WASD steer or move, ↑ ↓ throttle, Shift hover, Space boost, L land, J jump, Q dodge, E punch, G slam, F fire, R Nova, C scan, M map.</p>
+ <p><b>Operations</b> · Tap the objective for assisted flight. Steering cancels it. Scan to see threats behind buildings. Hold Punch for a hook and spinning kick. Tap Chain after a melee kill to jump to the next opponent within 82 m. After two missile hits (four on a commander), tap Rush within 91 m. Tap Return during the last 0.65 seconds of a homing warning to send the missile back. Dodge a commander pulse when the wave reaches you. Every third locked shot launches a four-missile salvo. A perfect dodge readies a salvo immediately. Within 42 m of an airborne fighter, tap Grab for a slam or hold, drag and release to throw. Dodge cancels. On keyboard hold G and steer with WASD. Dodge just before impact for double damage.</p>
+ <p><b>Keyboard</b> · WASD steer or move, ↑ ↓ throttle, Shift hover, Space boost, L land, J jump, Q dodge, E punch, G grab, F fire, R Nova, C scan, M map.</p>
  <button id="voice">IRIS voice · ${profile.voice?'On':'Off'}</button>`
  $('voice').onclick=()=>{profile.voice=!profile.voice;save();consoleTab('guide');if(profile.voice)speak('Voice guidance online.');else window.speechSynthesis?.cancel()}
  $('voice').disabled=!window.speechSynthesis
@@ -430,6 +449,7 @@ export function operations(api){
  }
  }
  function open(){
+ if(data.mode==='practice')return
  if(!api.playing()||data.paused)return
  api.release();data.paused=true;chosen=active?data.index:incident?incident-1:sector(pos)
  $('console').hidden=false;$('hud').inert=true;consoleTab('chart')
@@ -438,6 +458,7 @@ export function operations(api){
  data.paused=false;$('console').hidden=true;$('hud').inert=false
  }
  function guide(){
+ if(data.mode==='practice'){api.release();api.restart();return}
  if(!data.target){open();return}
  if(data.auto){data.auto=false;api.throttle(0);return}
  if(protection.attacker&&pos.distanceTo(protection.attacker.g.position)<105&&pos.distanceTo(data.target)<90){

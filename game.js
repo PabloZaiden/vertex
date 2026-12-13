@@ -460,6 +460,7 @@ let yaw,pitch,speed,hp,kills,time,playing=false,cool,melee,damage,notice=0,tilt=
 const throttle=$('throttle')
 let cruise
 function setCruise(kmh){
+ if(kmh>0&&grab.active)gripControl.cancel()
  if(cruise!=null&&throttle.valueAsNumber===kmh&&cruise===kmh/3.6)return
  throttle.value=kmh
  const target=throttle.valueAsNumber
@@ -475,7 +476,7 @@ throttle.oninput=()=>{ops.auto=false;setCruise(throttle.value)}
 function reset(){
  setCruise(50)
  volley=footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
- focusTime=0;debris.clear();motion.reset()
+ shock.visible=false;shockTime=focusTime=0;debris.clear();fragments.reset();motion.reset()
  pulse.reset();director.reset();hostile.clear();pilot.reset();grab.reset();ops.close()
  for(let a of [foes,fx]){a.forEach(o=>scene.remove(o.g));a.length=0}
  $('contacts').replaceChildren()
@@ -487,6 +488,7 @@ function reset(){
  $('again').hidden=true
  missiles.clear();smokeFX.clear();city.reset()
  ops.init()
+ if(ops.mode==='practice'){pos.set(0,52,146);orbit.target=foes[0]}
  if(ops.mode==='rush')reinforcements()
  else{wave=1;nextWave=Infinity;setCruise(0);speed=0}
  $('hud').classList.toggle('ops',ops.mode!=='rush')
@@ -518,6 +520,7 @@ function read(){
  $('dot').style.transform='translate('+ax*51+'px,'+(-ay*31)+'px)'
 }
 function release(){
+ gripControl.cancel()
  orbit.release()
  keys={};drag=null;jx=jy=driveX=driveY=0;$('stick').style.transform=''
 }
@@ -602,7 +605,8 @@ function pause(){
  $('record').textContent='BEST  '+clock(bestTime)
  if(ops.mode!=='rush'){
  $('record').textContent='LEVEL '+(1+Math.floor(ops.profile.xp/100))+'   ·   '+ops.profile.credits+' CR'
- $('info').textContent=(ops.mode==='roam'?'Free Roam':'Campaign')+' · '+kills+' kills · '+clock(survival)
+ if(ops.mode==='practice')ops.describe()
+ else $('info').textContent=(ops.mode==='roam'?'Free Roam':'Campaign')+' · '+kills+' kills · '+clock(survival)
  }
  $('again').hidden=false
  $('tip').textContent=hp<=0?'Choose your controls to play again.':'Choose your controls to resume.'
@@ -623,8 +627,8 @@ window.onkeydown=e=>{
  if(ops.paused)return
  if(playing&&!e.repeat){
  if(e.code==='KeyC')ops.scanNow()
- if(e.code==='KeyG'&&!$('grab').hidden)$('grab').click()
- if(e.code==='KeyL')$('stance').click()
+ if(e.code==='KeyG'&&!$('grab').hidden)gripControl.down()
+ if(e.code==='KeyL'&&!grab.active)$('stance').click()
  if(e.code==='KeyJ')pilot.jumpUp()
  }
  if(playing&&['Space','ShiftLeft','ArrowUp','ArrowDown'].includes(e.code)){
@@ -633,7 +637,7 @@ window.onkeydown=e=>{
  return
  }
  keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)keys.punch=true;if(e.code==='Escape')pause();if(e.code==='KeyQ')dodge();if(e.code==='KeyR')nova()}
-window.onkeyup=e=>keys[e.code]=false
+window.onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyG')gripControl.up()}
 function remove(a,o){scene.remove(o.g);a.splice(a.indexOf(o),1)}
 // The two launch flashes are attached to the suit.
 const emitters=arms.map(arm=>{
@@ -714,7 +718,7 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
  }
  return closest
 },(dx,dy)=>{
- if(!playing)return
+ if(!playing||grab.active)return
  ops.auto=false
  dragBank=clamp(dragBank-dx*2.4,-1,1)
  buildingAim=previous=null
@@ -932,8 +936,8 @@ function incoming(dt){
 }
 
 function dodge(){
- if(grab.active)grab.cancel()
- if(!playing||recovery>0||roll>0||novaAge<.85)return
+ if(!playing||ops.paused||recovery>0||roll>0||novaAge<.85)return
+ if(grab.active)gripControl.cancel()
  dash=null;queued=0;keys.punch=false
  const turn=clamp(driveX+dragBank,-1,1)
  rollSide=Math.abs(turn)>.06?Math.sign(turn):-rollSide
@@ -1084,7 +1088,14 @@ function blocked(p,q,padding=0,contact=null){
  const end=Math.min(1,Math.max(a,b),Math.max(c,d),dy>0?(top-p.y)/dy:1)
  if(start<=end&&start<limit){
  limit=start
- if(contact)contact.building=t.owner
+ if(contact){
+ contact.building=t.owner
+ if(contact.normal){
+ if(dy<0&&start===(top-p.y)/dy)contact.normal.set(0,1,0)
+ else if(start===Math.min(a,b))contact.normal.set(-Math.sign(dx),0,0)
+ else contact.normal.set(0,0,-Math.sign(dz))
+ }
+ }
  }
  }
  }
@@ -1109,13 +1120,36 @@ function view(orient=true){
  const frameShift=new V((1-shoulder)*(1.29*precision+.58*footCam),-.55*precision-.83*footCam-.51*precision*shoulder,-1.06*precision-.98*footCam-2.6*chase-.89*precision*shoulder)
  frameShift.applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(new V(0,1,0),angle)
  off.add(frameShift)
+ // Swing to a three-quarter view to reveal both hands and the landing point.
+ const hold=grab.camera
+ if(hold>.001){
+ const side=new V(3.45,1.07,3.14)
+ const arc=grab.landing.clone().sub(pos)
+ const tilt=clamp(Math.atan2(-arc.y,Math.hypot(arc.x,arc.z)),0,1.27)
+ const track=new V(3.65,5.3*Math.sin(tilt)+.52,5.3*Math.cos(tilt))
+ side.lerp(track,grab.aimView).applyAxisAngle(up,angle)
+ if(grab.wide)side.multiplyScalar(1.52)
+ off.lerp(side,hold)
+ }
  cam.position.copy(pos).add(off)
  cam.position.y=Math.max(.82,cam.position.y)
  const distance=blocked(pos,cam.position,.25)
  if(distance<1)cam.position.copy(pos).addScaledVector(off,Math.max(.18,distance-.04))
  cam.rotation.set(elevation-.109+.05*footCam-surge*.165-rush*.058,angle,-bank*(.076+rush*.19-.061*precision)-rollSide*.054*envelope(roll),'YXZ')
+ if(hold>.001){
+ const base=cam.quaternion.clone()
+ const focus=new V(0,.17,-1.53).applyAxisAngle(up,angle).add(pos)
+ cam.lookAt(focus)
+ if(grab.aimView>0){
+ const close=cam.quaternion.clone()
+ cam.lookAt(grab.landing)
+ cam.quaternion.slerp(close,1-grab.aimView*.32)
+ }
+ base.slerp(cam.quaternion,hold)
+ cam.quaternion.copy(base)
+ }
  cam.position.x+=Math.sin(time*141)*shake;cam.position.y+=Math.cos(time*193)*shake
- cam.fov=59+5*envelope(roll)+surge*14+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13;cam.updateProjectionMatrix()
+ cam.fov=59+5*envelope(roll)+surge*14+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
 }
 function tick(dt){
@@ -1142,7 +1176,8 @@ function tick(dt){
  const standing=cruise===0&&(speed<4||pilot.ground||pilot.landing)
  if(ops.auto&&(Math.abs(driveX)>.28||Math.abs(driveY)>.28||turn))ops.auto=false
  const guided=ops.nav(dt,yaw,pitch)
- if(guided){yaw=guided.yaw;pitch=guided.pitch}
+ if(grab.active){orbit.reset()}
+ else if(guided){yaw=guided.yaw;pitch=guided.pitch}
  else if(!standing){
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
  if(dragTime>0)pitch=clamp(pitch+driveY*dt*1.25,-1.18,1.18)
@@ -1155,11 +1190,16 @@ function tick(dt){
  pilot.movePilot(dt,{yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
  active:novaAge>.85&&!dash&&!grab.active&&(melee<=0||roll>0),locked:orbit.target?yaw+orbit.x:null})
  if(shock.visible){
- shock.visible=pilot.impact>0
- shock.material.opacity=.71*pilot.impact/.38
- shock.scale.setScalar(15*Math.sqrt(1-pilot.impact/.38))
+ shockTime=Math.max(0,shockTime-dt)
+ shock.visible=shockTime>0
+ shock.material.opacity=.71*shockTime/.38
+ shock.scale.setScalar(15*Math.sqrt(1-shockTime/.38))
  }
  grab.update(dt)
+ if(grab.active){
+ yaw+=Math.atan2(Math.sin(grab.yaw-yaw),Math.cos(grab.yaw-yaw))*(1-Math.exp(-dt*16))
+ pitch+=(clamp(grab.pitch*.56,-.73,.64)-pitch)*(1-Math.exp(-dt*9))
+ }
  $('stance').textContent=pilot.ground||pilot.jump?'LAUNCH':pilot.landing?'ABORT':'LAND'
  $('jump').hidden=!pilot.ground
  const easeCam=1-Math.exp(-dt*6)
@@ -1172,7 +1212,7 @@ function tick(dt){
  port.position.y+=((deploy?.69:.45)-port.position.y)*(1-Math.exp(-dt*11))
  port.rotation.x=deploy?-.24:0
  }
- const firing=!!(keys.fire||keys.trigger||keys.KeyF)
+ const firing=!grab.active&&!!(keys.fire||keys.trigger||keys.KeyF)
  shoulder+=((firing&&!dash ? .95 : 0)-shoulder)*(1-Math.exp(-dt*7))
  for(const emitter of emitters)emitter.elbow.rotation.set(0,0,0)
  pose(bank,Math.min(1,speed/40),Math.sin(Math.PI*clamp(melee/.47,0,1)))
@@ -1238,11 +1278,12 @@ function tick(dt){
  emitters[i].elbow.rotation.x+=.84*k
  }
  }else if(roll>0&&!standing)applyRoll(body,arms,legs,jets,pitch,bank,roll,rollSide)
- surfaces.update(dt,speed,cruise,bank,!!dash,surgeRoll,!pilot.ground)
+ surfaces.update(dt,speed,cruise,bank,!!dash||grab.reaching,surgeRoll,!pilot.ground)
  motion.base(dt,!dash&&!grab.active&&roll<=0&&novaAge>1,speed,cam,pos)
  grab.pose()
  orbit.update(dt,pos,yaw,pitch)
  view(!grab.active)
+ grab.draw(cam,time)
  let lock=null,best=Infinity,nearest=null,range=meleeReach(),next=null,closest=Infinity
  for(const f of foes){
  f.stealth=ops.stealth
@@ -1261,7 +1302,7 @@ function tick(dt){
  if(f.contact){f.contact=false;receiveHit(f.spec.damage)}
  if(f.type===7&&f.wind>0&&notice<=0)message('POUNCE  /  DODGE')
  const p=f.g.position,d=p.distanceTo(pos),q=f.screen.copy(p).project(cam)
- if(d<closest){next=f;closest=d}
+ if(!f.grabbed&&d<closest){next=f;closest=d}
 
  const onscreen=q.z<1&&q.z>0&&Math.abs(q.x)<.97&&Math.abs(q.y)<.93
  const clear=onscreen&&d<480&&!f.cloaked&&blocked(cam.position,p)===1
@@ -1272,6 +1313,7 @@ function tick(dt){
  f.mark.style.left=(50+q.x*50)+'%';f.mark.style.top=(50-q.y*50)+'%'
  f.mark.className='contact'+(f.wind>0?' charging':'')+(f.type===3?' boss':'')
  f.mark.textContent=(d>115&&(d<225||f===orbit.target||f.type===3))?Math.round(d)+' m':''
+ if(f.grabbed){f.mark.hidden=true;continue}
  if(!clear||d>ops.range||blocked(pos,p)<1)continue
  const rank=Math.hypot(q.x,q.y-.12)+.003*d-(f.raid?.87:0)-(f===previous ? .23 : 0)-(orbit.target===f?3:0)
  if(rank<best){lock=f;best=rank}
@@ -1329,7 +1371,7 @@ function tick(dt){
  if(armor>0)$('counter').textContent='DAMAGE ×2  ·  PUNCH 56 m  ·  '+armor.toFixed(1)+' s'
  $('combo').hidden=streak<=0
  const nav=orbit.target||next
- $('nav').hidden=!nav||nav===lock||!!inBattle
+ $('nav').hidden=!nav||nav.grabbed||nav===lock||!!inBattle
  if(nav){
  const heading=Math.atan2(nav.g.position.x-pos.x,pos.z-nav.g.position.z)+yaw+orbit.x
  $('arrow').style.transform='rotate('+heading+'rad)'
@@ -1337,9 +1379,10 @@ function tick(dt){
  $('distance').textContent=nav.spec.name+'  '+Math.round(nav.g.position.distanceTo(pos))+' m'+(Math.abs(delta)>26?(delta>0?' ↗':' ↘'):'')
  }
  grabCandidate=lock&&lock.type!==3&&!lock.sentry&&pos.distanceTo(lock.g.position)<=42?lock:null
- $('grab').hidden=!(grabCandidate&&grab.ready&&!pilot.ground&&!pilot.landing&&!dash&&roll<=0)
+ gripControl.update(grabCandidate&&grab.ready&&!pilot.ground&&!pilot.landing&&!dash&&roll<=0&&novaAge>=1&&turnTime<=0,keys)
+ if(grab.active){keys.punch=keys.trigger=false;queued=0}
  attack(dt,nearest,chase)
- motion.trace(dt,dash,strikeIndex,cam);debris.update(dt)
+ motion.trace(dt,dash,strikeIndex,cam);debris.update(dt);fragments.update(dt)
  if(!grab.active&&!dash&&melee<=.29&&roll<=0&&firing&&cool<=0){
  keys.trigger=false;cool=ops.cooldown
  hand=1-hand
@@ -1375,16 +1418,21 @@ function tick(dt){
  $('score').textContent='◆ '+Math.max(0,hp)+'  /  '+kills+(kills===1?' KILL':' KILLS')+'  ·  '+Math.round((cruise===0&&speed<4?pilot.move:speed)*3.6)+' km/h'
  if(ops.mode==='rush')$('mission').textContent=clock(survival)+'  ·  WAVE '+wave+'  ·  '+points+' PTS'
  ops.update(dt,time,yaw+orbit.x,lock)
- if(ops.mode!=='rush')$('mission').textContent=(pilot.ground?'GROUND':cruise===0?'HOVER':'FLIGHT')+'  ·  LV '+(1+Math.floor(ops.profile.xp/100))+'  ·  '+ops.profile.credits+' CR'
+ if(ops.mode==='practice')$('mission').textContent='TRAINING   /   AERIAL GRAB'
+ else if(ops.mode!=='rush')$('mission').textContent=(pilot.ground?'GROUND':cruise===0?'HOVER':'FLIGHT')+'  ·  LV '+(1+Math.floor(ops.profile.xp/100))+'  ·  '+ops.profile.credits+' CR'
  $('nova').style.setProperty('--energy',energy+'%')
  $('nova').classList.toggle('charged',energy>=100)
  $('novaCharge').textContent=energy>=100?'READY':energy+'%'
  if(hp<=0)pause()
 }
 import {grapple} from './grapple.js'
+import {gripInput} from './gripInput.js'
+import {fracture} from './fracture.js'
+const fragments=fracture(scene)
 import {modules} from './suit.js'
 const equip=modules({body,part,group,shell,steel,metal,brass,graphite,cyan,ring,combinePanels})
 const shock=new T.Mesh(new T.RingGeometry(.79,1,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9eeaff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+let shockTime=0
 shock.visible=false;scene.add(shock)
 const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setCruise,beep,notify:message,landFX(landingSpeed){
  const heavy=landingSpeed>35
@@ -1392,7 +1440,7 @@ const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setC
  if(nearby.length){orbit.target=nearby[0];pitch=0}
  shake=heavy?.34:.13
  if(heavy){
- shock.position.copy(pos);shock.position.y-=2.025;shock.visible=true
+ shock.position.copy(pos);shock.position.y-=2.025;shock.visible=true;shockTime=.38
  beep(116,25,.44,'triangle')
  }
  burst(pos.clone().add(new V(0,-1.89,0)),false,true)
@@ -1405,20 +1453,39 @@ const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setC
  }
 }})
 let grabCandidate=null
-const grab=grapple({pos,body,hero,arms,foes,blocked,hit:hitEnemy,pilot,beep,impact(point,tower){
- shake=.44;freeze=.065;burst(point,true,true)
+const grab=grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blocked,hit:hitEnemy,beep,
+ contact(){
+ shake=.084;focusTime=.15
+ engine?.impact(false,3,0)
+ },
+ launched(angle,elevation){
+ yaw=angle;pitch=clamp(elevation,-1.1,.85)
+ orbit.target=grab.subject
+ engine?.swing(1,.22,3);shake=.078
+ },
+ impact(point,tower,kind,face){
+ if(kind!=='enemy')fragments.strike(point,kind,face)
  if(tower)city.strike(tower,point)
- message('POWER SLAM')
-}})
-$('grab').onclick=()=>{
- if(!playing||ops.paused||dash||roll>0||!grab.start(grabCandidate))return
- ops.auto=false;setCruise(0);orbit.target=grabCandidate
-}
+ else if(kind==='ground'){
+ shock.position.copy(point);shock.position.y=.4
+ shock.visible=true;shockTime=.38
+ }
+ focusTime=.26
+ message(kind==='enemy'?'DIRECT HIT':kind==='roof'?'ROOF SLAM':tower?'WALL SLAM':'POWER SLAM')
+ notice=.9
+ }})
+const gripControl=gripInput(grab,()=>{
+ if(!playing||ops.paused||pilot.landing||pilot.ground||dash||roll>0||novaAge<1||turnTime>0||!grab.start(grabCandidate,speed))return false
+ ops.auto=false;setCruise(0);speed=0
+ yaw+=orbit.x;pitch+=orbit.y;orbit.reset()
+ buildingAim=null;notice=0
+ return true
+})
 const ops=operations({dressBoss,burst,blocked,equip,scene,glass,pos,cam,foes,locomotion:pilot,materials,beep,sun,rim,glow,buildings,
  message,best:()=>clock(bestTime),speed:()=>speed,playing:()=>playing,release,restart:reset,throttle:setCruise,
  focus(f){orbit.target=f;buildingAim=null},heal:n=>{hp=Math.min(100,hp+n)},unlock(){orbit.reset();previous=dash=buildingAim=null},
  clear(){
- grab.cancel();pulse.reset()
+ grab.reset();pulse.reset()
  for(const f of foes){scene.remove(f.g);f.mark.remove()}
  foes.length=0;hostile.clear();missiles.clear();director.reset();orbit.reset();previous=dash=buildingAim=null
  },
@@ -1451,7 +1518,7 @@ function frame(now){
  engine?.update(playing,speed,driveX)
  showFire(fx)
  traffic(time,pos)
- trails(dt,dash?54:speed+31*envelope(roll),cam)
+ trails(dt,dash||grab.reaching?54:speed+31*envelope(roll),cam)
  renderFlight(scene,cam,speed);requestAnimationFrame(frame)
 }
 import {preload} from './preload.js'

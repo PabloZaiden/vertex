@@ -19,10 +19,20 @@ Drag to steer and aim. Tap an enemy to lock on. Hold Punch to chain attacks. Dod
 ## Combat routes
 
 - Land two missiles on the same fighter in quick succession (four against a commander). Tap **Rush** while its guard is open to cross up to 91 m and land a heavier strike. Breaking guard also interrupts an escort raid.
-- Hold **Punch** to follow a straight punch with a hook and a spinning kick. After a melee kill in hover, tap **Chain** within 1.55 seconds to continue against the next visible target within 82 m. **Slam** grabs a nearby airborne opponent and drives it toward the street.
+- Hold **Punch** to follow a straight punch with a hook and a spinning kick. After a melee kill in hover, tap **Chain** within 1.55 seconds to continue against the next visible target within 82 m. **Grab** captures a nearby airborne opponent. Tap for a quick slam or drag to direct a throw.
 - Tap **Return** in the last 0.65 seconds of a homing warning to redirect the attack. Area blasts still require movement. Against a commander, interrupt the pulse during its windup, find cover or dodge as the expanding front reaches you.
 - In escort missions, follow the orange line and stop the raider before the countdown expires. Three breaches restart the current objective. The convoy comes under attack again along the route. Couriers have a 20-second escape window once intercepted.
 - In Free Roam, use the radar map to pick a district marked **Patrol** and tap **Intercept**. Clearing both fighters pays 35 XP and 55 credits. Break away at full speed to lose pursuit. Starting a contract clears roaming enemies.
+
+## Air grab drill
+
+Open [the local drill](http://localhost:8080/?practice=grip) with the local server running, or append `?practice=grip` to this build’s URL. Choose touch or motion controls. A single Reaper moves above the avenue without firing. Tap the top objective to repeat. The drill does not award progression or change your campaign checkpoint.
+
+- Get within 42 m in flight or hover. Tap **Grab** for a downward slam. Hold the button and drag that same finger left or right to turn, up or down to change the arc. On a keyboard hold **G**, steer with **WASD** and release **G**.
+- Incoming speed gives you more starting power. The cyan bar fills as you hold. Release to commit the throw or tap **Dodge** to disengage before release. The amber timer limits the hold to 3.2 seconds. Pausing cancels the grip.
+- The marked point predicts the first surface or enemy along the arc. Moving enemies can get out of the way. A direct collision hits both units. You regain flight control as soon as you throw.
+
+Run `node grapple.test.cjs` for the simulated touch and keyboard sequence, including hand placement, impact prediction, cancellation and screenshots at two landscape sizes.
 
 ## Development
 

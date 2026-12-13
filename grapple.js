@@ -1,65 +1,202 @@
 import * as T from 'three'
-const V=T.Vector3
-// Accelerate into a grapple, carry the target, then release it on a ballistic
-// path. All three phases test the same destructible city as ordinary flight.
-export function grapple({pos,body,hero,arms,foes,blocked,hit,impact,pilot,beep}){
- let target=null,elapsed=0,cool=0,origin=new V(),direction=new V()
- function cancel(){
- if(target)target.grabbed=false
- target=null;elapsed=0
+import {throwPath,throwGuide} from './throwPath.js'
+const V=T.Vector3,Q=T.Quaternion,down=new V(0,-1,0)
+const {clamp,smoothstep}=T.MathUtils
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+const MAX_HOLD=3.2
+
+// Two-bone solution, with an outward elbow pole. The palm socket sits
+// 69 cm below the elbow in the suit's neutral pose.
+function armSolver(){
+ const hand=new V(),axis=new V(),pole=new V(),forearm=new V(),upper=new V()
+ const a=.6,b=.69
+ const rot=new Q()
+ return function(body,arm,elbow,socket,sign,weight){
+ hand.copy(socket);body.worldToLocal(hand);hand.sub(arm.position)
+ const length=clamp(hand.length(),.15,a+b-.001)
+ axis.copy(hand).normalize()
+ const x=(length*length+a*a-b*b)/(2*length)
+ pole.set(sign*.85,-.9,.12).addScaledVector(axis,-pole.dot(axis)).normalize()
+ upper.copy(axis).multiplyScalar(x).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-x*x)))
+ forearm.copy(axis).multiplyScalar(length).sub(upper).normalize()
+ rot.setFromUnitVectors(down,upper.normalize())
+ arm.quaternion.slerp(rot,weight)
+ forearm.applyQuaternion(rot.invert())
+ elbow.quaternion.slerp(rot.setFromUnitVectors(down,forearm),weight)
  }
- function start(f){
- if(!f||target||cool>0||f.type===3||f.sentry||f.h<=0)return false
- if(f.g.position.distanceTo(pos)>42||blocked(pos,f.g.position,1)<1)return false
- target=f;target.grabbed=true;elapsed=0;origin.copy(pos)
- direction.copy(f.g.position).sub(pos).normalize()
- target.wind=0;target.ready=false;target.velocity.set(0,0,0)
- beep(75,670,.33,'triangle')
+}
+
+export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blocked,hit,impact,beep,contact,launched}){
+ const landing=new V()
+ const physics=throwPath({blocked,foes}),guide=throwGuide(scene),solve=armSolver()
+ const origin=new V(),dir=new V(),next=new V(),velocity=new V(),socket=new V()
+ const poseQ=new Q(),rotation=new T.Euler()
+ let target=null,state='idle',age=0,carry=0,cool=0,travel=0,accum=0,airtime=0
+ let aiming=0
+ let heading=0,basePitch=0,side=0,lift=0,angle=0,elevation=0,force=0
+ let requested=false,quick=false,prediction=null,blend=0,twist=0
+ const locked=()=>state==='reach'||state==='brace'||state==='drive'
+ function cancel(){
+ if(target){
+ target.grabbed=false
+ target.hull.rotation.set(0,0,0)
+ if(target.h>0){target.stun=.28;target.wait=.95;target.velocity.set(0,0,0)}
+ }
+ target=null;state='idle';age=0;prediction=null;guide.hide()
+ }
+ function start(f,speed){
+ if(!f||target||cool>0||f.type===3||f.sentry||f.h<=0||f.grabbed)return false
+ const d=f.g.position.distanceTo(pos)
+ if(d>42||d<.5||blocked(pos,f.g.position,1)<1)return false
+ target=f;f.grabbed=true;f.wind=0;f.ready=false;f.velocity.set(0,0,0)
+ state='reach';age=carry=side=lift=twist=aiming=0;requested=quick=false
+ origin.copy(pos);dir.subVectors(f.g.position,pos).normalize()
+ heading=angle=Math.atan2(-dir.x,-dir.z)
+ basePitch=Math.asin(dir.y)
+ elevation=-.36
+ travel=.19+Math.min(38,d)*.005
+ force=clamp(speed/75,0,1)
+ beep(75,670,travel,'triangle')
  return true
+ }
+ function aim(x,y){
+ if(!locked()||requested)return
+ side=clamp(x,-1,1);lift=clamp(y,-1,1)
+ }
+ function release(){
+ if(!locked()||requested)return
+ requested=true;quick=carry<.16&&Math.hypot(side,lift)<.08
+ }
+ function direction(){
+ dir.set(-Math.sin(angle),0,-Math.cos(angle))
+ }
+ function prepare(){
+ const power=61+force*28
+ velocity.copy(dir).multiplyScalar(power*Math.cos(elevation))
+ velocity.y=power*Math.sin(elevation)
  }
  function update(dt){
  cool=Math.max(0,cool-dt)
+ blend+=((locked()?1:0)-blend)*(1-Math.exp(-dt*(locked()?10:5)))
  if(!target)return
  const f=target,p=f.g.position
  if(f.h<=0||!foes.includes(f)){cancel();return}
- const before=elapsed
- elapsed+=dt
- if(elapsed<.34){
- const dest=origin.clone().lerp(p.clone().addScaledVector(direction,-2.5),1-(1-elapsed/.34)**2)
- if(blocked(pos,dest,1)<1){cancel();return}
- pos.copy(dest)
- }else if(elapsed<.75){
- if(before<.34)beep(145,37,.21,'triangle')
- const next=pos.clone().addScaledVector(direction,dt*26)
- next.y=Math.max(next.y,pilot.floor(pos,pos.y)+3)
- if(blocked(pos,next,1.5)===1)pos.copy(next)
- const hold=pos.clone().addScaledVector(direction,2.45)
- if(blocked(pos,hold)===1)p.copy(hold)
+ age+=dt
+ const scale=f.spec.scale,ship=f.type===6
+ const reach=ship?6.39:1.02+.78*scale
+ if(state==='reach'){
+ const n=smoothstep(age,0,travel)
+ next.copy(p).addScaledVector(dir,-reach)
+ next.lerpVectors(origin,next,n)
+ if(blocked(pos,next,1)<1){cancel();return}
+ pos.copy(next)
+ if(age<travel)return
+ state='brace';age=0;contact(f);beep(156,38,.19,'triangle')
+ }
+ if(state==='brace'||state==='drive'){
+ carry+=dt
+ if(!requested&&carry>=MAX_HOLD)release()
+ // A deliberate release commits the last visible prediction. Hold the
+ // contact point through the arm extension instead of drifting to a new arc.
+ const committed=requested&&!quick&&prediction&&carry>.15
+ if(!committed)force=Math.min(1,force+dt*.87)
+ const targetAngle=heading-side*1.48
+ if(!committed)angle+=wrap(targetAngle-angle)*(1-Math.exp(-dt*15))
+ if(!committed)elevation+=((quick?-1.1:-.36+lift*.94)-elevation)*(1-Math.exp(-dt*17))
+ twist+=(side-twist)*(1-Math.exp(-dt*10))
+ direction()
+ // Move the pair only while both sweeps clear the scenery.
+ const thrust=16*Math.exp(-carry*6)
+ next.copy(pos).addScaledVector(dir,dt*thrust)
+ if(!committed&&blocked(pos,next,1.3)===1&&blocked(next,p,.7)===1)pos.copy(next)
+ const brace=smoothstep(carry,0,.16)
+ const drive=state==='drive'?smoothstep(age,0,.14):0
+ next.copy(pos).addScaledVector(dir,reach-.19*brace+.22*drive)
+ next.y+=.08+.08*Math.sin(carry*5)+.16*drive
+ next.lerpVectors(p,next,brace)
+ if(blocked(pos,next,.75)<1||blocked(p,next,.75)<1){
+ cancel();return
+ }
+ if(!committed)p.copy(next)
+ poseQ.setFromEuler(rotation.set(0,angle,.075*Math.sin(carry*7),'YXZ'))
+ f.g.quaternion.slerp(poseQ,1-Math.exp(-dt*24))
+ f.hull.rotation.set(0,0,0);f.hull.position.y=0
+ if(!ship)for(let i=0;i<2;i++){
+ const s=i?1:-1
+ f.wings[i].rotation.set(.58+.21*Math.cos(carry*6+s),0,s*(.41+.21*drive))
+ f.legs[i].rotation.set(.45+s*.37*Math.sin(carry*6),0,s*.18)
+ }
+ prepare()
+ if(state==='brace'&&requested&&carry>.15){state='drive';age=0}
+ if(state==='drive'&&age>=.14){
+ state='flight';age=airtime=accum=0;guide.hide();prediction=null
+ beep(770,62,.25);launched(angle,elevation)
  }else{
- if(before<.75){
- f.velocity.copy(direction).multiplyScalar(50)
- f.velocity.y=-75;beep(770,62,.25)
+ prediction=physics.project(p,velocity,f,guide.points)
+ landing.copy(guide.points[prediction.count-1])
+ aiming=smoothstep(carry,.29,.82)
  }
- f.velocity.y-=dt*85
- const next=p.clone().addScaledVector(f.velocity,dt),contact={}
- const fraction=blocked(p,next,0,contact)
- p.lerp(next,fraction)
- f.hull.rotation.x+=dt*11
- if(fraction<1||p.y<=2.4||elapsed>2.8){
- p.y=Math.max(2.4,p.y)
- impact(p,contact.building)
+ return
+ }
+ accum+=dt
+ while(accum>=physics.step){
+ accum-=physics.step;airtime+=physics.step
+ const result=physics.advance(p,velocity,f)
+ f.hull.rotation.x+=physics.step*7
+ f.hull.rotation.z+=physics.step*(side<0?-3:3)
+ if(result){
+ const direct=result.enemy
+ impact(p,result.building,result.kind,result.normal)
+ const splash=foes.filter(o=>o!==f&&o.h>0&&(o===direct||o.g.position.distanceTo(p)<12&&blocked(p,o.g.position)===1))
  hit(f,20,true)
- for(const enemy of [...foes])if(enemy!==f&&enemy.g.position.distanceTo(p)<13)hit(enemy,9,true)
- cancel();cool=2.2
+ for(const o of splash)hit(o,o===direct?16:8,true)
+ cancel();cool=1.9;return
  }
+ if(airtime>=4.4){cancel();cool=.65;return}
  }
  }
  function pose(){
- if(!target||elapsed>.96)return
- hero.rotation.y=Math.atan2(-direction.x,-direction.z)
- const wind=Math.min(1,elapsed/.34)
- body.rotation.set(Math.asin(direction.y)-1.25+.95*wind-.9*Math.max(0,Math.sin((elapsed-.6)*7)),.18*wind,0)
- for(let i=0;i<2;i++)arms[i].rotation.set(1.66*wind+.3,0,(i?1:-1)*(.58-.45*wind))
+ if(!target||state==='flight'&&age>.26)return
+ const n=state==='reach'?smoothstep(age,0,travel):1
+ const grip=state==='flight'?0:smoothstep(n,.52,1)
+ const follow=state==='flight'?1-smoothstep(age,0,.26):1
+ const push=state==='flight'?1:state==='drive'?smoothstep(age,0,.14):0
+ const lean=Math.sin(n*Math.PI)
+ hero.rotation.y=angle
+ body.position.y=0
+ body.rotation.set(-.19-.85*lean+.32*grip-.46*push,-.13*grip+.37*push,-.12*twist,'YXZ')
+ body.quaternion.slerp(poseQ.identity(),1-follow)
+ helmet.rotation.set(.71*lean-.1*grip,-body.rotation.y,0)
+ for(let i=0;i<2;i++){
+ const s=i?1:-1
+ legs[i].rotation.set((i?.44:-.55)*follow-.31*push*follow,0,s*.19)
+ knees[i].rotation.x=-.27-(i?.63:.15)*follow
+ arms[i].rotation.set(.12+follow*(1.85*n-.22*lean+.34*push),0,s*(.18+lean*.34))
+ emitters[i].elbow.rotation.x=.25*follow
+ if(!grip)continue
+ const ship=target.type===6
+ socket.set(s*(ship?.32:.48),ship?.16:.57,ship?3.36:.74)
+ target.hull.localToWorld(socket)
+ solve(body,arms[i],emitters[i].elbow,socket,s,grip)
  }
- return {start,update,pose,cancel,reset(){cancel();cool=0},get active(){return !!target},get ready(){return !target&&cool<=0}}
+ }
+ return {update,start,aim,release,pose,cancel,
+ reset(){cancel();blend=cool=aiming=0},
+ draw(cam,time){if(prediction&&!requested)guide.draw(cam,time,prediction);else guide.hide()},
+ get active(){return locked()},
+ get busy(){return !!target},
+ get ready(){return !target&&cool<=0},
+ get subject(){return target},
+ get landing(){return landing},
+ get aimView(){return aiming},
+ get wide(){return target?.type===6},
+ get info(){return prediction},
+ get phase(){return state},
+ get yaw(){return angle},
+ get pitch(){return state==='reach'?basePitch:elevation},
+ get charge(){return force},
+ get remaining(){return Math.max(0,MAX_HOLD-carry)},
+ get camera(){return blend},
+ get reaching(){return state==='reach'}
+ }
 }

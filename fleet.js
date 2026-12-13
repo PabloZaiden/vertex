@@ -1,3 +1,4 @@
+import {reaper} from './reaper.js'
 import * as T from 'three'
 const V=T.Vector3
 // The first patrol is in view at takeoff. Later flights enter over the skyline.
@@ -84,6 +85,7 @@ function chassis(hull,crawler){
  const root=group(),hull=group(root)
  hull.name='hull';hull.scale.setScalar(scale)
  if(type>=6)chassis(hull,type===7)
+ else if(type===0)reaper(hull,{group,shell,part,plate,red,steel,glow,combinePanels})
  else{
  const dark=0x101422,trim=[0xbc3215,0x2a9fa7,0xe38230,0xefac4b,0x6f51ea,0x9cdd33][type]
  const heavy=type===2||type===3,winged=type>=4
@@ -145,7 +147,7 @@ function chassis(hull,crawler){
  part(arm,steel,0,-1.41,.22,heavy?1:.64,1.19,.78).rotation.x=-.34
  part(arm,trim,0,-1.48,.655,.23,.77,.12).rotation.x=-.34
  part(arm,dark,0,-2.02,.53,.63,.54,.56)
- if(type===0||type===5)part(arm,trim,side*.23,-2,.23,.38,1.67,.32,blade).rotation.x=2.81
+ if(type===5)part(arm,trim,side*.23,-2,.23,.38,1.67,.32,blade).rotation.x=2.81
  if(heavy||type===1){
  part(arm,dark,side*.31,-1.72,.05,.6,1.85,.77)
  part(arm,red,side*.31,-2.65,.05,.43,.19,.5)
@@ -255,6 +257,12 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  desired.copy(f.aim).sub(p).multiplyScalar(11).clampLength(0,46);desired.y=0
  if(dist<4.6&&clear){f.pounce=0;f.contact=true}
  }
+ }
+ if(f.practice){
+ desired.copy(f.home).sub(p)
+ desired.x+=4*Math.sin(time*.81);desired.y+=1.3*Math.sin(time*1.6)
+ desired.multiplyScalar(2).clampLength(0,21)
+ f.wait=2
  }
  if(f.patrol&&!f.patrol.fighting){
  desired.copy(f.station).sub(p).multiplyScalar(2).clampLength(0,32)

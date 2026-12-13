@@ -1,10 +1,11 @@
 import * as T from 'three'
-import {readFileSync} from 'node:fs'
+import {buildSync} from 'esbuild'
 import assert from 'node:assert/strict'
 
 // Load the same browser modules without creating a WebGL context.
 function load(module){
- const src=readFileSync(module,'utf8').replace("'three'",JSON.stringify(import.meta.resolve('three')))
+ const src=buildSync({entryPoints:[module],format:'esm',bundle:true,write:false,
+ alias:{three:import.meta.resolve('three')},external:['file:*']}).outputFiles[0].text
  return import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))
 }
 const {flyEnemy,attackDirector}=await load('fleet.js')
@@ -36,3 +37,27 @@ for(const x of [0,12]){
  assert.equal(hits,1,'Only the pilot inside the blast zone should be hit')
 }
 console.log('OK — Hound pounce, blast zone damage and escape')
+
+// A throw crossing a second moving unit in a single step must hit its
+// leading surface before the wall. Remove it to check the wall and street.
+const {throwPath}=await load('throwPath.js')
+const rival={g:new T.Group(),h:5,spec:{scale:.9}}
+rival.g.position.set(0,20,-6)
+const sweep=throwPath({foes:[rival],blocked(a,b,r,contact){
+ if(b.z> -9)return 1
+ contact.normal.set(0,0,1);contact.building=rival
+ return (-9-a.z)/(b.z-a.z)
+}})
+const path=Array.from({length:89},()=>new T.Vector3())
+const start=new T.Vector3(0,20,0),speed=new T.Vector3(0,0,-660)
+let forecast=sweep.project(start,speed,null,path)
+assert.equal(forecast.kind,'enemy')
+assert.ok(Math.abs(path[1].z+4)<.01)
+rival.h=0
+forecast=sweep.project(start,speed,null,path)
+assert.equal(forecast.kind,'wall')
+assert.equal(path[1].z,-9)
+forecast=sweep.project(start,new T.Vector3(0,-19,0),null,path)
+assert.equal(forecast.kind,'ground')
+assert.ok(Math.abs(path[forecast.count-1].y-2.4)<1e-6)
+console.log('OK — throw swept through enemy, facade and street')
