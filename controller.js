@@ -94,10 +94,10 @@ export function controller(api){
  if(edge(11))api.focus()
  if(edge(14)||edge(15))api.cycle(edge(14)?-1:1)
  if(edge(10))api.reverse()
- if(edge(4))api.dodge()
+ if(edge(1))api.dodge()
  if(edge(12))api.nova()
  if(edge(13))api.scan()
- if(edge(1))api.land()
+ if(edge(4))api.land()
  if(edge(0))api.jump()
  if(edge(3))state.grabbing=api.grab()
  if(!held(3)&&state.grabbing){api.throw();state.grabbing=false}

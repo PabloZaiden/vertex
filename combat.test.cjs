@@ -498,7 +498,7 @@ function blockedAll(p,q,padding=0,contact=null){
  check(state().yaw>yaw+.4,'right stick aim')
  device.axes[2]=0
  run(1,5);check(pad.fire,'missile button')
- run(1,4);check(!pad.fire&&state().roll>0,'dodge')
+ run(1,1);check(!pad.fire&&state().roll>0&&!test.pilot.landing,'B / circle dodge')
  run(1,9);check(!state().playing,'pause')
  run(2);$('padHelp').click();run(1,5)
  check(visible('padGuide')&&$('ps').getAttribute('aria-pressed')==='true'&&document.querySelector('#padArt [data-key="5"].lit'),'live guide')
@@ -507,6 +507,8 @@ function blockedAll(p,q,padding=0,contact=null){
  check(state().playing&&!visible('padGuide'),'resume')
  run(1,8);check(ops.paused&&visible('console'),'map')
  run(1,1);check(!ops.paused,'close map')
+ run(2,4);check(test.pilot.landing,'LB / L1 starts landing once')
+ run(1);run(1,4);check(!test.pilot.landing,'LB / L1 cancels landing')
  run(1,2);check(pad.hit,'punch')
  $('app').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))
  check(!pad.active&&!pad.hit&&visible('fire'),'touch takeover')

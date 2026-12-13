@@ -33,6 +33,8 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {padGuide} from '
  diagram.update(null,()=>false,[0,0,0,0])
  const guide=document.getElementById('padGuide')
  if(!guide.clientHeight||guide.scrollWidth>guide.clientWidth||guide.scrollHeight>guide.clientHeight+1)throw Error('Clipped diagram '+innerWidth)
+ const binding=i=>document.querySelector('.padGroup [data-key="'+i+'"]').textContent
+ if(binding(1)!==(layout==='ps'?'○':'B')+'Dodge'||binding(4)!==(layout==='ps'?'L1':'LB')+'Land / launch')throw Error('Wrong dodge or landing label')
  if(document.querySelector('#padArt [data-key="5"] text').textContent!==(layout==='ps'?'R1':'RB'))throw Error('Wrong diagram bindings')
  },layout)
  }

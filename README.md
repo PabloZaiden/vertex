@@ -24,8 +24,8 @@ Open **Controller** from the title or pause screen to see the live Xbox or PlayS
 
 - Use the D-pad to move through menus and A / ✕ to select. Menu / Options starts, pauses or resumes play. View / Create opens the map outside practice. Use the right stick to scroll the map and pilot handbook.
 - The left stick steers in flight or moves in hover and on foot. The right stick turns and aims. Pull down to climb by default. Click the left stick to reverse, the right stick to focus. Switch targets with D-pad left and right.
-- Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or navigates to your objective in the air. B / ○ lands or launches.
-- LB / L1 dodges and RB / R1 fires missiles. X / □ punches or returns a missile. Hold Y / △ to grab, aim with either stick and release to throw. D-pad up activates Nova and down scans.
+- Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or navigates to your objective in the air. LB / L1 lands or launches.
+- B / ○ dodges and RB / R1 fires missiles. X / □ punches or returns a missile. Hold Y / △ to grab, aim with either stick and release to throw. D-pad up activates Nova and down scans.
 
 ## Combat routes
 
