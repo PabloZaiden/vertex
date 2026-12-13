@@ -8,6 +8,8 @@ Se actualizaron las referencias al repositorio y a GitHub Pages tras el cambio d
 
 [Arrancar el entorno](DEVELOPMENT.md) · [Jugar](https://pablozaiden.github.io/vertex/) · [Controles](../README.md) · [Plan de largo plazo](PLAN-AAA.md)
 
+**Joystick en vuelo con gyro.** Se eliminó la condición que ocultaba el joystick al acelerar. En Chromium, la prueba de dos dedos a 160 km/h falló antes del cambio y pasó después con el sensor simulado en dirección opuesta. Pasaron el build y las ocho pruebas, incluida la del HTML compilado al repetirla con las fuentes instaladas. Falta comprobar en teléfono real la transición al soltar el joystick con el celular inclinado.
+
 ## Qué retomar primero
 
 **Validar la cámara libre en hardware real.** El usuario probó un mando y detectó que el stick derecho también cambiaba el rumbo y heredaba la inversión del vuelo. Se corrigió en `e39f0af`. La simulación cubre la separación. Falta el veredicto del jugador sobre esa versión en mando y teléfono. Si la sesión arranca sin hardware, se puede reproducir la secuencia en Chromium, revisar la cámara y preparar una comparación. Registrar por separado qué se simuló y qué se probó físicamente.
@@ -18,7 +20,7 @@ Se actualizaron las referencias al repositorio y a GitHub Pages tras el cambio d
 | --- | --- |
 | Vuelo libre | Stick izquierdo para dirigir el traje. Tirar hacia abajo sube, empujar hacia arriba baja. El usuario eligió esa inversión por defecto en vuelo libre y con foco. Los dos ajustes siguen disponibles en pausa. |
 | Cámara libre | Stick derecho o arrastre sobre una zona libre. Arriba mira arriba. Mirar a un costado debe dejar intacta la trayectoria, incluso disparando. En vuelo la implementación espera 1,15 s desde que se suelta la cámara y vuelve suavemente detrás del traje. En hover y a pie mantiene la vista. El tiempo de retorno es un ajuste a evaluar. |
-| Celular | Gyro calibrado según orientación o joystick para moverse. Arrastre para cámara. La inversión y sensibilidad del gyro se calibran aparte. Al flotar y a pie el joystick sirve para desplazamiento fino, incluso con gyro. |
+| Celular | En vuelo el joystick izquierdo sigue visible con gyro. Al tocarlo toma el control del traje y al soltarlo vuelve el gyro. Arrastrar en una zona libre mueve la cámara. La inversión y sensibilidad del gyro se calibran aparte. Al flotar y a pie el joystick sirve para desplazamiento fino, incluso con gyro. |
 | Focus / R3 / T | Cámara sobre el rival, sin dirigir el vuelo hacia él. Mantener durante esquiva y giro de 180°. Cambiar de blanco con la cruceta horizontal o tocando otro rival. Reasignar al morir, a más de 245 m o tras 1,1 s sin línea de visión. Con Free se vuelve detrás del piloto. La flecha cian del radar indica el rumbo del traje. |
 | Distribución | Palanca vertical de velocidad persistente de 0 a 270 km/h, Focus, joystick, esquiva, giro, salto y aterrizaje a la izquierda. Acciones de combate y escaneo a la derecha. B / ○ esquiva, LB / L1 aterriza o despega. B vuelve atrás en los menús. |
 | Mando | Al detectar actividad de un gamepad con mapeo estándar, ocultar controles táctiles y conservar radar y datos de combate. Al tocar la pantalla o desconectar, restaurarlos. Abrir **Controller** en inicio o pausa para ver el diagrama de Xbox o PlayStation con entradas en vivo. |

@@ -12,6 +12,8 @@ The standalone `index.html` includes the game and its textures. After installing
 
 Movement controls and Focus are on the left. Scan and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
 
+In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to resume tilt steering.
+
 Tap the speed readout to brake into hover. At zero throttle, use the stick for translation even in tilt mode. Move a little for precision or push to the edge to run. Use the throttle to leave hover and steer into a climb or dive. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
 
 Fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.

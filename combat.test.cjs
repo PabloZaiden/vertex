@@ -139,16 +139,17 @@ function blockedAll(p,q,padding=0,contact=null){
  const left=await page.locator('#pad').boundingBox()
  const stickPoint={x:left.x+left.width/2,y:left.y+left.height/2,id:1}
  const cameraPoint={x:378,y:180,id:2}
- for(const sensor of [false,true]){
- await page.evaluate(sensor=>{
+ for(const [sensor,stick] of [[false,true],[true,false],[true,true]]){
+ await page.evaluate(({sensor,stick})=>{
  test.release();test.reset();test.fly(sensor);test.setCruise(160);test.pos.set(0,160,100)
- if(sensor)test.steer(-.5,.8)
+ if(sensor)test.steer(...(stick?[.5,-.8]:[-.5,.8]))
  test.tick(1/60)
- },sensor)
- if(!sensor)await touch('touchStart',[stickPoint])
- await touch('touchStart',sensor?[cameraPoint]:[stickPoint,cameraPoint])
+ },{sensor,stick})
+ if(!await page.isVisible("#pad"))throw Error("Missing flight joystick")
+ if(stick)await touch('touchStart',[stickPoint])
+ await touch('touchStart',!stick?[cameraPoint]:[stickPoint,cameraPoint])
  const look={...cameraPoint,x:452,y:244}
- await touch('touchMove',sensor?[look]:[{...stickPoint,x:stickPoint.x-18,y:stickPoint.y+28},look])
+ await touch('touchMove',!stick?[look]:[{...stickPoint,x:stickPoint.x-18,y:stickPoint.y+28},look])
  await page.evaluate(()=>new Promise(requestAnimationFrame))
  await page.evaluate(()=>{
  for(let i=0;i<25;i++)test.tick(1/60)

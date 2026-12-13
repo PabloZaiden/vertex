@@ -569,7 +569,6 @@ function fly(sensor){
  if(!sensor)ax=ay=0
  if(sensor)read()
  $('center').hidden=!tilt
- $('pad').hidden=tilt
  $('menu').hidden=$('setup').hidden=true;$('hud').hidden=false;playing=true
 }
 $('go').onclick=()=>fly(true)
@@ -1170,7 +1169,6 @@ function tick(dt){
  cool-=dt;melee-=dt;damage-=dt;notice-=dt
  if(notice<=0)$('msg').textContent=''
  const fine=cruise===0
- $('pad').hidden=tilt&&!fine
  $('pad').classList.toggle('fine',fine)
  const [lx,ly,rx,ry]=pad.axes
  const smooth=1-Math.exp(-(fine?35:10)*dt)
