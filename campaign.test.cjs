@@ -26,12 +26,36 @@ const fs=require('fs'),esbuild=require('esbuild')
  await p.tap('#atlas')
  await p.screenshot({path:'/tmp/vertex-map.png'})
  await p.tap('#back')
- await p.tap('#scan')
- await p.tap('#objective')
- await p.evaluate(()=>api.step(255))
+ await p.evaluate(()=>{
+ const {pilot,keys,step,pos,foes,ops,hitEnemy}=api
+ if(ops.kind!=='gunship'||foes[0].type!==6)throw Error('Missing opening gunship')
+ document.getElementById('objective').click()
+ keys().KeyF=true;step(39)
+ if(!document.getElementById('fire').classList.contains('salvo')&&document.getElementById('msg').textContent.indexOf('SALVO')<0)throw Error('No salvo')
+ })
+ await shot('salvo')
+ await p.evaluate(()=>{
+ const {pilot,keys,step,pos,ops}=api
+ for(let i=0;i<120&&ops.kind==='gunship';i++)step(1)
+ keys().KeyF=false
+ if(ops.kind!=='breach')throw Error('Opening gunship survived sustained fire')
+ step(4)
+ document.getElementById('objective').click()
+ for(let i=0;i<500&&!pilot.ground;i++)step(1)
+ if(!pilot.ground||ops.kind!=='breach')throw Error('Street drop failed '+JSON.stringify({pos,kind:ops.kind}))
+ })
  await shot('land')
- console.log(await p.evaluate(()=>[api.ops.kind,api.pos,api.ops.target,api.pilot.ground,api.pilot.aim]))
- if(!await p.evaluate(()=>api.ops.kind==='defend'&&api.pilot.ground))throw Error('Scan and assisted landing failed')
+ const pad=await p.locator('#pad').boundingBox()
+ const x=pad.x+pad.width/2,y=pad.y+pad.height/2
+ await p.mouse.move(x,y);await p.mouse.down()
+ await p.mouse.move(x+pad.width*.15,y)
+ const walk=await p.evaluate(()=>{api.step(10);return api.pilot.move})
+ await p.mouse.move(x+pad.width*.5,y)
+ const run=await p.evaluate(()=>{api.step(8);return api.pilot.move})
+ await p.mouse.up()
+ if(!(walk>.1&&walk<2&&run>5))throw Error('Analog stick '+walk+' / '+run)
+ await p.evaluate(()=>{api.step(8);if(api.pilot.move>.1)throw Error('Sliding')})
+ await shot('street')
  const events=await p.evaluate(()=>{
  const {ops,foes,step,hitEnemy,pos,state}=api
  const log=[]
@@ -41,8 +65,7 @@ const fs=require('fs'),esbuild=require('esbuild')
  const k=ops.kind,dist=pos.distanceTo(ops.target)
  if(log.at(-1)!==k)log.push(k)
  if(!state().playing)throw Error('Game stopped '+JSON.stringify(state()))
- if((k==='scan'&&dist<=150)||(k==='trace'&&dist<=85))button('scan')
- else if(!ops.auto&&!api.pilot.landing&&k!=='defend'&&!(k==='rescue'&&dist<26)&&!(k==='convoy'&&dist<60))button('objective')
+ if(!ops.auto&&!api.pilot.landing&&!(k==='convoy'&&dist<60))button('objective')
  for(const f of [...foes])if(pos.distanceTo(f.g.position)<155)hitEnemy(f,1000,true)
  step(9)
  }

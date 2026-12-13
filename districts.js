@@ -1,23 +1,23 @@
 // World coordinates match the city's 44 m street grid. Positive Z is south.
 export const districts=[
  {name:'Midtown',title:'Blackout',x:-88,z:44,roof:[-22,66],boss:'WARDEN',color:0x45dffa,
- brief:'The grid went dark. Scan the relay, defend its roof and follow the signal.',
- steps:['scan','land','defend','pursuit','boss']},
+ brief:'The grid went dark. Bring down the gunship, break the street blockade and chase the courier.',
+ steps:['gunship','breach','raid','pursuit','boss']},
  {name:'Greenbelt',title:'Mayday',x:88,z:-88,roof:[198,-110],boss:'PHANTOM',color:0x71edb2,
- brief:'A rescue pilot is stranded over the park. Stabilize the aircraft and bring the pilot home.',
- steps:['rescue','extract','trace','boss']},
+ brief:'A rescue pilot is stranded over the park. Break the siege and fly the pilot to safety.',
+ steps:['rescue','extract','hunt','boss']},
  {name:'Docklands',title:'Cold freight',x:264,z:440,roof:[242,374],boss:'LEVIATHAN',color:0xfc9863,
  brief:'A stolen power cell is moving through the docks. Escort the recovery truck through the ambush.',
- steps:['convoy','saboteurs','scan','boss']},
+ steps:['convoy','saboteurs','gunship','boss']},
  {name:'Old Town',title:'Fault line',x:-220,z:396,roof:[-242,330],boss:'GOLIATH',color:0xffce65,
  brief:'A heavy patrol has cut the streets in two. Land at the barricade and take back the avenue.',
- steps:['street','ground','land','defend','boss']},
+ steps:['street','ground','gunship','raid','boss']},
  {name:'The Heights',title:'Dead air',x:-220,z:-440,roof:[-198,-374],boss:'TEMPEST',color:0xbb94ff,
- brief:'The storm masks a jammer. Run the aerial course, scan the source and disable its escort.',
- steps:['race','scan','saboteurs','boss']},
+ brief:'The storm masks a jammer. Run the aerial course, destroy the jammer and disable its escort.',
+ steps:['race','gunship','saboteurs','boss']},
  {name:'Black Reach',title:'Last light',x:220,z:-440,roof:[242,-374],boss:'NEMESIS',color:0xff6677,
  brief:'The network core is exposed. Track the courier and sever the last control link.',
- steps:['trace','pursuit','land','defend','boss']}
+ steps:['hunt','pursuit','breach','raid','boss']}
 ]
 export const grid=[4,5,0,1,3,2]
 export function sector(p){return grid[(p.z< -198?0:p.z<198?2:4)+(p.x>=0?1:0)]}
@@ -35,9 +35,9 @@ export const parts=[
 ]
 export const power=['Balanced','Mobility','Assault','Defense']
 export const tasks={
- scan:'Scan the relay',land:'Land on the relay',defend:'Hold the rooftop',pursuit:'Intercept the courier',
- rescue:'Hover by the helicopter',extract:'Land the pilot safely',trace:'Scan three signals',
- convoy:'Escort the truck',saboteurs:'Clear the interceptors',street:'Land on the avenue',
+ gunship:'Down the gunship',breach:'Break the blockade',raid:'Repel the counterattack',pursuit:'Intercept the courier',
+ rescue:'Save the helicopter',extract:'Fly through extraction',hunt:'Hunt the jammers',
+ convoy:'Escort the truck',saboteurs:'Clear the interceptors',street:'Ambush the pack',
  ground:'Defeat the street patrol',race:'Fly through the gates',boss:'Eliminate the commander',
  cache:'Scan the data cache',patrol:'Stop the raid',complete:'North Bay secured'
 }

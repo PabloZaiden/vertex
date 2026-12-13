@@ -8,8 +8,8 @@ Campaign, Free Roam and Survival share the same city. These are the design goals
 - **Action RPG** combat emphasizes movement, powers, and quick decisions. Encounters should reward skill and gear choices while leaving room to recover from mistakes. Avoid punishing death penalties and mandatory frame-perfect dodges.
 - **Powered armor** should feel distinct from piloting a plane. Players should be able to brake into a hover, strafe around a target, land, fight on foot, and launch back into flight.
 
-## First mission concept for discussion
+## Opening encounter
 
-A power failure cuts the lights in one district. From the air, the player scans the skyline for a rooftop relay. On landing, they defend the relay while it restarts. A fleeing enemy then leads them on a chase through the district. Restoring the lights changes the skyline and reveals the next lead.
+A Kite gunship intercepts the pilot above Midtown. Defeating it exposes a street blockade. The pilot can dive into the formation, strafe around the Hound or engage from the air. The counterattack leads into a courier pursuit and a fight with the Warden.
 
-The campaign could introduce the mechanics through this mission. Free Roam could offer the same incident as an optional diversion. Mission details, progression, and rewards are still open.
+Scan reveals hidden threats and optional archives. Campaign progress comes from combat, rescue, escort and flight objectives. Each completed stage saves a checkpoint.

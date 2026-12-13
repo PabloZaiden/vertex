@@ -126,10 +126,10 @@ export function scenery({scene,glass,sun,rim}){
  }
  scan.visible=scanning>3
  if(scan.visible){scan.position.copy(pos);scan.scale.setScalar((4-scanning)*150+.3);scan.material.opacity=(scanning-3)*.22}
- mark.visible=!!target&&!['boss','ground','pursuit','patrol','saboteurs'].includes(kind)
+ mark.visible=!!target&&['race','extract','cache','rescue','convoy'].includes(kind)
  if(!mark.visible)return
  mark.position.copy(target)
- const gate=kind==='race'||kind==='trace'
+ const gate=kind==='race'||kind==='extract'
  ring.rotation.x=gate?0:Math.PI/2
  ring.scale.setScalar(gate?17:6+Math.sin(time*3)*.35)
  ring.position.y=kind==='land'||kind==='defend'||kind==='street'||kind==='extract'?-2.03:0

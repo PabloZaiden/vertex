@@ -42,7 +42,7 @@ export function radar(canvas,alert,warning){
  const a=direction(lead.g.position,pos,yaw)
  const name=labels[(Math.round(a*8/tau)%8+8)%8]
  warning.style.transform='rotate('+a+'rad)'
- alert.textContent='MISSILE'+(count>1?' ×'+count:'')+'  ·  '+name+'  '+Math.max(.1,lead.t).toFixed(1)+' s'
+ alert.textContent=(lead.zone?'BLAST ZONE':'MISSILE')+(count>1?' ×'+count:'')+'  ·  '+name+'  '+Math.max(.1,lead.t).toFixed(1)+' s'
  alert.classList.toggle('urgent',lead.t<.85)
  }else alert.textContent=''
  return count>0

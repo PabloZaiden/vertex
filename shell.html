@@ -144,6 +144,14 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 #loading progress::-webkit-progress-bar{background:#233949}
 #loading progress::-webkit-progress-value{background:#79f6ff;box-shadow:0 0 15px #53dfff}
 #loadStep{color:#c0d7e6;font-size:12px}
+#fire.salvo{border-color:#ffd085;color:#ffc677;box-shadow:inset 0 0 22px #ff8e3855,0 0 15px #ff903653}
+#pad.fine{background:radial-gradient(circle,#0b182e80 29%,#b0f3ff80 30%,#0b192765 32%,#101e3080 61%,#a0edff80 63%,#101e30a1 65%);border-color:#a6eaff90}
+#pad.fine:after{content:attr(data-gait);position:absolute;bottom:5%;color:#cbf6ff;font:700 8px monospace;letter-spacing:1px;pointer-events:none}
+#pad.fine #stick{width:32px;height:32px;background:#79d9ea6b;box-shadow:0 2px 9px #0007}
+#setSpeed{pointer-events:auto;touch-action:none}
+#enemyBox.closeRange{top:auto;bottom:calc(100% + 15px);background:#07101ac4}
+#enemyBox{border-radius:4px}
+#hud footer button:not(:active):not(.charged):not(.ready),#hud #scan:not(.on),#hud #stance,#hud #jump{opacity:.81}
 </style>
 <main id="app"><div id="loading" role="status"><div><small>NORTH BAY</small><strong>VERTEX</strong><progress id="loadProgress" max="100" value="10" aria-label="Loading"></progress><span id="loadStep">Loading textures and models…</span></div></div><div id="hud" hidden><header><div id="stats"><span id="score"></span><i id="life"></i><div id="mission"></div></div><button id="center" hidden>Calibrate</button><button data-full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M2 9V2H9 M15 2H22V9 M2 15V22H9 M15 22H22V15"/></svg></button><button id="pause">Ⅱ Pause</button></header><div id="novaWave" hidden></div><canvas id="radar" width="216" height="216" aria-label="Enemy radar"></canvas><div id="incoming" hidden></div><div id="contacts"></div><div id="target"><div id="enemyBox" hidden><span id="enemy"></span><i id="enemyLife"></i></div></div>
 <div id="bossBar" hidden><span id="phase"></span><i id="bossLife"></i></div><div id="alert"></div><div id="counter" hidden></div><div id="combo"></div><div id="nav"><span id="arrow">↑</span><span id="distance"></span></div><div id="msg"></div>

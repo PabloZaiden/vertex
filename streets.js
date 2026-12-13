@@ -128,13 +128,27 @@ export function streets(scene,texture,asphalt,heights,cam){
  const shadows=make(new T.PlaneGeometry(3.5,7).rotateX(-Math.PI/2).translate(0,.094,0),new T.MeshBasicMaterial({map:shadowSurface,transparent:true,depthWrite:false}))
  const m=new T.Matrix4()
  const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),4.1)
+ let last=0
  return (time,p)=>{
+ const dt=Math.min(.1,Math.max(0,time-last))
+ last=time
  cam.updateMatrixWorld()
  frustum.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  let n=0,distant=0,nearSlots=0,farSlots=0
  for(const car of cars){
  if(Math.abs(car.x-p.x)>192)continue
- const z=(car.z+time*car.speed*car.sign)%1218-609
+ // Brake on approach to a grounded pilot and ease back into traffic.
+ let z=((car.z+time*car.speed*car.sign+(car.delay||0))%1218+1218)%1218-609
+ const ahead=(p.z-z)*car.sign
+ if(car.speed){
+ const braking=p.y<5&&Math.abs(car.x-p.x)<2.8&&ahead>0
+ const limit=braking?Math.max(0,Math.min(car.speed,(ahead-6)*1.32)):car.speed
+ car.pace=Math.min(limit,(car.pace??car.speed)+dt*4)
+ const loss=(car.pace-car.speed)*dt*car.sign
+ car.delay=(car.delay||0)+loss
+ z+=loss
+ }
+ if(p.y<3.1&&Math.abs(car.x-p.x)<1.52&&Math.abs(p.z-z)<2.7)continue
  const dist=Math.hypot(car.x-p.x,z-p.z,p.y)
  if(dist>192)continue
  const detailed=dist<109&&nearSlots<110

@@ -8,12 +8,57 @@ export const types=[
  {name:'BASTION',hp:15,range:52,pace:13,scale:1.36,delay:1.3,damage:9},
  {name:'ECLIPSE',hp:38,range:60,pace:20,scale:2.18,delay:1.25,damage:12},
  {name:'MANTA',hp:8,range:49,pace:35,scale:1.04,delay:.73,damage:12},
- {name:'WASP',hp:5,range:34,pace:41,scale:.84,delay:.61,damage:9}
+ {name:'WASP',hp:5,range:34,pace:41,scale:.84,delay:.61,damage:9},
+ {name:'KITE',hp:13,range:46,pace:21,scale:1.62,delay:1.36,damage:16},
+ {name:'HOUND',hp:8,range:5,pace:18,scale:1.12,delay:1.05,damage:15}
 ]
 export function buildFleet({warmModels,scene,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring}){
+// Twin ducted lift fans and a low, articulated four-legged chassis.
+function chassis(hull,crawler){
+ const dark=0x151c24,alloy=0x556778,paint=crawler?0xa54521:0xbd8648
+ const length=crawler?3.9:6.2
+ plate(hull,alloy,0,0,0,2.3,1.5,length,.71)
+ plate(hull,dark,0,.52,.36,1.72,.92,length*.75,.62)
+ plate(hull,dark,0,.1,length*.49,1.64,.7,.45,.69)
+ part(hull,red,0,.17,length*.49+.24,1.1,.12,.07)
+ const eye=glow(hull,0,.17,length*.49+.35,2,0xff5720);eye.name='eye'
+ for(const s of [-1,1]){
+ const arm=group(hull);arm.name='wing'+s
+ const leg=group(hull);leg.name='leg'+s
+ for(let j=0;j<6;j++)part(hull,metal,s*.93,.66,-1.32+j*.25,.3,.27,.13).rotation.z=-s*.61
+ part(hull,paint,s*1.07,.12,.37,.29,.8,2.64)
+ if(crawler){
+ for(const [bone,q] of [[leg,-1],[arm,1]]){
+ bone.position.set(s*.92,.23,q*1.22)
+ plate(bone,paint,s*.52,.05,q*.18,1.38,.62,.81,.82).rotation.z=s*.34
+ part(bone,dark,s*1.15,.18,q*.31,.86,.86,.84,gem)
+ plate(bone,alloy,s*1.41,-.76,q*.47,.55,2.08,.58,.6).rotation.z=s*.31
+ part(bone,metal,s*1.71,-1.8,q*.58,.7,.32,.94)
+ part(bone,red,s*1.69,-1.44,q*.79,.37,.1,.21)
+ combinePanels(bone)
+ }
+ }else{
+ part(hull,alloy,s*2,.08,0,3.8,.46,1.44).rotation.z=s*.1
+ arm.position.set(s*3.91,.28,0)
+ for(const [r,c,y] of [[2.14,dark,0],[2.16,paint,.17],[1.96,steel,-.21]]){
+ part(arm,c,0,y,0,1,1,1,new T.TorusGeometry(r,.15,8,36)).rotation.x=Math.PI/2
+ }
+ leg.position.copy(arm.position)
+ for(let n=0;n<8;n++)part(leg,alloy,0,0,0,.14,.067,3.97).rotation.y=n*Math.PI/8
+ part(leg,metal,0,0,0,.73,.62,.73,gem)
+ combinePanels(leg);combinePanels(arm)
+ part(hull,paint,s*.99,.77,-2.55,.29,1.88,1.24).rotation.z=-s*.37
+ plate(hull,dark,s*1.5,-.48,.67,.76,.78,2.84)
+ for(let n=-1;n<=1;n++)part(hull,red,s*1.5+n*.19,-.46,2.11,.118,.12,.1)
+ glow(hull,s*.8,0,-3.17,1.9,0x6ebaff)
+ }
+ }
+}
  const templates=types.map(({scale},type)=>{
  const root=group(),hull=group(root)
  hull.name='hull';hull.scale.setScalar(scale)
+ if(type>=6)chassis(hull,type===7)
+ else{
  const dark=0x101422,trim=[0xbc3215,0x2a9fa7,0xe38230,0xefac4b,0x6f51ea,0x9cdd33][type]
  const heavy=type===2||type===3,winged=type>=4
  const armor=heavy?0x414354:0x52667a
@@ -93,6 +138,7 @@ export function buildFleet({warmModels,scene,shell,plate,part,group,glow,combine
  }
  combinePanels(rotor)
  }
+ }
  combinePanels(hull)
  scene.remove(root);warmModels.push(root)
  return root
@@ -166,6 +212,20 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  desired.set(0,0,T.MathUtils.clamp(pos.z-p.z,-7,7))
  if(Math.abs(pos.z-p.z)<10)desired.z=0
  }
+ if(f.type===6&&chasing){
+ desired.addScaledVector(side,17*Math.cos(phase*.47))
+ desired.y+=(pos.y+13-p.y)*.42
+ }
+ if(f.type===7){
+ desired.copy(direction).multiplyScalar(T.MathUtils.clamp((dist-6)*2,-4,15))
+ desired.y=0
+ if(f.wind>0)desired.set(0,0,0)
+ if(f.pounce>0){
+ f.pounce-=dt
+ desired.copy(f.aim).sub(p).multiplyScalar(11).clampLength(0,46);desired.y=0
+ if(dist<4.6&&clear){f.pounce=0;f.contact=true}
+ }
+ }
  // Limit pursuit along the line to the pilot, preserving lateral dodges.
  const approach=desired.dot(direction)
  if(approach>56)desired.addScaledVector(direction,56-approach)
@@ -179,7 +239,8 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  f.velocity.set(0,16,0);f.side*=-1
  }
  p.y=f.sentry?f.home.y:T.MathUtils.clamp(p.y,6,215)
- const heading=chasing?pos:p.clone().add(f.velocity)
+ let heading=chasing?pos:p.clone().add(f.velocity)
+ if(f.sentry)heading=heading.clone().setY(p.y)
  const facing=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(heading,p,new V(0,1,0)))
  f.g.quaternion.slerp(facing,1-Math.exp(-dt*6))
  f.hull.rotation.z=Math.sin(time*1.8+f.id)*.11+f.stun*1.45+f.velocity.dot(side)*.014
@@ -199,13 +260,26 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  f.hull.rotation.x=0;f.hull.rotation.z*=.2
  f.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(time*8+i*Math.PI)*Math.min(.57,Math.abs(f.velocity.z)*.08))
  }
+ if(f.type===6){
+ f.legs.forEach((rotor,i)=>rotor.rotation.set(0,time*28*(i?1:-1),0))
+ f.wings.forEach(w=>w.rotation.set(0,0,0))
+ f.hull.rotation.x*=.4
+ }
+ if(f.type===7){
+ const gait=Math.min(1,f.velocity.length()*.13)
+ f.hull.position.y=-power*.54+Math.sin(time*20)*.11*gait+(f.pounce>0?.64:0)
+ for(let i=0;i<2;i++){
+ const angle=(i?1:-1)*(.53*gait*Math.sin(time*10)+power*.41)
+ f.legs[i].rotation.set(angle,0,0);f.wings[i].rotation.set(-angle,0,0)
+ }
+ }
  f.wait-=dt
- f.ready=chasing&&dist<110&&f.stun<=0&&f.wait<=0
+ f.ready=chasing&&dist<(f.type===7?15:110)&&f.stun<=0&&f.wait<=0
  if(!chasing||f.stun>0){f.wind=0;return}
  if(f.wind>0){
  f.wind-=dt
  if(f.wind<=0){
- shoot(f)
+ if(f.type===7){f.pounce=.49;f.aim.copy(pos)}else shoot(f)
  f.wait=f.enraged?1.2:2.4
  }
  }

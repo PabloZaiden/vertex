@@ -59,7 +59,7 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  scene.add(model,trail)
  return {model,trail,path:Array.from({length:steps},()=>new V()),active:false}
  })
- function launch(start,finish,target,side,power){
+ function launch(start,finish,target,side,power,delay=0){
  const item=pool.find(o=>!o.active)
  if(!item)return
  const span=start.distanceTo(finish)
@@ -73,8 +73,8 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  // Keep the arc inside a clear street when flying between facades.
  const mid=start.clone().lerp(finish,.5).add(arc)
  if(blocked(start,mid)<1||blocked(mid,finish)<1)arc.multiplyScalar(.12)
- Object.assign(item,{active:true,start,finish,target,arc,power,lost:false,age:0,fade:0,duration:T.MathUtils.clamp(span/112,.19,1.12)})
- item.model.position.copy(start);item.model.visible=item.trail.visible=true
+ Object.assign(item,{active:true,delay,start,finish,target,arc,power,lost:false,age:0,fade:0,duration:T.MathUtils.clamp(span/112,.19,1.12)})
+ item.model.position.copy(start);item.model.visible=item.trail.visible=delay===0
  item.path.forEach(v=>v.copy(start))
  }
  function update(dt,cam){
@@ -91,6 +91,11 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  for(const o of pool){
  if(!o.active)continue
  const {model,trail,path,target}=o
+ if(o.delay>0){
+ o.delay-=dt
+ if(o.delay>0)continue
+ model.visible=trail.visible=true
+ }
  if(model.visible){
  o.age+=dt
  const t=Math.min(1,o.age/o.duration)

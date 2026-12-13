@@ -325,6 +325,8 @@ roof.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 positionWS;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n positionWS=(instanceMatrix*vec4(transformed,1.)).xyz;')
  shader.fragmentShader='uniform sampler2D cement,heights; varying vec3 positionWS;\n'+shader.fragmentShader.replace('#include <fog_fragment>','').replace('#include <tonemapping_fragment>',`
  vec3 v=positionWS-cameraPosition;
+ // Street furniture can cross the chase camera at intersections.
+ if(dot(v,v)<16. && positionWS.y>.4 && positionWS.y<7.)discard;
  vec3 haze=mix(vec3(.26,.35,.44),vec3(.95,.45,.18),pow(max(0.,dot(normalize(v),normalize(vec3(.29,.14,-1.)))),7.));
  if(abs(positionWS.y-.2)<.005){
  vec2 slabs=fract(positionWS.xz*.55);
@@ -429,6 +431,7 @@ const plumeMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,blen
  vec3 c=mix(vec3(.035,.23,1.),vec3(3.,4.,5.),power*power);
  gl_FragColor=vec4(c,power*(.57+.43*shock));
  }`})
+const ports=[]
 const steel=0x435260,graphite=0x161b21
 // Bevelled panels are defined in the plane of each articulated bone.
 function shell(parent,s,c,profile,z,depth,bevel=.012){
@@ -466,6 +469,18 @@ for(const s of [-1,1]){
  part(helmet,steel,s*.213,.91,-.007,.165,.165,.062,ring).rotation.y=Math.PI/2
  part(helmet,graphite,s*.229,.91,-.007,.023,.122,.122,gem)
  part(helmet,steel,s*.241,.91,-.007,.016,.077,.077,gem)
+ // Shoulder-launched pods and overlapping ceramic fairings.
+ const port=group(body);port.position.set(s*.56,.671,.04);ports.push(port)
+ shell(port,s,garnet,[[-.16,-.24],[-.18,.04],[-.08,.17],[.11,.11],[.18,.01],[.12,-.26]],-.19,.32,.023)
+ shell(port,s,lacquer,[[-.18,.035],[-.1,.165],[.11,.113],[.2,.015],[.17,-.072],[-.02,.04]],-.19,.36,.009)
+ part(port,graphite,0,-.021,.179,.286,.197,.035)
+ for(let k=0;k<4;k++){
+ part(port,k===3?brass:steel,0,.04-k*.045,.205,.236,.017,.039).rotation.z=-s*.2
+ }
+ for(let j=0;j<3;j++){
+ const h=.1-j*.148
+ shell(body,s,j===2?garnet:lacquer,[[.125,h],[.415,h+.18],[.402,h+.047],[.168,h-.079]],.27,.064,.008)
+ }
  // Shoulder blades and layered lower back.
  plate(body,garnet,s*.242,.264,.017,.54,.786,.5,.47).rotation.z=-s*.37
  shell(body,s,garnet,[[.024,.571],[.225,.615],[.492,.45],[.379,.119],[.144,-.07],[.034,.067]],.167,.103)
@@ -567,7 +582,7 @@ function pose(bank,boost,strike){
  jets.forEach((j,i)=>j.scale.y=(i%2?.51:1)*(.38+boost*1.12+rand()*.16))
 }
 const fill=new T.DirectionalLight(0xe4f4ff,1.85);fill.position.set(2,5,5);hero.add(fill,fill.target)
-let shoulder=0
+let volley=0,shoulder=0,footCam=0,precision=0
 const pos=hero.position,foes=[],shots=[],fx=[]
 let yaw,pitch,speed,hp,kills,time,playing=false,cool,melee,damage,notice=0,tilt=false,base,ax=0,ay=0,jx=0,jy=0,drag,keys={}
 const throttle=$('throttle')
@@ -581,10 +596,13 @@ function setCruise(kmh){
  $('lever').style.setProperty('--level',100*target/270+'%')
  $('lever').style.setProperty('--glow',target===270?'#ffbc72':'var(--ice)')
 }
+$('setSpeed').onpointerdown=e=>{
+ e.preventDefault();e.stopPropagation();ops.auto=false;setCruise(0)
+}
 throttle.oninput=()=>{ops.auto=false;setCruise(throttle.value)}
 function reset(){
  setCruise(50)
- shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
+ volley=footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
  director.reset();hostile.clear();pilot.reset();grab.reset();ops.close()
  for(let a of [foes,fx]){a.forEach(o=>scene.remove(o.g));a.length=0}
  $('contacts').replaceChildren()
@@ -594,7 +612,7 @@ function reset(){
  dash=previous=buildingAim=null
  roll=recovery=shake=freeze=combo=chain=points=armor=streak=notice=0
  $('again').hidden=true
- missiles.clear();city.reset()
+ missiles.clear();smokeFX.clear();city.reset()
  ops.init()
  if(ops.mode==='rush')reinforcements()
  else{wave=1;nextWave=Infinity;setCruise(0);speed=0}
@@ -722,7 +740,7 @@ for(let id of ['fire','hit','pad']){
  const el=$(id)
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[id]=true;if(id==='fire')keys.trigger=true;if(id==='hit')keys.punch=true;if(id==='pad'){drag=e.pointerId;el.onpointermove(e)}}
  el.onpointermove=e=>{if(id==='pad'&&drag===e.pointerId){
- let b=el.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.max(31,Math.hypot(x,y))
+ let b=el.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.max(cruise===0?b.width*.47:31,Math.hypot(x,y))
  jx=x/l;jy=-y/l;$('stick').style.transform='translate('+jx*31+'px,'+-jy*31+'px)'
  }}
  el.onlostpointercapture=()=>{keys[id]=false;if(id==='pad'){drag=null;jx=jy=0;$('stick').style.transform=''}}
@@ -798,7 +816,7 @@ function combinePanels(bone){
  pieces.forEach(g=>g.dispose())
  }
 }
-for(const bone of [body,helmet,...knees,...legs,...arms,...emitters.map(e=>e.elbow)])combinePanels(bone)
+for(const bone of [body,helmet,...ports,...knees,...legs,...arms,...emitters.map(e=>e.elbow)])combinePanels(bone)
 const up=new V(0,1,0)
 const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,beep})
 const missiles=comets({scene,glow,blocked,hitEnemy,burst,strike:city.strike})
@@ -851,7 +869,7 @@ function reinforcements(){
  for(let i=0;i<count;i++){
  const a=yaw+(i-(count-1)/2)*.52+wave*.29
  const d=225+(i%3)*36
- const type=i===0&&boss?3:[0,1,2,4,5][(i+wave)%5]
+ const type=i===0&&boss?3:[0,1,2,4,5,6][(i+wave)%6]
  routes.push([type,pos.x-Math.sin(a)*d,184+i%3*10,pos.z-Math.cos(a)*d,0,wave*20+i])
  }
  foes.push(...fleet(wave,wave===1?undefined:routes))
@@ -892,7 +910,10 @@ const showFire=combustion(scene)
 const waveShape=new T.RingGeometry(.975,1,56)
 const waveMaterials=[0xff8536,0x73f7ff].map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.22,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}))
 const sparkMat=new T.MeshBasicMaterial({color:0xffd486})
+import {aftermath} from './aftermath.js'
+const smokeFX=aftermath(scene)
 function burst(point,large=false,blue=false){
+ if(large||!blue)smokeFX.ignite(point,large)
  if(engine){
  const offset=point.clone().sub(pos)
  engine.impact(large,offset.length(),offset.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
@@ -912,6 +933,7 @@ function burst(point,large=false,blue=false){
  flash.position.copy(point);flash.intensity=large?78:14
 }
 function particles(dt){
+ smokeFX.update(dt)
  flash.intensity*=Math.exp(-dt*14)
  for(const o of [...fx]){
  o.t+=dt
@@ -966,7 +988,10 @@ function hitEnemy(f,amount,close=false,special=false){
  if(!special)charge(close?13:6)
  streak=1.45
  $('combo').textContent=(close?'FINISHER':'KILL')+'  +'+reward+(combo>1?'   ×'+combo:'')
- if(orbit.target===f)orbit.target=null
+ if(orbit.target===f){
+ if(cruise===0){yaw+=orbit.x;pitch=clamp(pitch+orbit.y,-1.15,1.15);orbit.x=orbit.y=0}
+ orbit.target=null
+ }
  if(previous===f)previous=null
  f.mark.remove();remove(foes,f)
  beep(124,22,.43,'sawtooth')
@@ -975,14 +1000,13 @@ function hitEnemy(f,amount,close=false,special=false){
  message('WAVE '+wave+' CLEARED');notice=2
  }
 }
-const hostile=hostiles({scene,glow,shots,beep,burst,blocked,combinePanels})
+const hostile=hostiles({pilotPosition:pos,deck:(p,y)=>pilot.floor(p,y),scene,glow,shots,beep,burst,blocked,combinePanels})
 const drawRadar=radar($('radar'),$('alert'),$('incoming'))
 const director=attackDirector()
 function shoot(f){
  if(roll<=0&&novaAge>=1&&hostile.fire(f))director.fired(time,wave,f)
 }
-function incoming(dt){
- hostile.update(dt,pos,cam,amount=>{
+function receiveHit(amount){
  if(roll>0||dash||grab.active||damage>0||novaAge<1)return
  director.rest(time+1.75)
  hp-=Math.round(amount*ops.resist);damage=.42
@@ -991,7 +1015,9 @@ function incoming(dt){
  if(!pilot.ground&&!pilot.landing&&!pilot.jump)pos.lerp(to,blocked(pos,to,1.7)*.94)
  shake=.24;chain=0;combo=0;link=0
  burst(pos);beep(86,34,.18,'square')
- })
+}
+function incoming(dt){
+ hostile.update(dt,pos,cam,receiveHit)
  const danger=drawRadar(pos,yaw+orbit.x,foes,shots,orbit.target||previous,time)
  $('dodge').classList.toggle('ready',danger&&recovery<=0)
 }
@@ -1003,8 +1029,9 @@ function dodge(){
  const turn=clamp(driveX+dragBank,-1,1)
  rollSide=Math.abs(turn)>.06?Math.sign(turn):-rollSide
  roll=rollDuration;recovery=Math.max(rollDuration,1.16/ops.agility)
+ const sidestep=foes.some(f=>f.type===7&&(f.wind>0&&f.wind<.55||f.pounce>0)&&f.g.position.distanceTo(pos)<16)
  const threatened=shots.some(s=>!s.evaded)
- if(hostile.avoid()){
+ if(hostile.avoid()||sidestep){
  recovery=rollDuration;armor=rollDuration+2.7;charge(22)
  cool=0
  if(chain>0)chain=Math.max(4,chain)
@@ -1151,12 +1178,14 @@ function view(orient=true){
  const cinematic=dash?Math.sin(dash.elapsed/dash.duration*Math.PI):0
  const rush=clamp((speed-15)/39,0,1)
  let off=new V(shoulder+cinematic*1.43,2.64+surge*4+.52*rush-.65*cinematic,8.18+surge*5+speed*.032-2.15*Math.abs(shoulder)).applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(new V(0,1,0),angle)
- if(pilot.ground||pilot.jump){off.multiplyScalar(.85);off.y-=.45}
+ const frameShift=new V((1-shoulder)*(.87*precision+.32*footCam),-.55*precision-.83*footCam-.51*precision*shoulder,-.68*precision-1.39*footCam+2.4*rush*rush-.89*precision*shoulder)
+ frameShift.applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(new V(0,1,0),angle)
+ off.add(frameShift)
  cam.position.copy(pos).add(off)
  cam.position.y=Math.max(.82,cam.position.y)
  const distance=blocked(pos,cam.position,.25)
  if(distance<1)cam.position.copy(pos).addScaledVector(off,Math.max(.18,distance-.04))
- cam.rotation.set(elevation-.109-surge*.165-rush*.058,angle,-bank*(.076+rush*.19)-rollSide*.054*envelope(roll),'YXZ')
+ cam.rotation.set(elevation-.109+.05*footCam-surge*.165-rush*.058,angle,-bank*(.076+rush*.19-.061*precision)-rollSide*.054*envelope(roll),'YXZ')
  cam.position.x+=Math.sin(time*141)*shake;cam.position.y+=Math.cos(time*193)*shake
  cam.fov=59+5*envelope(roll)+surge*14+Math.min(speed,54)*.32-6*Math.abs(shoulder)+cinematic*13;cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
@@ -1171,9 +1200,12 @@ function tick(dt){
  link-=dt;queued-=dt
  cool-=dt;melee-=dt;damage-=dt;notice-=dt
  if(notice<=0)$('msg').textContent=''
- const smooth=1-Math.exp(-10*dt)
- driveX+=smooth*(clamp(drag!=null?jx:ax+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1)-driveX)
- driveY+=smooth*(clamp(drag!=null?jy:ay+(keys.KeyW?1:0)-(keys.KeyS?1:0),-1,1)-driveY)
+ const fine=cruise===0
+ $('pad').hidden=tilt&&!fine
+ $('pad').classList.toggle('fine',fine)
+ const smooth=1-Math.exp(-(fine?35:10)*dt)
+ driveX+=smooth*(clamp(drag!=null?jx:(fine?0:ax)+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1)-driveX)
+ driveY+=smooth*(clamp(drag!=null?jy:(fine?0:ay)+(keys.KeyW?1:0)-(keys.KeyS?1:0),-1,1)-driveY)
  dragTime-=dt
  const surgeRoll=envelope(roll)
  const turn=reverseStep(dt)
@@ -1187,19 +1219,48 @@ function tick(dt){
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
  if(dragTime>0)pitch=clamp(pitch+driveY*dt*1.25,-1.18,1.18)
  else pitch+=(driveY*1.04-pitch)*dt*5
- }else if(dragTime<0)pitch*=Math.exp(-dt*2.7)
+ }else if(tilt&&!orbit.target){
+ yaw-=ax*dt*1.65
+ pitch=clamp(pitch+ay*dt*1.25,-1.13,1.13)
+ }
  speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)*ops.agility))
  pilot.movePilot(dt,{yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
  active:novaAge>.85&&!dash&&!grab.active&&(melee<=0||roll>0),locked:orbit.target?yaw+orbit.x:null})
+ if(shock.visible){
+ shock.visible=pilot.impact>0
+ shock.material.opacity=.71*pilot.impact/.38
+ shock.scale.setScalar(15*Math.sqrt(1-pilot.impact/.38))
+ }
  grab.update(dt)
  $('stance').textContent=pilot.ground||pilot.jump?'LAUNCH':pilot.landing?'ABORT':'LAND'
  $('jump').hidden=!pilot.ground
+ const easeCam=1-Math.exp(-dt*6)
+ footCam+=((pilot.ground||pilot.jump?1:0)-footCam)*easeCam
+ precision+=((standing?1:0)-precision)*easeCam
+ $('pad').dataset.gait=pilot.ground?(pilot.move>5?'RUN':'WALK'):'HOVER'
   if(Math.abs(pos.x)>515||Math.abs(pos.z)>725){yaw+=Math.PI;pos.x=clamp(pos.x,-514,514);pos.z=clamp(pos.z,-724,724);message('Returning to the city')}
+ for(const port of ports){
+ const deploy=volley>=2||armor>0||cool>ops.cooldown
+ port.position.y+=((deploy?.69:.45)-port.position.y)*(1-Math.exp(-dt*11))
+ port.rotation.x=deploy?-.24:0
+ }
  const firing=!!(keys.fire||keys.trigger||keys.KeyF)
  shoulder+=((firing&&!dash ? .95 : 0)-shoulder)*(1-Math.exp(-dt*7))
  for(const emitter of emitters)emitter.elbow.rotation.set(0,0,0)
  pose(bank,Math.min(1,speed/40),Math.sin(Math.PI*clamp(melee/.47,0,1)))
- if(standing||pilot.landing)pilot.animate(bank,pitch,surgeRoll,rollSide)
+ if(standing||pilot.landing){
+ pilot.animate(bank,pitch,surgeRoll,rollSide)
+ if(pilot.landing&&!pilot.jump){
+ body.rotation.x=-.51
+ arms[0].rotation.x=-.63;arms[1].rotation.x=.43
+ legs[0].rotation.x=1.15;knees[0].rotation.x=-1.27
+ }else if(pilot.impact>0){
+ const brace=Math.sin(Math.PI*pilot.impact/.38)
+ body.rotation.x-=brace*.54;body.rotation.y-=brace*.45
+ legs[0].rotation.x+=brace*.63;arms[1].rotation.x+=brace*.87
+ }
+ if(pilot.ground)for(const e of emitters)e.elbow.rotation.x=.36+Math.min(.65,pilot.move*.1)
+ }
  if(firing&&standing&&!dash){
  const aim=hand?0:1
  arms[aim].rotation.x=1.53+pitch+orbit.y+Math.max(0,cool-.3)*.85
@@ -1213,7 +1274,18 @@ function tick(dt){
  arms[0].rotation.z-=spread*1.16;arms[1].rotation.z+=spread*1.16
  body.rotation.x+=spread*.94
  }
- if(roll>0&&!standing)applyRoll(body,arms,legs,jets,pitch,bank,roll,rollSide)
+ if(roll>0&&pilot.ground){
+ const n=1-roll/rollDuration,k=surgeRoll
+ body.position.y-=.56*k
+ body.rotation.z=-rollSide*2*Math.PI*n*n*(3-2*n)
+ body.rotation.x-=.6*k
+ for(let i=0;i<2;i++){
+ legs[i].rotation.x+=1.29*k
+ knees[i].rotation.x-=1.52*k
+ arms[i].rotation.x+=1.65*k
+ emitters[i].elbow.rotation.x+=.84*k
+ }
+ }else if(roll>0&&!standing)applyRoll(body,arms,legs,jets,pitch,bank,roll,rollSide)
  grab.pose()
  orbit.update(dt,pos,yaw,pitch)
  view(!grab.active)
@@ -1223,6 +1295,16 @@ function tick(dt){
  f.cloaked=f.commander===1&&ops.scan<=0&&time%6<3&&f.wind<=0
  f.hull.visible=!f.cloaked
  if(!f.grabbed)flyEnemy(f,dt,time,pos,blocked,shoot)
+ if(f.sentry&&!f.shadow){
+ f.shadow=pilot.shadow.clone()
+ f.shadow.material=pilot.contactMaterial
+ f.shadow.scale.set(f.type===7?2.5:1.8,1,2.68)
+ f.shadow.position.set(0,.26-f.home.y,0)
+ f.shadow.visible=true;f.g.add(f.shadow)
+ }
+ if(f.sentry)f.shadow.visible=true
+ if(f.contact){f.contact=false;receiveHit(f.spec.damage)}
+ if(f.type===7&&f.wind>0&&notice<=0)message('POUNCE  /  DODGE')
  const p=f.g.position,d=p.distanceTo(pos),q=f.screen.copy(p).project(cam)
  if(d<closest){next=f;closest=d}
 
@@ -1265,6 +1347,7 @@ function tick(dt){
  const target=$('target'),point=aimPoint||lock?.screen
  target.style.left=(point?50+point.x*50:50)+'%';target.style.top=(point?50-point.y*50:41)+'%'
  target.classList.toggle('lock',!!lock||!!aimPoint)
+ $('enemyBox').classList.toggle('closeRange',!!lock&&lock.g.position.distanceTo(pos)<20&&point.y<.39)
  if(lock){
  lock.mark.hidden=true
  $('enemy').textContent=(orbit.target===lock?'◆ ':'')+lock.spec.name+' · '+Math.round(pos.distanceTo(lock.g.position))+' m'
@@ -1304,11 +1387,24 @@ function tick(dt){
  end.copy(buildingAim.point).lerp(from,-.025)
  buildingAim.until=time+4
  }
- missiles.launch(from,end,lock,hand?1:-1,armor>0?6:3)
+ if(lock&&(armor>0||volley>=2)){
+ const targets=foes.filter(f=>f!==lock&&f.visible&&f.h>0&&pos.distanceTo(f.g.position)<ops.range&&blocked(pos,f.g.position)===1)
+ for(let i=0;i<4;i++){
+ const victim=i<2?lock:targets[i-2]||lock
+ const start=ports[i%2].getWorldPosition(new V())
+ missiles.launch(start,victim.g.position.clone(),victim,(i%2?1:-1)*(i<2?.66:1.52),armor>0?3:2,i*.062)
+ }
+ volley=0;cool=ops.cooldown*1.45
+ message('SALVO  /  '+(1+Math.min(2,targets.length))+' LOCKED');notice=.62
+ }else{
+ missiles.launch(from,end,lock,hand?1:-1,3)
+ if(lock)volley++
+ }
  beep(330,48,.31,'triangle');beep(126,36,.17)
  shake=Math.max(shake,.045)
  }
  emitters.forEach(({flare},i)=>{flare.visible=hand===i&&cool>.42})
+ $('fire').classList.toggle('salvo',volley>=2||armor>0)
  $('fire').style.setProperty('--clip',Math.max(0,46*(1-Math.max(0,cool)/ops.cooldown))+'%')
  missiles.update(dt,cam);city.update(dt)
  incoming(dt);particles(dt)
@@ -1326,10 +1422,25 @@ function tick(dt){
 import {grapple} from './grapple.js'
 import {modules} from './suit.js'
 const equip=modules({body,part,group,shell,steel,metal,brass,graphite,cyan,ring,combinePanels})
-const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setCruise,beep,notify:message,landFX(){
- shake=.13
+const shock=new T.Mesh(new T.RingGeometry(.79,1,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9eeaff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+shock.visible=false;scene.add(shock)
+const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setCruise,beep,notify:message,landFX(landingSpeed){
+ const heavy=landingSpeed>35
+ const nearby=foes.filter(f=>f.sentry&&pos.distanceTo(f.g.position)<35).sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))
+ if(nearby.length){orbit.target=nearby[0];pitch=0}
+ shake=heavy?.34:.13
+ if(heavy){
+ shock.position.copy(pos);shock.position.y-=2.025;shock.visible=true
+ beep(116,25,.44,'triangle')
+ }
  burst(pos.clone().add(new V(0,-1.89,0)),false,true)
- for(const f of [...foes])if(pos.distanceTo(f.g.position)<10)hitEnemy(f,4,true)
+ for(const f of [...foes]){
+ const d=pos.distanceTo(f.g.position)
+ if(d<(heavy?15:8)&&blocked(pos,f.g.position)===1){
+ hitEnemy(f,heavy?6:3,true)
+ f.velocity.y+=heavy?12:4
+ }
+ }
 }})
 let grabCandidate=null
 const grab=grapple({pos,body,hero,arms,foes,blocked,hit:hitEnemy,pilot,beep,impact(point,tower){

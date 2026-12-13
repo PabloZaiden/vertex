@@ -8,13 +8,17 @@ The standalone `index.html` includes the game and its textures. To serve it loca
 
 Slide the right-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
 
+Tap the speed readout to brake into hover. At zero throttle, use the stick for translation even in tilt mode. Move a little for precision or push to the edge to run. Aim upward or downward as you move forward in hover to adjust altitude. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
+
+Fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.
+
 Drag to steer and aim. Tap an enemy to lock on. Hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
 
 ## Development
 
 Install Node.js and npm, then run `npm ci` and `npm run build` to rebuild `index.html` from `shell.html`, `game.js`, and the game modules.
 
-- `npm test` runs controls, fullscreen, and combat tests in Chromium on Linux.
+- `npm test` runs controls, fullscreen, combat and campaign tests in Chromium on Linux.
 - `node bench.cjs index.html /tmp/vertice.png --turbo` measures rendering time and checks that the first acceleration uses preloaded graphics resources.
 
 See [texture credits](assets/README.md) and [design direction](DESIGN.md).

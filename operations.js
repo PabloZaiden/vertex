@@ -102,32 +102,34 @@ export function operations(api){
  group=[];progress=phaseTime=gate=0;started=false;data.auto=false
  const i=data.index,d=selected(),k=data.kind=route[data.stage],roof=anchors[i]
  data.target=roof.clone()
- if(k==='street'||k==='ground')data.target.set(d.x,2.36,d.z)
+ if(k==='street'||k==='ground'||k==='breach')data.target.set(d.x,2.36,d.z)
  if(k==='boss'||k==='saboteurs'||k==='patrol')data.target.set(d.x,k==='boss'&&i===3?8:143,d.z)
  if(k==='rescue')data.target.set(d.x,135,d.z-45)
  if(k==='cache')data.target.copy(cachePoints[i])
  if(k==='convoy')data.target.set(d.x,.6,d.z+83)
- if(k==='race'||k==='trace')gatePoint()
+ if(k==='race'||k==='hunt')gatePoint()
  if(k==='pursuit')data.target.set(d.x,157,d.z)
- if(k==='land'||k==='extract'||k==='defend'||k==='scan'){
- // A destroyed relay can still be restored at the original street site.
- data.target.y=pilot.floor(roof)+2.14
- }
+ if(k==='gunship')data.target.set(d.x,122,d.z)
+ if(k==='extract')data.target.y=Math.max(118,roof.y+31)
+ if(k==='raid')data.target.set(d.x,Math.max(78,pos.y),d.z-56)
  const hints={
- scan:'Power relay detected. Press Scan within 150 m to decode its signal.',
- land:'Tap Land near the amber beacon to descend onto the roof.',
- defend:'Stay within 42 m of the relay while it reboots. Clear its guards.',
+ gunship:'Kite inbound. Tap the gunship to lock on. Strafe while firing.',
+ breach:'Hounds on the avenue. Dive into the pack or engage from the air.',
+ raid:'Reinforcements incoming. Break their formation before they surround you.',
  pursuit:'The courier is escaping. Follow the amber marker and intercept it.',
- rescue:'Slow to a hover within 30 m of the helicopter for three seconds.',
- extract:'Pilot aboard. Use Land to deliver the pilot to the extraction roof.',
+ rescue:'Clear the aircraft attacking the rescue flight.',
+ extract:'Pilot aboard. Fly through the extraction ring at any speed.',
  ground:'Clear the patrol. On foot, use the stick to move and drag to aim.',
- street:'Land at the street beacon. Use Jump or Launch to clear obstacles.',
+ street:'Pouncing hounds below. Dodge as they spring, then counter.',
  convoy:'Keep the truck within 90 m. It will stop if you fall behind.',
  race:'Fly through the four amber rings before time runs out.',
- trace:'Scan three signal sources to triangulate the enemy position.',
+ hunt:'Hunt both jammers. Knock out the first to expose the second.',
  saboteurs:'Destroy the jamming squad. Scan exposes targets through buildings.',
  boss:bossTips[i],patrol:'Civilians are pinned down. Clear the hostile patrol.',
  cache:'Scan the floating core within 65 m to recover its data.'
+ }
+ if(['gunship','raid','rescue','hunt','breach','street','ground'].includes(k)){
+ started=true;startFight(k,data.target)
  }
  speak(hints[k]);beep(320,620,.26)
  }
@@ -136,6 +138,7 @@ export function operations(api){
  data.target.set(d.x+(gate%2?44:-44),145+(gate%2)*22,d.z+132-gate*88)
  }
  function complete(){
+ if(data.auto)api.throttle(0)
  data.auto=false
  if(data.stage===route.length-1&&route===selected().steps&&!profile.cleared.includes(data.index))profile.cleared.push(data.index)
  if(story){
@@ -168,13 +171,6 @@ export function operations(api){
  function scan(){
  data.scan=4;beep(210,1170,.67)
  for(let i=0;i<6;i++)if(data.mode!=='rush'&&pos.distanceTo(cachePoints[i])<65)collect(i)
- if(!active)return
- const d=pos.distanceTo(data.target)
- if(data.kind==='scan'&&d<=150)complete()
- else if(data.kind==='trace'&&d<=85){
- if(++gate>=3)complete()
- else{gatePoint();data.auto=false;speak('Signal acquired. Follow the next marker.')}
- }else if(data.kind==='scan'||data.kind==='trace')api.message('Move closer to scan')
  }
  function startFight(k,t){
  const i=data.index
@@ -190,33 +186,38 @@ export function operations(api){
  if(i===5)boss.spec.pace=39
  if(i===2)boss.escorts=group.slice(1)
  speak(bossTips[i])
- }else if(k==='ground'){
- group=deploy([2,0,2],t,0)
+ }else if(k==='gunship'||k==='hunt'||k==='rescue'){
+ group=deploy(k==='rescue'?[0,5]:k==='hunt'?[gate?6:4]:i?[6,1]:[6],t,18)
+ if(k==='gunship'&&i===0&&story){
+ const kite=group[0]
+ kite.home.set(0,82,81);kite.g.position.copy(kite.home)
+ kite.spec.range=32;kite.wait=2.2
+ }
+ if(k==='hunt')group[0].spec.name='JAMMER'
+ }else if(['ground','street','breach'].includes(k)){
+ group=deploy(k==='ground'?[2,7,2]:k==='street'?[7,7,7]:[7,0],t,0)
  group.forEach((f,n)=>{
- f.g.position.set(t.x,2.65*f.spec.scale,t.z-(n+1)*16)
- f.home.y=f.g.position.y;f.sentry=true;f.spec.name='ENFORCER'
+ f.g.position.set(t.x+(n%2?2:-2),(f.type===7?1.75:3.02)*f.spec.scale+.22,t.z-6-n*13)
+ f.home.copy(f.g.position);f.sentry=true;if(f.type!==7)f.spec.name='ENFORCER'
  })
  }else if(k==='pursuit'){
  group=deploy([5],t,0);group[0].spec.name='COURIER'
  group[0].courier=true
- }else if(k==='defend'){
- group=deploy(i===0?[0,5]:[2,4,1],t,47)
+ }else if(k==='raid'){
+ group=deploy(i===0?[0,5]:i===3?[6,2]:[6,4,1],t,38)
  }else group=deploy(k==='convoy'?[0,4]:[4,2,5],t,45)
  }
  function mission(dt){
  if(!active)return
  const k=data.kind,t=data.target,d=pos.distanceTo(t),i=data.index
  phaseTime+=dt
- if(['land','street','extract'].includes(k)){
- t.y=pilot.floor(t)+2.14
- if(pilot.ground&&d<13)complete()
+ if(k==='extract'){
+ if(d<21)complete()
  return
  }
  if(k==='rescue'){
  t.y=135+Math.sin(phaseTime)*2
- progress=d<30&&api.speed()<6?progress+dt:0
- if(progress>=3)complete()
- return
+ t.x=selected().x+Math.sin(phaseTime*.33)*29
  }
  if(k==='race'){
  if(d<19){
@@ -227,8 +228,8 @@ export function operations(api){
  if(gate&&phaseTime>36){gate=0;gatePoint();speak('Time expired. Restart at the first gate.')}
  return
  }
- if(k==='scan'||k==='trace'||k==='cache')return
- if(!started&&d<(k==='ground'?48:k==='defend'?60:175)){
+ if(k==='cache')return
+ if(!started&&d<210){
  started=true;phaseTime=0;startFight(k,t)
  }
  if(!started)return
@@ -238,11 +239,11 @@ export function operations(api){
  const delta=Math.min(166-progress,dt*10);progress+=delta;t.z-=delta
  }
  if(progress>=166&&!live.length)complete()
- }else if(k==='defend'){
- if(d<42)progress+=dt
- if(progress>=12&&!live.length)complete()
- }else if(!live.length)complete()
- else if(k==='pursuit'||k==='boss'||k==='saboteurs'||k==='patrol'||k==='ground'){
+ }else if(!live.length){
+ if(k==='hunt'&&gate===0){
+ gate++;gatePoint();startFight(k,t);speak('Second jammer revealed. Take it out.')
+ }else complete()
+ }else if(k!=='rescue'){
  t.copy(live[0].g.position)
  if(k==='pursuit'){
  const f=live[0],d=selected()
@@ -254,9 +255,8 @@ export function operations(api){
  const k=data.kind
  if(!active)return k==='complete'?'City restored':incident?'Distress call · open map':'Open map for contracts'
  if(k==='boss')return selected().boss
- if(k==='race'||k==='trace')return tasks[k]+' '+gate+'/'+(k==='race'?4:3)+(gate&&k==='race'?' · '+Math.ceil(36-phaseTime)+'s':'')
- if(k==='defend')return progress<12?'Hold relay · '+Math.floor(progress)+'/12s':'Clear the guards'
- if(k==='rescue')return 'Hover · '+Math.floor(progress)+'/3s'
+ if(k==='race'||k==='hunt')return tasks[k]+' '+gate+'/'+(k==='race'?4:2)+(gate&&k==='race'?' · '+Math.ceil(36-phaseTime)+'s':'')
+ if(started&&group.length>1)return tasks[k]+' · '+group.filter(f=>f.h>0).length
  if(k==='convoy')return progress<166?'Escort · '+Math.floor(progress/1.66)+'%':'Clear the ambush'
  return tasks[k]
  }
@@ -293,7 +293,7 @@ export function operations(api){
  marker.querySelector('b').style.transform='rotate('+(front?0:angle)+'rad)'
  marker.querySelector('span').textContent=Math.round(t.distanceTo(pos))+' m'+(Math.abs(delta)>10?(delta>0?' ▲':' ▼'):'')
  if(t.distanceTo(pos)<7)marker.hidden=true
- if(started&&['boss','ground','patrol','saboteurs','pursuit'].includes(k)&&group.some(f=>f.visible))marker.hidden=true
+ if(started&&k!=='convoy'&&k!=='rescue'&&group.some(f=>f.visible))marker.hidden=true
  }
  for(let i=0;i<6;i++){
  const g=cacheMarks[i]
@@ -308,9 +308,9 @@ export function operations(api){
  for(const id of ['chart','bay','guide'])$(id).classList.toggle('selected',id===tab)
  if(tab==='guide'){
  box.innerHTML=`<h2>Pilot handbook</h2>
- <p><b>Flight</b> · Set the right throttle. At zero, the stick or tilt moves you sideways and forward. Drag to turn and aim. Tap an enemy to lock on, then strafe around it.</p>
- <p><b>Ground</b> · Land below your position or near a marked roof. Walk with the stick or tilt, drag to look around. Jump or launch back into the air. Move the throttle to take off.</p>
- <p><b>Operations</b> · Tap the objective for assisted flight. Steering cancels it. Scan to see threats behind buildings. Hold Punch to chain hits. Within 42 m of an airborne fighter, use Slam to grab it and drive it down. Dodge just before impact for double damage.</p>
+ <p><b>Flight</b> · Set the right throttle. Tap the speed readout to brake. In hover, move with the stick and aim with tilt or drag. Pitch up or down to climb or descend as you move forward. Drag to turn and aim. Tap an enemy to lock on, then strafe around it.</p>
+ <p><b>Ground</b> · Land from altitude to send a shockwave through nearby enemies. Nudge the stick to walk or push to its edge to run. Drag or tilt to aim. Jump or launch back into the air. Move the throttle to take off.</p>
+ <p><b>Operations</b> · Tap the objective for assisted flight. Steering cancels it. Scan to see threats behind buildings. Hold Punch to chain hits. Every third locked shot launches a four-missile salvo. A perfect dodge readies a salvo immediately. Within 42 m of an airborne fighter, use Slam to grab it and drive it down. Dodge just before impact for double damage.</p>
  <p><b>Keyboard</b> · WASD steer or move, ↑ ↓ throttle, Shift hover, Space boost, L land, J jump, Q dodge, E punch, G slam, F fire, R Nova, C scan, M map.</p>
  <button id="voice">IRIS voice · ${profile.voice?'On':'Off'}</button>`
  $('voice').onclick=()=>{profile.voice=!profile.voice;save();consoleTab('guide');if(profile.voice)speak('Voice guidance online.');else window.speechSynthesis?.cancel()}
@@ -346,11 +346,14 @@ export function operations(api){
  ${busy?'<p><b>'+targetLabel()+'</b> · '+Math.round(data.target.distanceTo(pos))+' m</p>':''}
  ${roam?`<div class="hardware"><button data-job="district">Start contract</button><button data-job="event">${optional?'SOS · ':''}${tasks[patrols[chosen]==='raid'?'patrol':patrols[chosen]]}</button>
  <button data-job="cache" ${profile.caches.includes(chosen)?'disabled':''}>${profile.caches.includes(chosen)?'Archive found':'Track archive'}</button>
- ${active?'<button data-job="cancel">End contract</button>':''}</div>`:data.mode==='rush'?'<p>Survival · Fight until your armor fails.</p>':busy?'<p>Tap the gold objective to engage navigation.</p>':'<p>Campaign chapters unlock in order.</p>'}
+ ${active?'<button data-job="cancel">End contract</button>':''}</div>`:data.mode==='rush'?'<p>Survival · Fight until your armor fails.</p>':profile.chapter===6?'<button data-job="replay">Replay campaign · keep gear</button>':busy?'<p>Tap the gold objective to engage navigation.</p>':'<p>Campaign chapters unlock in order.</p>'}
  <p>Level ${level()} · ${profile.credits} CR · ${profile.cleared.length}/6 restored</p></div></div>`
  box.querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>{chosen=+b.dataset.zone;consoleTab('chart')})
  box.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{
  const job=b.dataset.job
+ if(job==='replay'){
+ profile.chapter=profile.step=0;save();close();api.restart();return
+ }
  if(job==='cancel'){
  api.clear();data.target=null;active=data.auto=false;data.kind='';incidentAt=clock+25
  }else{
@@ -372,9 +375,9 @@ export function operations(api){
  function guide(){
  if(!data.target){open();return}
  if(data.auto){data.auto=false;api.throttle(0);return}
- if(started&&group.some(f=>f.h>0)&&['defend','boss','saboteurs','ground','patrol','pursuit'].includes(data.kind)){
+ if(started&&group.some(f=>f.h>0)&&data.kind!=='convoy'){
  const live=group.filter(f=>f.h>0).sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))
- if(pos.distanceTo(live[0].g.position)<125){
+ if(!['breach','street','ground'].includes(data.kind)&&pos.distanceTo(live[0].g.position)<108){
  api.focus(live[0]);api.throttle(0);return
  }
  }
@@ -385,7 +388,7 @@ export function operations(api){
  $('atlas').onclick=open;$('back').onclick=close
  for(const id of ['chart','bay','guide'])$(id).onclick=()=>{consoleTab(id);$('opsBody').scrollTop=0}
  $('scan').onclick=scan
- const landTarget=()=>active&&['street','land','extract','defend'].includes(data.kind)&&Math.hypot(pos.x-data.target.x,pos.z-data.target.z)<39?data.target:null
+ const landTarget=()=>active&&['street','ground','breach'].includes(data.kind)&&Math.hypot(pos.x-selected().x,pos.z-selected().z)<39?new V(selected().x,2.36,selected().z):null
  $('stance').onclick=()=>{data.auto=false;api.unlock();pilot.land(landTarget())}
  $('jump').onclick=pilot.jumpUp
  for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
@@ -394,15 +397,16 @@ export function operations(api){
  api.restart();$('title').textContent='VERTEX';describe()
  }
  function nav(dt,yaw,pitch){
- const t=data.target
- if(!data.auto||!t)return null
+ if(!data.auto||!data.target)return null
+ const k=data.kind,landing=['street','breach','ground'].includes(k)
+ const t=landing?new V(selected().x,2.36,selected().z):data.target
  const dx=t.x-pos.x,dz=t.z-pos.z,flat=Math.hypot(dx,dz)
- const k=data.kind,landing=['land','extract','street'].includes(k)
- const stop=landing?15:k==='race'?8:k==='rescue'?18:k==='trace'?42:k==='scan'?86:k==='cache'?35:k==='convoy'?44:68
+
+ const stop=landing?15:k==='race'||k==='extract'?8:k==='rescue'?48:k==='cache'?35:k==='convoy'?44:68
  const delta=t.y-pos.y
  if((landing&&flat<stop)||(!landing&&pos.distanceTo(t)<stop)){
  data.auto=false;api.throttle(0)
- if(landing)pilot.land(t)
+ if(landing){if(!pilot.ground)pilot.land(t);else if(group.length)api.focus(group.find(f=>f.h>0))}
  else if(started&&group.find(f=>f.h>0))api.focus(group.find(f=>f.h>0))
  return {yaw,pitch:0}
  }
