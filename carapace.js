@@ -82,3 +82,32 @@ export function brushed(material){
  `)
  }
 }
+
+// Narrow the plates around the joints without scaling the articulated skeleton.
+export function tailorSuit({body,helmet,arms,legs,knees,elbows,ports}){
+ function taper(bone,width,depth){
+ for(const panel of bone.children){
+ if(!panel.isMesh)continue
+ panel.position.x*=width;panel.scale.x*=width
+ panel.position.z*=depth;panel.scale.z*=depth
+ }
+ }
+ for(const port of ports){port.position.x*=.94;taper(port,.82,.83)}
+ for(const arm of arms){arm.position.x*=.95;taper(arm,.84,.86)}
+ for(const elbow of elbows)taper(elbow,.83,.86)
+ for(const leg of legs)taper(leg,.86,.89)
+ for(const knee of knees)taper(knee,.87,.88)
+ taper(helmet,.91,.94)
+ // Keep the chest broad, drawing in the floating ribs and waist.
+ for(const panel of body.children){
+ if(!panel.isMesh||panel.geometry.attributes.uv)continue
+ const geo=panel.geometry,p=geo.attributes.position
+ for(let i=0;i<p.count;i++){
+ const y=p.getY(i)
+ const waist=Math.exp(-(((y+.21)/.29)**2))
+ p.setX(i,p.getX(i)*(.96-.18*waist))
+ p.setZ(i,p.getZ(i)*(.95-.13*waist))
+ }
+ geo.computeVertexNormals()
+ }
+}

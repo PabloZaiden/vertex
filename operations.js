@@ -82,7 +82,7 @@ export function operations(api){
  if(data.drill==='movement'){
  $('record').textContent='PRACTICE   /   MOVEMENT'
  $('info').textContent='Land on the avenue. Walk, run or jump. Tap Launch to hover or raise the throttle to fly.'
- $('tip').textContent='Drag to look · Push forward to run where you look on foot'
+ $('tip').textContent='Drag to look · Steer with the left stick at any speed'
  return
  }
  if(data.drill==='focus'){
@@ -409,8 +409,8 @@ export function operations(api){
  for(const id of ['chart','bay','guide'])$(id).classList.toggle('selected',id===tab)
  if(tab==='guide'){
  box.innerHTML=`<h2>Pilot handbook</h2>
- <p><b>Flight</b> · Steer, set speed and focus on the left. Attack on the right. Tap the speed readout to brake. In tilt mode, hold the left stick to steer and release it to resume tilt. Push the touch stick up to climb and down to dive. Pause to adjust gamepad and keyboard pitch. Tilt uses its own calibration. Drag or use the right stick to look around. Up always looks up. Tap Focus, press T or click R3 to track an enemy. Tap a different enemy to switch. Focus tracks with the camera. Fly where the cyan radar arrow points, even while firing. Tap Free to bring the camera back behind you. Destroying the target or losing sight of it switches to another clear target.</p>
- <p><b>Ground</b> · Land from altitude to send a shockwave through nearby enemies. Nudge the stick to walk or push to its edge to run. Push forward to run where you look. Focus to strafe. Tap Jump to hop, Launch to hover or raise the throttle to fly out of a run. Tap Abort to stop a descent.</p>
+ <p><b>Flight</b> · Steer, set speed and focus on the left. Attack on the right. Tap the speed readout to brake. In hover, steer as in flight and release the stick to stop. In tilt mode, hold the left stick to steer and release it to resume tilt. Push the touch stick up to climb and down to dive. Pause to adjust gamepad and keyboard pitch. Tilt uses its own calibration. Drag or use the right stick to look around. Up always looks up. Tap Focus, press T or click R3 to track an enemy. Tap a different enemy to switch. Focus tracks with the camera. Fly where the cyan radar arrow points, even while firing. Tap Free to bring the camera back behind you. Destroying the target or losing sight of it switches to another clear target.</p>
+ <p><b>Ground</b> · Land from altitude to send a shockwave through nearby enemies. Nudge the stick to walk or push to its edge to run. Steer left or right to turn as in flight. Push forward to run or pull back to reverse. Looking around keeps your heading. Tap Jump to hop, Launch to hover or raise the throttle to fly out of a run. Tap Abort to stop a descent.</p>
  <p><b>Operations</b> · Tap the objective for assisted flight. Steering cancels it. Scan to see threats behind buildings. Hold Punch for a hook and spinning kick. Tap Chain after a melee kill to jump to the next opponent within 82 m. After two missile hits (four on a commander), tap Rush within 91 m. Tap Return during the last 0.65 seconds of a homing warning to send the missile back. Dodge a commander pulse when the wave reaches you. Every third locked shot launches a four-missile salvo. A perfect dodge readies a salvo immediately. Within 42 m of an airborne fighter, tap Grab for a slam or hold, drag and release to throw. Dodge cancels. On keyboard hold G and steer with WASD. Dodge just before impact for double damage.</p>
  <p><b>Keyboard</b> · WASD steer or move, ↑ ↓ throttle, Shift hover, Space boost, L land, J jump, Q dodge, E punch, G grab, F fire, R Nova, C scan, M map.</p>
  <button id="voice">IRIS voice · ${profile.voice?'On':'Off'}</button>`

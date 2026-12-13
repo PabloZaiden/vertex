@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -54,6 +54,16 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.evaluate(()=>{
  const {pilot,pos,step,orbit,stick,release,cam,setCruise,feet}=api
  if(pilot.move<5.9||pilot.move>6.3)throw Error('Run '+pilot.move)
+ // Both soles should alternate between grounded contact and recovery.
+ const low=[Infinity,Infinity],high=[-Infinity,-Infinity]
+ for(let frame=0;frame<36;frame++){
+ step(1)
+ api.boots.forEach((boot,i)=>{
+ const sole=boot.localToWorld(pos.clone().set(0,-.126,0)).y-pilot.floor(pos)
+ low[i]=Math.min(low[i],sole);high[i]=Math.max(high[i],sole)
+ })
+ }
+ if(low.some(n=>Math.abs(n)>.025)||high.some(n=>n<.22))throw Error('Foot contact '+JSON.stringify({low,high}))
  release();step(18)
  if(pilot.move>.05)throw Error('Sliding')
  pilot.jumpUp();step(18)
@@ -61,12 +71,15 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  step(35)
  if(!pilot.ground)throw Error('Jump did not land')
  orbit.look(Math.PI/2,0)
- const x=pos.x
+ const origin=pos.clone()
  stick(0,1);step(24)
- if(pos.x>x-1||Math.abs(pilot.facing-Math.PI/2)>.1)throw Error('Camera relative run')
+ if(Math.abs(pos.x-origin.x)>.01||pos.z>origin.z-1||Math.abs(api.yaw())>.01)throw Error('Free look redirected run')
+ stick(1,0);step(24)
+ if(api.yaw()>-.45||pos.x<origin.x+.2)throw Error('Ground steering did not turn')
+ stick(0,1);step(12)
  const start=pos.clone()
  setCruise(120);step(6)
- if(pilot.ground||pos.y<start.y+.6||pos.x>=start.x)throw Error('Running launch')
+ if(pilot.ground||pos.y<start.y+.6||pos.x<=start.x)throw Error('Running launch')
  release();step(48)
  if(pos.y<5)throw Error('Flight failed')
  pilot.land();step(4);pilot.land();step(40)
@@ -81,6 +94,11 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const h=pos.y
  step(50)
  if(pilot.ground||pilot.landing||pos.y-h<3||pos.y-h>5)throw Error('Launch to hover')
+ const initial=pos.clone()
+ api.stick(1,0);step(24)
+ if(api.yaw()>-.45||pos.x<initial.x+.2||pos.z>initial.z-1||pilot.move>7.1)throw Error('Hover steering')
+ api.release();step(24)
+ if(pilot.move>.05)throw Error('Hover drift')
  })
  await p.tap('#pause')
  await p.tap('#fullGame')
@@ -88,6 +106,6 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.equal(await p.evaluate(()=>api.ops.mode),'roam')
  assert.equal(await p.evaluate(()=>localStorage.getItem('vertex.pilot.v1')),saved)
  assert.deepEqual(errors,[])
- console.log('OK — practice menu, saved chapter, human scale, street, run, jump, turn, running launch, abort, rooftop, hover')
+ console.log('OK — practice menu, saved chapter, human scale, street, foot contact, run, jump, turn, running launch, abort, rooftop, hover')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

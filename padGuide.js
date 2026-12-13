@@ -33,7 +33,7 @@ export function padGuide(){
  $('app').insertAdjacentHTML('beforeend',`<div id="padGuide" hidden role="dialog" aria-modal="true" aria-label="Controller layout">
  <div class="padBar"><strong id="padState"></strong><button id="xbox">Xbox</button><button id="ps">PlayStation</button><button id="padBack">Back</button></div>
  <div id="padMap"></div>
- <div class="padTip">On foot, push forward to follow the camera · Accelerate to take off · Aim Grab with either stick</div></div>`)
+ <div class="padTip">Steer to turn in flight, hover and on foot · Accelerate to take off · Aim Grab with either stick</div></div>`)
  const style=document.createElement('style')
  style.textContent=`
  #menu #padHelp{position:absolute;top:max(14px,env(safe-area-inset-top));right:calc(var(--edge) + 48px);display:flex;gap:7px;align-items:center;padding:0 10px;height:40px;background:#071725d9}

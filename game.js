@@ -286,7 +286,7 @@ function plate(g,c,x,y,z,w,h,d,taper=.65){
  geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.setIndex(idx);geo.computeVertexNormals()
  return part(g,c,x,y,z,w,h,d,geo)
 }
-const hero=group(),body=group(hero),helmet=group(body),knees=[],jets=[],arms=[],legs=[]
+const hero=group(),body=group(hero),helmet=group(body),boots=[],knees=[],jets=[],arms=[],legs=[]
 hero.scale.setScalar(suitScale)
 const plumeShape=new T.CylinderGeometry(.098,.011,1.28,20,16,true)
 const plumeMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`
@@ -403,8 +403,10 @@ for(const s of [-1,1]){
  shell(arm,s,lacquer,[[-.112,-.714],[.093,-.646],[.151,-.793],[.079,-1.079],[-.04,-1.023]],.081,.066)
  shell(arm,s,graphite,[[-.034,-.732],[.065,-.708],[.097,-.825],[.043,-1.013]],.14,.028,.005)
  part(arm,cyan,s*.051,-.808,.177,.015,.131,.013).rotation.z=s*.2
- plate(arm,lacquer,0,-1.209,-.018,.211,.228,.216)
- for(let j=0;j<4;j++)part(arm,garnet,s*(j-1.5)*.046,-1.328,-.043,.04,.119,.139)
+ plate(arm,graphite,0,-1.205,-.018,.236,.248,.238)
+ plate(arm,lacquer,s*.047,-1.214,.004,.182,.204,.225)
+ part(arm,steel,-s*.094,-1.253,-.096,.079,.158,.087).rotation.x=.49
+ for(let j=0;j<4;j++)part(arm,garnet,s*(j-1.5)*.046,-1.328,-.043,.047,.137,.166)
  const leg=group(body);legs.push(leg);leg.position.set(s*.188,-.506,0)
  plate(leg,graphite,0,-.318,0,.375,.79,.416)
  plate(leg,lacquer,0,-.32,.021,.376,.623,.417)
@@ -417,9 +419,13 @@ for(const s of [-1,1]){
  shell(leg,s,lacquer,[[-.117,-.835],[.112,-.817],[.178,-.993],[.086,-1.381],[-.012,-1.48],[-.111,-1.246]],.111,.072)
  shell(leg,s,graphite,[[-.098,-.898],[.076,-.908],[.106,-1.052],[.017,-1.389],[-.073,-1.153]],.174,.051)
  for(let j=0;j<6;j++)part(leg,j===4?orange:steel,s*.007,-.958-j*.052,.231,.147-j*.012,.021,.019).rotation.z=s*.19
- part(leg,lacquer,0,-1.51,-.058,.286,.231,.482)
+ const boot=group(leg);boots.push(boot);boot.position.y=-1.51
+ plate(boot,garnet,0,.052,.012,.262,.265,.301,.85)
+ plate(boot,lacquer,0,-.007,-.103,.276,.177,.469,.88)
+ part(boot,graphite,0,-.091,-.085,.268,.071,.473)
+ part(boot,steel,0,-.043,.134,.173,.049,.028)
  for(const limb of [leg,arm]){
- const jet=group(limb);jets.push(jet);jet.position.set(0,limb===leg?-1.63:-1.36,.035)
+ const jet=group(limb===leg?boot:arm);jets.push(jet);jet.position.set(0,limb===leg?-.12:-1.36,.035)
  if(limb===arm)jet.scale.setScalar(.58)
  part(jet,cyan,0,0,0,.19,.09,.21,gem)
  const plume=new T.Mesh(plumeShape,plumeMaterial)
@@ -427,7 +433,7 @@ for(const s of [-1,1]){
  glow(jet,0,-.12,0,1.24);glow(jet,0,-.49,0,.61,0x007fff)
  }
 }
-import {forge,brushed} from './carapace.js'
+import {forge,brushed,tailorSuit} from './carapace.js'
 forge({body,legs,arms,helmet,part,red:lacquer,wine:garnet,gold:brass,dark:graphite,steel,light:cyan})
 for(const color of [lacquer,garnet,brass])brushed(materials.get(color))
 helmet.position.y=.674
@@ -445,6 +451,8 @@ part(body,metal,0,.289,.328,.185,.509,.089)
 part(body,cyan,0,.306,.382,.046,.301,.022)
 glow(body,0,.307,.402,.52)
 function pose(bank,boost,strike){
+ body.position.x=body.position.z=0
+ for(const boot of boots)boot.rotation.set(0,0,0)
  body.rotation.set(pitch-.29-Math.sqrt(boost)*1.21,strike*.46,-bank*.62,'YXZ')
  helmet.rotation.set(boost*.83+.05*Math.sin(time*1.8),bank*.33-strike*.24,bank*.17)
  arms.forEach((a,i)=>{
@@ -618,7 +626,7 @@ for(let id of ['fire','hit','pad']){
  const el=$(id)
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[id]=true;if(id==='fire')keys.trigger=true;if(id==='hit')keys.punch=true;if(id==='pad'){drag=e.pointerId;el.onpointermove(e)}}
  el.onpointermove=e=>{if(id==='pad'&&drag===e.pointerId){
- let b=el.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.max(cruise===0?b.width*.47:31,Math.hypot(x,y))
+ let b=el.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.max(31,Math.hypot(x,y))
  jx=x/l;jy=-y/l;$('stick').style.transform='translate('+jx*31+'px,'+-jy*31+'px)'
  }}
  el.onlostpointercapture=()=>{keys[id]=false;if(id==='pad'){drag=null;jx=jy=0;$('stick').style.transform=''}}
@@ -696,7 +704,9 @@ function combinePanels(bone){
  pieces.forEach(g=>g.dispose())
  }
 }
-for(const bone of [body,helmet,...ports,...knees,...legs,...arms,...emitters.map(e=>e.elbow)])combinePanels(bone)
+for(const bone of [body,helmet,...ports,...boots,...knees,...legs,...arms,...emitters.map(e=>e.elbow)])combinePanels(bone)
+// Shape rigid plates after batching, leaving joint lengths and hand sockets intact.
+tailorSuit({body,helmet,arms,legs,knees,elbows:emitters.map(e=>e.elbow),ports})
 const up=new V(0,1,0)
 const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,cue})
 const missiles=comets({scene,glow,blocked,hitEnemy,burst,strike:city.strike})
@@ -1118,7 +1128,7 @@ const dressBoss=regalia({group,shell,part,steel,metal,ring,red,combinePanels,sce
 const trails=exhaust(scene,[jets[0],jets[2],...surfaces.tips]),renderFlight=flightCamera(r,asphalt)
 function view(orient=true){
  const angle=yaw+orbit.x,elevation=clamp(pitch+orbit.y,-1.25,1.29)
- if(orient)hero.rotation.y=yaw+pilot.facing
+ if(orient)hero.rotation.y=yaw
  const surge=novaAge<1.65?Math.sin(Math.PI*Math.pow(novaAge/1.65,.63)):0
  const cinematic=dash?Math.sin(dash.elapsed/dash.duration*Math.PI):0
  const rush=T.MathUtils.smoothstep(speed,8,57)
@@ -1177,22 +1187,18 @@ function tick(dt){
  const fine=cruise===0
  $('pad').classList.toggle('fine',fine)
  const [lx,ly,rx,ry]=pad.axes
- const smooth=1-Math.exp(-(fine?35:10)*dt)
- // Soften small touch corrections while preserving full travel and hover precision.
- const touchGain=drag!=null&&!fine ? .3+.7*Math.hypot(jx,jy):1
- driveX+=smooth*(clamp(drag!=null?jx*touchGain:(pad.active?lx:fine?0:ax)+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1)-driveX)
- // At rest the stick translates along the ground. Tilt has its own calibration.
- const standing=fine&&(speed<4||pilot.ground||pilot.landing)
- const vertical=drag!=null?jy*touchGain:(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(standing?1:pitchSign())
- const tiltY=drag==null&&!fine&&!pad.active?ay:0
- driveY+=smooth*(clamp(tiltY+vertical,-1,1)-driveY)
+ const onFoot=pilot.ground||!!pilot.jump
+ const standing=fine&&(speed<4||onFoot||pilot.landing)
+ // Same stick response and heading at every throttle setting.
+ const touchGain=.3+.7*Math.hypot(jx,jy)
+ const useTilt=drag==null&&!pad.active
+ const inputX=drag!=null?jx*touchGain:(pad.active?lx:useTilt?ax:0)+(keys.KeyD?1:0)-(keys.KeyA?1:0)
+ const inputY=drag!=null?jy*touchGain:(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(onFoot&&fine?1:pitchSign())
+ const smooth=1-Math.exp(-dt*(fine&&Math.hypot(inputX,inputY)<.04?28:10))
+ driveX+=smooth*(clamp(inputX,-1,1)-driveX)
+ driveY+=smooth*(clamp(inputY,-1,1)-driveY)
  if(rx||ry)orbit.look(-rx*dt*2.9,-ry*dt*1.85)
  const surgeRoll=envelope(roll)
- // Carry the running heading into powered flight without snapping the camera.
- if(cruise>0&&pilot.ground&&pilot.move>.3&&!orbit.pinned){
- const heading=pilot.takeHeading()
- yaw+=heading;orbit.x-=heading
- }
  const startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
  bank+=(clamp(driveX+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
@@ -1200,18 +1206,14 @@ function tick(dt){
  const guided=ops.nav(dt,yaw,pitch)
  if(grab.active){orbit.release()}
  else if(guided){yaw=guided.yaw;pitch=guided.pitch}
- else if(!standing){
+ else{
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
- pitch+=(driveY*1.04-pitch)*dt*5
- }else if(pilot.landing&&!pilot.jump){
- pitch*=Math.exp(-dt*6)
- }else if(tilt&&!pad.active){
- yaw-=ax*dt*1.65
- pitch=clamp(pitch+ay*dt*1.25,-1.13,1.13)
+ const level=fine&&(onFoot||pilot.landing)
+ pitch+=((level?0:driveY*1.04)-pitch)*dt*5
  }
  if(pilot.ground)speed=0
  speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)*ops.agility))
- pilot.movePilot(dt,{yaw,pitch,look:orbit.x,aiming:!!(orbit.pinned||keys.fire||keys.trigger||keys.KeyF||pad.fire),x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
+ pilot.movePilot(dt,{yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
  active:novaAge>.85&&!dash&&!grab.active&&(melee<=0||roll>0)})
  if(shock.visible){
  shockTime=Math.max(0,shockTime-dt)
@@ -1266,13 +1268,13 @@ function tick(dt){
  legs[0].rotation.x+=brace*.63;arms[1].rotation.x+=brace*.87
  }
  if(pilot.ground){
- for(const e of emitters)e.elbow.rotation.x=.36+Math.min(.65,pilot.move*.1)
+ for(let i=0;i<2;i++){
+ const run=T.MathUtils.smoothstep(pilot.move,.5,5.5)
+ emitters[i].elbow.rotation.x=.34+run*(1.02-.17*Math.sin(pilot.step+i*Math.PI))
+ }
  if(orbit.target&&roll<=0){
  const guard=1-Math.min(1,pilot.move/7)
- body.rotation.y+=.27*guard
- body.rotation.x-=.093*guard
- knees[0].rotation.x-=.19*guard
- legs[0].rotation.z-=.19*guard
+ helmet.rotation.y+=.12*guard
  emitters[1].elbow.rotation.x+=.69*guard
  arms[0].rotation.x+=.35*guard
  }
@@ -1309,7 +1311,7 @@ function tick(dt){
  grab.pose()
  if(!grab.active){
  orbit.compensate(yaw-startYaw,pitch-startPitch)
- orbit.update(dt,pos,yaw,pitch,!standing)
+ orbit.update(dt,pos,yaw,pitch,!standing||pilot.move>.3)
  }
  view(!grab.active)
  grab.draw(cam,time)
@@ -1478,7 +1480,7 @@ const equip=modules({body,part,group,shell,steel,metal,brass,graphite,cyan,ring,
 const shock=new T.Mesh(new T.RingGeometry(.79,1,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9eeaff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
 let shockTime=0
 shock.visible=false;scene.add(shock)
-const pilot=locomotion({pos,lot:currentLot,separateCars:traffic.separate,body,helmet,legs,knees,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
+const pilot=locomotion({pos,lot:currentLot,separateCars:traffic.separate,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
  const heavy=landingSpeed>35
  const nearby=foes.filter(f=>f.sentry&&pos.distanceTo(f.g.position)<35).sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))
  if(nearby.length&&!orbit.pinned&&!orbit.free){orbit.target=nearby[0]}

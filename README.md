@@ -2,7 +2,7 @@
 
 **Continuing development?** Start with [the agent guide](AGENTS.md), [current state and next playtest](docs/HANDOFF.md) and [environment setup](docs/DEVELOPMENT.md). The [long-term production plan](docs/PLAN-AAA.md) describes the target experience.
 
-Explore six districts in Free Roam, complete the Campaign or fight waves in Survival. Tap the radar for the map and hangar. Tap the gold objective to navigate. At zero throttle, strafe in hover or land on rooftops and streets. Campaign and Free Roam share upgrades saved in this browser.
+Explore six districts in Free Roam, complete the Campaign or fight waves in Survival. Tap the radar for the map and hangar. Tap the gold objective to navigate. At zero throttle, steer at hover speed or land on rooftops and streets. Campaign and Free Roam share upgrades saved in this browser.
 
 ## Play
 
@@ -16,13 +16,13 @@ Movement controls and Focus are on the left. Scan and combat actions are on the 
 
 In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to resume tilt steering.
 
-Try the [movement drill](http://localhost:8080/?practice=movement) or append `?practice=movement` to the game URL. You start above an avenue without enemies. Tap **Land** to descend or **Abort** to pull up. On foot, push forward to follow the camera. With Focus, move sideways to strafe. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
+Try the [movement drill](http://localhost:8080/?practice=movement) or append `?practice=movement` to the game URL. You start above an avenue without enemies. Tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
 
-Tap the speed readout to brake into hover. At zero throttle, use the stick for translation even in tilt mode. Move a little for precision or push to the edge to run. Use the throttle to leave hover and steer into a climb or dive. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
+Tap the speed readout to brake into hover. At zero throttle, steer as in flight. Stick travel controls hover speed up to 7 m/s. Return the stick or calibrated phone to neutral to stop. Use the throttle to leave hover and steer into a climb or dive. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
 
 Fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.
 
-On the touch stick, push up to climb and down to dive. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. The stick and W/S still move forward and back in hover and on foot. Tilt uses **Invert pitch** in calibration.
+On the touch stick, push up to climb and down to dive. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. Hover uses the same climb settings as flight. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** in calibration.
 
 Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on. Hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
 
@@ -31,7 +31,7 @@ Drag to look around while flying with the left stick or tilt. Drag up to look up
 Open **Controller** from the title or pause screen to see the live Xbox or PlayStation layout. Press a button on a standard browser gamepad to activate it. Moving a stick or pressing a button hides the touch controls. Touch the screen or disconnect to bring them back.
 
 - Use the D-pad to move through menus and A / ✕ to select. Menu / Options starts, pauses or resumes play. View / Create opens the map outside practice. Use the right stick to scroll the map and pilot handbook.
-- The left stick steers in flight or moves in hover and on foot. The right stick controls the camera. Push it up to look up. Pull the left stick down to climb by default. After you release the camera in flight it eases back behind the suit. Click the left stick to reverse, the right stick to focus. Switch targets with D-pad left and right.
+- The left stick steers in flight, in hover and on foot. The right stick controls the camera. Push it up to look up. Pull the left stick down to climb by default. After you release the camera in flight it eases back behind the suit. Click the left stick to reverse, the right stick to focus. Switch targets with D-pad left and right.
 - Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or navigates to your objective in the air. LB / L1 lands or launches.
 - B / ○ dodges and RB / R1 fires missiles. X / □ punches or returns a missile. Hold Y / △ to grab, aim with either stick and release to throw. D-pad up activates Nova and down scans.
 

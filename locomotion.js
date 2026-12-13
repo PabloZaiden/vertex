@@ -2,20 +2,14 @@ import * as T from 'three'
 const V=T.Vector3
 // The neutral mesh spans 3.36 model units from soles to helmet.
 export const suitScale=.56,feet=2.14*suitScale,streetHeight=.055+feet
-const up=new V(0,1,0)
-const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,arms,jets,setCruise,cue,landFX,notify}){
+export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,landFX,notify}){
  const state={ground:false,landing:false,jump:0,lift:0,impact:0,step:0,move:0,aim:null}
- let strideX=0,strideY=0,descent=0,peak=0,turn=0,weight=0
+ let pace=0,descent=0,peak=0,weight=0,clock=0,direction=1
  const carry=new V(),velocity=new V()
- const joints=[body,helmet,...legs,...knees,...arms]
+ const joints=[body,helmet,...legs,...knees,...boots,...arms]
  const last=joints.map(j=>j.quaternion.clone())
- let mode='',blend=0,hip=0
- function takeHeading(){
- const heading=turn
- state.facing=turn=0
- return heading
- }
+ const hip=new V()
+ let mode='',blend=0
  // Crossfade only when changing locomotion state so a punch stays responsive.
  function settlePose(dt,cruise){
  const next=state.jump?'jump':state.ground?'ground':state.landing?'land':cruise?'flight':'hover'
@@ -27,8 +21,8 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,arms,jet
  if(hold)q.slerp(last[i],hold)
  last[i].copy(q)
  }
- body.position.y+=(hip-body.position.y)*hold
- hip=body.position.y
+ body.position.lerp(hip,hold)
+ hip.copy(body.position)
  blend=Math.max(0,blend-dt)
  }
  function liftOff(duration){
@@ -58,9 +52,9 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,arms,jet
  }
  function reset(){
  Object.assign(state,{ground:false,landing:false,lift:0,jump:0,impact:0,step:0,move:0,aim:null})
- strideX=strideY=descent=peak=turn=weight=0;state.facing=0;state.brace=0
+ pace=descent=peak=weight=clock=0;direction=1;state.brace=0
  carry.setScalar(0);velocity.setScalar(0)
- mode='';blend=hip=0
+ mode='';blend=0;hip.setScalar(0)
  shadow.visible=false
  for(const j of jets)j.visible=true
  }
@@ -81,30 +75,25 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,arms,jet
  state.jump=8;state.ground=false;state.landing=true
  cue('jump')
  }
- function move(dt,{yaw,pitch,x,y,speed,cruise,roll,side,look=0,aiming=false,active}){
+ function move(dt,{yaw,pitch,x,y,speed,cruise,roll,side,active}){
  state.impact=Math.max(0,state.impact-dt)
  if(cruise>0&&(state.ground||state.landing)){
  liftOff(.56)
  }
  const low=cruise===0&&speed<4
- const strafe=low||state.ground||state.landing
+ const slow=low||state.ground||state.landing
  const onFoot=state.ground||!!state.jump
  const forward=new V(-Math.sin(yaw),0,-Math.cos(yaw)),right=new V(Math.cos(yaw),0,-Math.sin(yaw))
  const was=pos.clone()
  const surface=floor(pos,pos.y+.5)
  const input=Math.min(1,Math.hypot(x,y))
- // Reserve the inner travel for small steps. Release brakes faster than acceleration.
+ clock+=dt
+ // Stick travel supplies low-speed thrust. Steering never becomes lateral translation.
  const amount=Math.max(0,(input-.055)/.945)
- const gain=amount*(.24+.76*amount)/Math.max(.001,input)
- const response=1-Math.exp(-dt*(input<.055?30:onFoot?12:14))
- strideX+=((strafe?x*gain:0)-strideX)*response
- strideY+=((strafe?y*gain:0)-strideY)*response
- const walk=new V().addScaledVector(forward,strideY).addScaledVector(right,strideX).clampLength(0,1)
- if(onFoot)walk.applyAxisAngle(up,look)
- // Turn the suit independently of the view. Under lock, strafe around the target.
- const desired=onFoot?(aiming?look:input>.07?look+Math.atan2(-x,y):turn):0
- turn=wrap(turn+wrap(desired-turn)*(1-Math.exp(-dt*15)))
- state.facing=turn
+ const reverse=onFoot?T.MathUtils.smoothstep(-y,0,.45*Math.max(input,.01)):0
+ const target=slow?amount*(1-2*reverse):0
+ pace=T.MathUtils.damp(pace,target,amount<.01?35:18,dt)
+ if(Math.abs(pace)>.03)direction=Math.sign(pace)
  if(active){
  pos.addScaledVector(carry,dt)
  carry.multiplyScalar(Math.exp(-dt*(state.landing?5:7)))
@@ -122,12 +111,12 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,arms,jet
  descent=Math.min(57,descent+dt*78,3+Math.sqrt(150*gap))
  peak=Math.max(peak,descent)
  pos.y-=Math.min(gap,dt*descent)
- pos.addScaledVector(walk,dt*7)
+ pos.addScaledVector(forward,dt*pace*6)
  }
- }else if(strafe){
- const grounded=state.ground||state.jump
- if(!grounded)walk.y=Math.sin(pitch)*strideY
- pos.addScaledVector(walk,dt*(grounded?6.25:14-9*Math.min(1,state.lift/.35)))
+ }else if(slow){
+ if(!onFoot){forward.multiplyScalar(Math.cos(pitch));forward.y=Math.sin(pitch)}
+ const limit=onFoot?(pace<0?3:6.25):7
+ pos.addScaledVector(forward,dt*pace*limit)
  if(state.jump){
  // Zero denotes no jump, so keep the ballistic phase alive at the apex.
  state.jump=state.jump-dt*25||-Number.EPSILON
@@ -137,7 +126,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,arms,jet
  forward.multiplyScalar(Math.cos(pitch));forward.y=Math.sin(pitch)
  pos.addScaledVector(forward,dt*(speed+roll*31))
  }
- if(strafe&&roll>0)pos.addScaledVector(right,side*roll*dt*(state.ground?20:29))
+ if(slow&&roll>0)pos.addScaledVector(right,side*roll*dt*(state.ground?20:29))
  if(state.lift>0){
  pos.y+=dt*(2+27*state.lift);state.lift=Math.max(0,state.lift-dt)
  }
@@ -169,36 +158,70 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,arms,jet
  const dx=pos.x-was.x,dz=pos.z-was.z
  velocity.set(dx,0,dz).multiplyScalar(dt?1/dt:0)
  state.move=velocity.length()
- if(onFoot)state.step+=Math.hypot(dx,dz)*T.MathUtils.lerp(4.75,2.35,T.MathUtils.smoothstep(state.move,1,6))
- weight+=((onFoot?Math.min(1,state.move/2.4):0)-weight)*(1-Math.exp(-dt*18))
- walk.applyAxisAngle(up,-yaw-turn).normalize()
- state.front=-walk.z;state.sideways=walk.x
+ if(onFoot&&roll<=0)state.step+=Math.min(state.move,6.25)*dt*T.MathUtils.lerp(4.55,2.04,T.MathUtils.smoothstep(state.move,1.8,5.9))
+ weight=T.MathUtils.damp(weight,onFoot?Math.min(1,state.move/1.25):0,18,dt)
  shadow.position.set(pos.x,deck+.035,pos.z)
  shadow.visible=pos.y-deck<15
  shadow.material.opacity=.75*Math.max(0,1-(pos.y-deck-feet)/13)
  for(const j of jets)j.visible=!state.ground&&!state.jump
  }
+ // Solve the two leg segments to a sole target in the pilot's local frame.
+ // Cancel torso pitch and twist so the boot stays flat during stance.
+ const inverse=new T.Quaternion(),ankle=new V(),hipPoint=new V()
+ const legAngle=new T.Euler()
+ function plant(i,sign,forward,rise,toe){
+ const leg=legs[i],knee=knees[i],boot=boots[i]
+ hipPoint.copy(leg.position).applyQuaternion(body.quaternion).add(body.position)
+ ankle.set(sign*.237,-feet/suitScale+.126+rise,-forward).sub(hipPoint)
+ const thigh=-knee.position.y,shin=-boot.position.y
+ const reach=T.MathUtils.clamp(ankle.length(),.35,thigh+shin-.001)
+ const bend=Math.acos(T.MathUtils.clamp((reach*reach-thigh*thigh-shin*shin)/(2*thigh*shin),-1,1))
+ const angle=Math.atan2(-ankle.z,Math.hypot(ankle.x,ankle.y))+Math.atan2(shin*Math.sin(bend),thigh+shin*Math.cos(bend))
+ const roll=Math.atan2(ankle.x,-ankle.y)
+ inverse.copy(body.quaternion).invert()
+ leg.quaternion.setFromEuler(legAngle.set(angle,0,roll,'ZXY')).premultiply(inverse)
+ knee.rotation.x=-bend
+ boot.quaternion.setFromEuler(legAngle.set(bend-angle,0,-roll,'XYZ'))
+ boot.rotateX(-.56*toe)
+ }
  function animate(bank,pitch,roll,side){
  const crouch=state.brace*Math.sin(Math.PI*state.impact/.38)
  if(state.ground||state.jump){
- const strength=weight,run=T.MathUtils.smoothstep(state.move,1.8,5.9)
- const front=state.front,sideways=state.sideways
- const twist=Math.sin(state.step)*strength
- const lean=.045+.23*run*front+.42*crouch
- body.position.y=-.42*crouch+(.05+.07*run)*Math.sin(state.step)**2*strength
- body.rotation.set(-lean,.12*twist,-roll*side*.39-.08*sideways*strength)
- helmet.rotation.set(pitch*.48+lean*.6,-body.rotation.y*.8,0)
+ const run=T.MathUtils.smoothstep(state.move,1.8,5.9)
+ const stride=Math.sin(state.step)*weight
+ const rest=(1-weight)*Math.sin(clock*1.9)
+ const lean=.06+.23*run*direction+.42*crouch+.012*rest
+ const sway=Math.cos(state.step)*weight
+ body.rotation.set(-lean,.14*(1-weight)-.16*stride*direction,-roll*side*.39-.13*bank*weight+.045*sway)
+ // Sink over the supporting foot, then extend into a short airborne phase.
+ const compression=weight*(.067+.077*run)
+ body.position.set(.045*(1-weight)+.062*sway,-.042-.42*crouch+.01*rest-compression+.079*run*stride*stride,.506*Math.sin(lean))
+ helmet.rotation.set(lean*.72,-body.rotation.y*.78-.16*bank,-body.rotation.z*.68)
+ // The stance moves back at ground speed. A shorter contact at high pace
+ // leaves time for the heel to fold under the hip and the knee to lead.
+ const contact=.54-.22*run
+ const cycle=2*Math.PI/(4.55-2.51*run)/suitScale
+ const reach=cycle*contact*.5*weight
  for(let i=0;i<2;i++){
- const phase=state.step+i*Math.PI
- const swing=Math.sin(phase)*strength
- const bend=strength*Math.max(0,Math.cos(phase))**2
- const knee=.1+(.62+.98*run)*bend+1.23*crouch+(state.jump?.76:0)
- legs[i].rotation.set(lean+knee*.5+(.43+.42*run)*swing*front+(state.jump?(i?.52:-.35):0),0,(i?1:-1)*.095+.52*swing*sideways)
- knees[i].rotation.x=-knee
- arms[i].rotation.set(.06-(.43+.4*run)*swing*front+.34*crouch,0,(i?1:-1)*(.14+.1*strength)-.15*sideways*strength)
+ const sign=i?1:-1,phase=state.step+i*Math.PI
+ const swing=Math.sin(phase)*weight*direction
+ const t=(phase/(Math.PI*2)+.5+contact*.5)%1
+ const recovery=Math.max(0,(t-contact)/(1-contact))
+ const lift=Math.sin(Math.PI*recovery)*weight
+ const travel=t<contact?1-2*t/contact:2*T.MathUtils.smoothstep(recovery,.09,.94)-1
+ const forward=reach*travel*direction+sign*.136*(1-weight)
+ const rise=lift*(.2+.59*run)*(1+.35*Math.cos(Math.PI*recovery))
+ if(state.jump){
+ legs[i].rotation.set(i?1.01:.12,0,sign*.13)
+ knees[i].rotation.x=i?-1.16:-.78
+ boots[i].rotation.x=-.27
+ }else{
+ plant(i,sign,forward,rise,run*lift*(1-recovery)*1.6)
+ }
+ arms[i].rotation.set(-.115-.185*run-(.41+.37*run)*swing+.19*crouch+sign*.085*(1-weight),sign*.09,sign*(.155+.14*run+.03*rest))
  }
  }else{
- body.rotation.x=-.08+pitch*.23-.21*state.lift-.32*strideY
+ body.rotation.x=-.08+pitch*.23-.21*state.lift-.32*pace
  body.rotation.z=-bank*.22-roll*side*.85
  helmet.rotation.x=pitch*.52
  legs[0].rotation.x+=.24
@@ -207,5 +230,5 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,arms,jet
  }
  }
  reset()
- return Object.assign(state,{shadow,contactMaterial:shadow.material.clone(),movePilot:move,takeHeading,settlePose,animate,reset,land,launch,jumpUp:jump,floor})
+ return Object.assign(state,{shadow,contactMaterial:shadow.material.clone(),movePilot:move,settlePose,animate,reset,land,launch,jumpUp:jump,floor})
 }
