@@ -1,0 +1,78 @@
+# Continuidad de Vertex
+
+**Corte del 13 de diciembre de 2026.** La base de desarrollo es [main](https://github.com/PabloZaiden/vertice/tree/main). El último cambio de jugabilidad de este corte es [e39f0af](https://github.com/PabloZaiden/vertice/commit/e39f0af). La integración conserva los nueve commits que estaban en `feature/blackout-grapple`. Si hay commits posteriores, revisar su efecto antes de usar este diagnóstico.
+
+[Arrancar el entorno](DEVELOPMENT.md) · [Jugar](https://pablozaiden.github.io/vertice/) · [Controles](../README.md) · [Plan de largo plazo](PLAN-AAA.md)
+
+## Qué retomar primero
+
+**Validar la cámara libre en hardware real.** El usuario probó un mando y detectó que el stick derecho también cambiaba el rumbo y heredaba la inversión del vuelo. Se corrigió en `e39f0af`. La simulación cubre la separación. Falta el veredicto del jugador sobre esa versión en mando y teléfono. Si la sesión arranca sin hardware, se puede reproducir la secuencia en Chromium, revisar la cámara y preparar una comparación. Registrar por separado qué se simuló y qué se probó físicamente.
+
+### Decisiones que ya tomó el usuario
+
+| Situación | Comportamiento esperado |
+| --- | --- |
+| Vuelo libre | Stick izquierdo para dirigir el traje. Tirar hacia abajo sube, empujar hacia arriba baja. El usuario eligió esa inversión por defecto en vuelo libre y con foco. Los dos ajustes siguen disponibles en pausa. |
+| Cámara libre | Stick derecho o arrastre sobre una zona libre. Arriba mira arriba. Mirar a un costado debe dejar intacta la trayectoria, incluso disparando. En vuelo la implementación espera 1,15 s desde que se suelta la cámara y vuelve suavemente detrás del traje. En hover y a pie mantiene la vista. El tiempo de retorno es un ajuste a evaluar. |
+| Celular | Gyro calibrado según orientación o joystick para moverse. Arrastre para cámara. La inversión y sensibilidad del gyro se calibran aparte. Al flotar y a pie el joystick sirve para desplazamiento fino, incluso con gyro. |
+| Focus / R3 / T | Cámara sobre el rival, sin dirigir el vuelo hacia él. Mantener durante esquiva y giro de 180°. Cambiar de blanco con la cruceta horizontal o tocando otro rival. Reasignar al morir, a más de 245 m o tras 1,1 s sin línea de visión. Con Free se vuelve detrás del piloto. La flecha cian del radar indica el rumbo del traje. |
+| Distribución | Palanca vertical de velocidad persistente de 0 a 270 km/h, Focus, joystick, esquiva, giro, salto y aterrizaje a la izquierda. Acciones de combate y escaneo a la derecha. B / ○ esquiva, LB / L1 aterriza o despega. B vuelve atrás en los menús. |
+| Mando | Al detectar actividad de un gamepad con mapeo estándar, ocultar controles táctiles y conservar radar y datos de combate. Al tocar la pantalla o desconectar, restaurarlos. Abrir **Controller** en inicio o pausa para ver el diagrama de Xbox o PlayStation con entradas en vivo. |
+
+Esta decisión sobre cámara reemplaza la indicación anterior de dirigir al personaje con el arrastre. El gesto capturado por **Grab** sigue apuntando el lanzamiento. El disparo puede usar el blanco fijado aunque el traje viaje en otra dirección.
+
+### Prueba manual de la próxima sesión
+
+Usar una ventana nueva o un perfil de prueba si se necesita reproducir los valores por defecto. El navegador recuerda las preferencias. En una versión local, usar las mismas rutas con el origen del servidor local.
+
+1. **[Tres blancos](https://pablozaiden.github.io/vertice/?practice=focus).** Sin foco, llevar la velocidad a unos 160 km/h. Mantener el stick izquierdo atrás y a la izquierda mientras se mira abajo y a la derecha. Comprobar que se gana altura y que la flecha del radar y la trayectoria siguen al traje. Soltar solo el derecho. Observar si el retorno de cámara interfiere con apuntar o produce un salto.
+2. **Con foco.** Fijar un rival lateral, acelerar, disparar, esquivar en curva y girar 180°. Verificar que el enemigo siga encuadrado, que el traje pueda alejarse y que al soltar el foco conserve el rumbo. Repetir al matar un rival y al pasar tras una torre. Los tres blancos de práctica no atacan. Para amenazas reales usar Survival.
+3. **Móvil.** Repetir primero con dos dedos y después con inclinación y arrastre. Probar cámara del teléfono a ambos lados, recalibrar después de rotar y comprobar la alternativa sin permisos. Con mando, cambiar a táctil y desconectar durante un agarre. Verificar que no quede un ataque pulsado.
+4. **[Agarre aéreo](https://pablozaiden.github.io/vertice/?practice=grip).** Un Reaper a corta distancia. Tocar Grab para un golpe hacia abajo. Mantener para sujetar, orientar, soltar contra una fachada y repetir cancelando con Dodge. En mando usar Y / △ y cualquiera de los sticks. Revisar manos, encuadre, trayectoria prevista, contacto y duración del sonido. En combate normal probar también el choque con otro enemigo.
+5. **Sesión normal.** Arrancar en frío, acelerar por primera vez, frenar a hover, aterrizar en calle y azotea, caminar, combatir y volver a despegar. Repetir en caliente. Comparar respuesta, tirones, legibilidad, sonido y temperatura con el mismo recorrido y dispositivo.
+
+Para cada hallazgo anotar commit, dispositivo, SO, navegador, mando u orientación, valores de inversión, ruta, maniobra, esperado, observado y frecuencia. Adjuntar video continuo o capturas comparables cuando sea posible. Conservar el punto de partida antes de cambiar algo.
+
+## Qué funciona y qué evidencia tenemos
+
+**Última comprobación automatizada.** En un clon limpio de `e39f0af` sobre Ubuntu 24.04 x86-64, con Node 24.24.0 y npm 11.21.3, pasaron `npm ci`, `npm run build` y los ocho programas de `npm test`. El HTML recompilado coincidió byte por byte con el versionado. Esta integración agrega documentación, selección de Node y un comando de servidor. Mantiene el mismo juego.
+
+| Área | Estado jugable y evidencia |
+| --- | --- |
+| Modos | Campaign, Free Roam y Survival. Seis distritos de North Bay. La campaña tiene 27 etapas. La prueba recorre la campaña con navegación y daño determinista en parte del recorrido. Comprueba progreso y recompensas. La dificultad y la diversión requieren partidas humanas. |
+| Mundo y progresión | Mapa, navegación asistida, contratos, patrullas, escoltas, persecuciones, rescates, jefes, equipamiento, XP y créditos. Las mejoras se comparten entre campaña y modo libre. Supervivencia conserva su récord aparte. Hay tráfico y edificios que reciben daño y pueden colapsar. |
+| Combate | Misiles con salvas, golpes encadenados, ruptura de guardia, contraataque, esquiva, Nova, agarre y lanzamiento. Avisos direccionales y radar. Pruebas de oleadas, separación de enemigos, daño, cámara y agarre. El usuario valoró la mecánica de agarre. |
+| Controles | El último conjunto de pruebas cubre dos sticks, joystick más arrastre, entrada de inclinación simulada, giro, aceleración sostenida, cámara fijada, cambio de blanco, desbloqueo y desconexión. Los tests inyectan datos de mando y sensores en Chromium. |
+| Audio e imagen | Banco de audio local, motor continuo, capas de impactos y colas distintas por material. Pruebas de señal, pausa y saturación. Ciudad y armadura generadas con código, texturas locales, precarga de materiales. Hay medidas de render disponibles en el benchmark. |
+
+### Deudas y límites conocidos
+
+- El usuario percibió los sonidos como artificiales y demasiado cortos incluso tras una primera mejora. Después se alargaron las colas. Falta evaluación auditiva del resultado final, con parlantes de móvil y auriculares, especialmente durante golpes seguidos y vuelo.
+- La sensación de peso, el combate a pie y la transición entre vuelo, hover, suelo y agarre siguen siendo prioridades. Evitar que el traje se sienta como un avión. Comprobar que el control fino en tierra sea intuitivo cuando la cámara mira a un lado.
+- El aspecto actual sigue lejos de la referencia solicitada. Revisar silueta y articulación del traje, enemigos diferenciables, contacto de las animaciones, fachadas a nivel de calle, autos, iluminación, destrucción y reflejos. Los reflejos de pantalla pierden lo que sale del encuadre.
+- El Blackout jugable actual empieza con una nave Kite, un bloqueo callejero, una incursión, una persecución y Warden. La misión del viaducto, el tren y las consecuencias persistentes que describe el plan siguen pendientes. Hay una prueba aislada de redirección del impulso con un enemigo.
+- Quedan por medir el primer acelerón en dispositivo, la estabilidad sostenida y el costo térmico. Los tests de escritorio no certifican FPS, latencia de Bluetooth, permisos de Safari, pantalla completa ni calidad percibida. Los perfiles son locales a cada origen. Una instalación nueva no recupera la partida del equipo anterior automáticamente.
+
+## Hacia dónde va el juego
+
+Vertex es un RPG de acción de superhéroe en tercera persona, con armadura propia, ciudad densa inspirada en Nueva York, exteriores jugables y combate vertical. La prioridad es el navegador móvil. Mantener campaña y exploración libre con objetivos que impliquen actuar, defender, rescatar o perseguir. Evitar misiones pasivas de esperar en un marcador y una dificultad punitiva. La velocidad máxima debe permitir romper contacto. Los rivales deben existir a distancia, atacar, maniobrar y dar margen para reaccionar.
+
+La ambición visual es cercana al fotorrealismo. El usuario compartió [este tráiler](https://youtu.be/deRSjAu9Ouw) como referencia de movimiento y puesta en escena. Mencionó Spider-Man 2 de PS5 para nivel visual, y Arkham y Spider-Man para ritmo de combate. Mantener identidad propia y recursos gratuitos o creados para Vertex. Priorizar cambios perceptibles en una secuencia jugable completa. El presupuesto de producción del plan es exploratorio. No hay compras ni migración de motor acordadas.
+
+### Orden sugerido tras probar los controles
+
+1. Cerrar el problema de mayor impacto reproducible de la prueba de cámara o agarre. Añadir una regresión que falle antes de corregirlo y comparar la misma maniobra después.
+2. Registrar una toma base de vuelo, frenada, aterrizaje, agarre, golpe y despegue. Usarla para revisar peso, continuidad y mezcla. Medir la misma calle en el mismo equipo. No sacrificar la calidad visual para presentar una mejora de rendimiento.
+3. Prototipar el viaducto de Midtown en geometría simple, con un objeto y dos enemigos. Reutilizar la transferencia de impulso y probar la elección entre salvar el vagón o perseguir al atacante. Terminar una calle de referencia para evaluar calidad y costo antes de extenderla.
+4. Seguir las [secciones 03 y 09 del plan](PLAN-AAA.md) para la misión de 8 a 12 minutos. Comparar rescate, persecución y recuperación tras un error en tres partidas sin cortes. Ampliar distritos después de validar la experiencia.
+
+## Historial útil para investigar regresiones
+
+| Commit | Cambio |
+| --- | --- |
+| `b8e21e7` | Base anterior de Pages y workflow de publicación. |
+| `a6103cf` | Reaper articulado, captura aérea, lanzamiento y práctica repetible. |
+| `804f3cb`, `76137df` | Audio por material, cámara de foco, R3, reasignación y colas de sonido. |
+| `9ea623d`, `571b214` | Independencia del rumbo bajo foco, disposición táctil e inversión del vuelo. |
+| `dab13c3`, `b089b1b` | Mando completo, diagrama, Focus junto a la palanca e intercambio de B y LB. |
+| `d0a2130`, `e39f0af` | Plan y servidor local. Separación de mirada y vuelo que se está probando. |

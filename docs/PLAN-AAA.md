@@ -1,6 +1,8 @@
 # VERTEX • Plan de producción y criterios de calidad
 
-Documento de dirección para la siguiente etapa. Base jugable 843afee, publicación b8e21e7. Las cifras siguientes son objetivos de diseño y presupuestos iniciales por validar. No representan mediciones, fechas comprometidas ni una promesa de premios.
+Este plan describe el objetivo de producción. El diagnóstico original partió de `843afee` y de la publicación `b8e21e7`. Las cifras son hipótesis de diseño y presupuesto por validar. El estado de la versión jugable, las decisiones posteriores y el orden de trabajo inmediato están en [Continuidad de Vertex](HANDOFF.md).
+
+La dirección acordada es seguir en el navegador, con recursos gratuitos o de producción propia. La alternativa nativa de la sección 02 solo se evaluará si las mediciones muestran un límite importante y se decide revisar la plataforma. Las etapas y el presupuesto de la sección 08 son escenarios de referencia.
 
 ## 01 • Qué tiene que sentir el jugador
 
@@ -58,7 +60,7 @@ Una misión continua de 8 a 12 minutos, seis manzanas exteriores terminadas, una
 - En tierra, orientar la pelvis hacia la marcha y el torso hacia el objetivo. Acelerar y parar según inclinación del stick. Resolver pendientes, bordillos, escalones, giros de 180°, bordes de azoteas, esquinas, vehículos y escombros. Plantar los pies con cinemática inversa. Despegar desde carrera conserva el impulso.
 - En hover, desplazamiento lateral, retroceso, ascenso y descenso precisos sin levantar ambos pulgares. Prototipar arrastre vertical sobre la zona de altura y alternativa con gesto en stick. Evitar conflictos con apuntado, freno y cambio de blanco.
 - En vuelo, conservar palanca vertical persistente, velocidad máxima para romper contacto, giro rápido y evasión que conserva curva, rumbo e inclinación. Añadir frenada vectorial, apoyos breves sobre fachadas, salida rasante y asistencia suave en calles estrechas. El jugador puede desconectarla.
-- Conservar gyro calibrado según orientación, arrastre para dirigir y apuntar, multitáctil y control sin sensores. Probar rotaciones, cambio de mano, pérdida de foco, llamadas, volver del bloqueo y permiso denegado.
+- Conservar gyro calibrado según orientación, multitáctil y control sin sensores. Separar el vuelo con gyro o stick izquierdo de la cámara con arrastre o stick derecho. La inversión vertical del vuelo no afecta la cámara. Probar rotaciones, cambio de mano, pérdida de foco, llamadas, volver del bloqueo y permiso denegado.
 
 ### Pelea
 
@@ -136,4 +138,4 @@ Para presupuestar la primera misión, modelar un equipo de 12–20 personas dura
 - Evaluar del 1 al 5 control, impacto, cámara, animación, materiales, vida urbana, audio, legibilidad, estabilidad y ganas de repetir. Un 3 significa funcional con defectos visibles. Un 4 exige consistencia en una partida completa. Un 5 exige que evaluadores externos lo prefieran frente a referencias comerciales comparables. Exigir al menos 4 por área antes de ampliar producción.
 - Si falla el control, volver al prototipo de movimiento. Si falla la imagen, rehacer recursos, luz o cámara en la calle de referencia. Si falla el presupuesto técnico, decidir plataforma o escala. Si nadie quiere repetir, revisar la mecánica central y la decisión de rescate. Añadir contenido queda en espera hasta corregir la causa.
 
-**Próxima sesión.** Empezar por las grabaciones base y el prototipo gris del viaducto junto con la prueba visual de una calle. La primera revisión debe mostrar al mismo piloto volando, frenando, aterrizando, agarrando, golpeando y despegando en una toma continua, más una comparación de costo y calidad en hardware. Ninguna modificación del juego se publica como gran avance hasta superar esa revisión.
+**Próximo hito de producción.** Después de validar la separación de vuelo y cámara y el agarre en hardware, registrar la base y construir el prototipo gris del viaducto junto con la prueba visual de una calle. La primera revisión debe mostrar al mismo piloto volando, frenando, aterrizando, agarrando, golpeando y despegando en una toma continua, más una comparación de costo y calidad en hardware. Ninguna modificación del juego se publica como gran avance hasta superar esa revisión.

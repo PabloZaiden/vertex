@@ -1,0 +1,91 @@
+# Preparar un entorno nuevo
+
+[Estado y próxima prueba](HANDOFF.md) · [Controles](../README.md) · [Recursos y licencias](../assets/README.md)
+
+## Instalación reproducible
+
+El repositorio es público. Para clonar, compilar, probar y jugar localmente alcanza con Git, Node.js 24, npm y acceso a GitHub y al registro de npm. La primera instalación descarga las dependencias. Las texturas y el audio ya procesados están versionados. El juego corre en el navegador, con WebGL2 y Web Audio, sin backend, cuenta de jugador, claves de API ni archivos de otra máquina.
+
+Para las pruebas automatizadas usar Linux x86-64. El entorno de referencia se verificó en Ubuntu 24.04 con Node 24 y npm 11. El workflow también usa Node 24. Si usás nvm, después de clonar y antes de instalar las dependencias ejecutá `nvm install` y `nvm use` en el repositorio para leer [`.nvmrc`](../.nvmrc).
+
+```sh
+git clone --branch main https://github.com/PabloZaiden/vertice.git
+cd vertice
+git status -sb
+node --version
+npm --version
+npm ci
+npm run build
+git diff --exit-code --stat -- index.html
+npm start
+```
+
+- En un clon existente, primero revisar el estado y los commits de la rama. Si está limpio y corresponde actualizar, usar `git switch main` y `git pull --ff-only origin main`. Para una prueba aislada conviene un clon separado.
+- `npm ci` instala las versiones del lockfile. Incluir las dependencias de desarrollo. Si el entorno omite esas dependencias, usar `npm ci --include=dev`. Three.js, esbuild, http-server, Playwright y Chromium llegan por npm. No se requiere una instalación global de estas herramientas.
+- La compilación genera un HTML autónomo con la lógica, los gráficos y el audio. En un clon limpio la comparación debe salir sin diferencias. Durante el desarrollo, revisar y guardar el cambio generado junto con sus fuentes. No editar el bundle a mano.
+- `npm start` sirve el directorio por loopback, sin caché. Usar la URL que imprime, normalmente [127.0.0.1:8080](http://127.0.0.1:8080/). Para elegir otro puerto, `npm start -- -p 8090`. Se detiene con Ctrl+C. Tras editar, volver a ejecutar `npm run build` en otra terminal y recargar. No hay recompilación automática.
+- Para jugar en otro dispositivo usar [Pages](https://pablozaiden.github.io/vertice/) o una previsualización HTTPS de confianza. En un entorno remoto reenviar el puerto de forma privada. El localhost del teléfono es el propio teléfono. El gyro necesita permiso y contexto seguro. Abrir el juego en una pestaña del navegador, activar audio con una interacción y probar en horizontal.
+
+## Verificación
+
+Desde la raíz del clon, con la instalación completa. El servidor puede estar apagado. Los tests de navegador cargan archivos locales y crean su propia sesión.
+
+```sh
+npm run build
+npm test
+```
+
+El orden está en [package.json](../package.json). Para aislar un fallo, ejecutar la fila correspondiente.
+
+| Comando | Qué comprueba |
+| --- | --- |
+| `node motion.test.mjs` | Orientaciones del teléfono, zona neutra, inversión y aislamiento de ejes. |
+| `node display.test.cjs` | Pantalla completa y gestos simulados, distribución táctil, proximidad de Focus y ambos diagramas. |
+| `node encounters.test.mjs` | Ataques y trayectoria de lanzamientos contra enemigo, fachada y calle. |
+| `node audio.test.cjs` | Render de audio offline, niveles de impactos y colas, estrés y silencio al pausar. |
+| `node combat.test.cjs` | Juego con paso fijo, foco, vuelo y cámara simultáneos, mando simulado, supervivencia, colisiones y combate. |
+| `node campaign.test.cjs` | Recorrido de los seis capítulos, controles a pie, contratos, patrullas y progreso local. |
+| `node grapple.test.cjs` | Contacto de manos, puntería, impacto, cancelación, pausa y desconexión con un rival sujeto. |
+| `node check.cjs` | Abre el `index.html` compilado, juega, recarga, comprueba preferencias, calibración, combate y palanca. |
+
+Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `frame(last)` de `game.js`. Si se mueve el arranque, actualizar esos tests juntos. `check.cjs` prueba la salida de distribución. Los tests escriben capturas en `/tmp` y pueden tardar varios minutos con render por software. Ejecutarlos en serie. Si aparece un timeout, mirar primero el error de página, la captura y la carga de la máquina.
+
+### Diagnóstico de instalación y rendimiento
+
+- Las pruebas usan el ejecutable de `@sparticuz/chromium` mediante Playwright. Necesitan espacio en disco y un temporal ejecutable. En una imagen Linux mínima revisar librerías como `libnss3`, `libnspr4` y `libexpat1`. En otros sistemas usar un entorno Linux compatible para reproducir esta suite. El navegador interactivo del jugador es independiente.
+- Para comprobar la primera aceleración ejecutar `node bench.cjs index.html /tmp/vertex.png --turbo`. Informa tiempos, llamadas de dibujo y triángulos. Falla si al acelerar aparecen nuevos buffers, programas, texturas o framebuffers en la secuencia medida. Comparar bajo las mismas condiciones. La prueba térmica y de fluidez se hace en dispositivos.
+- Solo para rehacer el banco de audio hacen falta Python 3, NumPy, SciPy, SoundFile, soporte de libsndfile para Ogg y el ZIP de Kenney especificado en [los créditos](../assets/README.md). Usar un entorno virtual. Verificar el hash del ZIP antes de ejecutar `python tools/foley.py /ruta/kenney_impact-sounds.zip`. Revisar `assets/foley.json` y `assets/foley.mulaw`, reconstruir y probar audio.
+
+## Dónde modificar cada sistema
+
+| Sistema | Puntos de entrada |
+| --- | --- |
+| Empaquetado y HUD | `build.cjs` inserta el bundle de `game.js` en `shell.html`. `interface.js` completa controles y estilos. `display.js` gestiona gestos y pantalla completa. |
+| Bucle y entradas | `game.js` integra `frame`, `tick`, `view` y la palanca. `motion.mjs` calibra el gyro. `controller.js` lee el mando y `padGuide.js` dibuja la guía. |
+| Movimiento y vista | `locomotion.js` mueve al piloto. `orbit.js` mantiene los ángulos relativos, objetivo y cámara libre. `maneuver.js` anima la evasión. `radar.js` dibuja rumbo y amenazas. |
+| Combate y agarres | `game.js`, `action.js`, `comets.js`, `nova.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
+| Misiones y rivales | `operations.js`, `districts.js`, `encounters.js`, `fleet.js`, `reaper.js`. |
+| Presentación | `suit.js`, `carapace.js`, `hardware.js`, `flight.js`, `preload.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `scenery.js`, `cityDamage.js` y `fracture.js`. |
+
+El perfil está en `localStorage` bajo `vertex.pilot.v1`, el récord en `vertice.rush.best` y los controles en `pullFocus`, `pullFree`, `invX`, `invY`, `swap` y `sense`. Probar cambios de formato con un perfil previo y otro nuevo. Las rutas de práctica no avanzan la campaña, pero los ajustes de controles se guardan.
+
+## Publicación y recuperación de una sesión interrumpida
+
+El [workflow Publish Vertex](../.github/workflows/pages.yml) corre cuando se sube a `main` o por ejecución manual. Hace `npm ci` y `npm run build`, y publica únicamente `_site/index.html`. Las pruebas se ejecutan aparte. Verificar la [lista de ejecuciones](https://github.com/PabloZaiden/vertice/actions/workflows/pages.yml) del commit concreto. Un push exitoso por sí solo no prueba que Pages esté actualizado.
+
+Para consultar desde una terminal con GitHub CLI autenticado, usar estos comandos en la versión de `main` que se quiere verificar.
+
+```sh
+git status -sb
+git rev-parse HEAD
+git ls-remote origin refs/heads/main
+gh run list --workflow pages.yml --commit "$(git rev-parse HEAD)" --limit 3
+```
+
+Si una ejecución está en curso, seguirla con `gh run watch ID --exit-status`. En caso de fallo, `gh run view ID --log-failed`. Para verificar los bytes publicados después del deploy, reconstruir esa revisión localmente y comparar con una descarga sin caché.
+
+```sh
+curl -fsSL "https://pablozaiden.github.io/vertice/?v=$(git rev-parse --short HEAD)" | cmp - index.html
+```
+
+Si difieren, comprobar rama, commit, estado del deploy y propagación de la caché antes de considerar otro push. Para contribuir se necesita acceso de escritura a GitHub. Credenciales y tokens permanecen fuera del repositorio.

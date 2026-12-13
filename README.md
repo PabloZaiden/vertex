@@ -1,12 +1,14 @@
 # Vertex
 
+**Continuing development?** Start with [the agent guide](AGENTS.md), [current state and next playtest](docs/HANDOFF.md) and [environment setup](docs/DEVELOPMENT.md). The [long-term production plan](docs/PLAN-AAA.md) describes the target experience.
+
 Explore six districts in Free Roam, complete the Campaign or fight waves in Survival. Tap the radar for the map and hangar. Tap the gold objective to navigate. At zero throttle, strafe in hover or land on rooftops and streets. Campaign and Free Roam share upgrades saved in this browser.
 
 ## Play
 
 [Play Vertex in your browser](https://pablozaiden.github.io/vertice/)
 
-The standalone `index.html` includes the game and its textures. To serve it locally, run `python3 -m http.server 8080` and open http://localhost:8080. For motion controls on a phone, use HTTPS and grant motion access when prompted.
+The standalone `index.html` includes the game and its textures. After installing dependencies, run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
 Movement controls and Focus are on the left. Scan and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
 
@@ -51,14 +53,17 @@ Run `node grapple.test.cjs` for the simulated touch and keyboard sequence, inclu
 
 ## Development
 
-Every push to `main` runs the Pages workflow. It builds the standalone game from source and publishes only `index.html`.
+Use Node.js 24 and npm. From a fresh checkout run the following commands.
 
-Install Node.js and npm, then run `npm ci` and `npm run build` to rebuild `index.html` from `shell.html`, `game.js`, and the game modules.
+```sh
+npm ci
+npm run build
+npm start
+```
 
-- `npm test` runs controls, fullscreen, combat and campaign tests in Chromium on Linux.
-- `node bench.cjs index.html /tmp/vertice.png --turbo` measures rendering time and checks that the first acceleration uses preloaded graphics resources.
+Reload after rebuilding. Run `npm test` on Linux to check the current sources and the compiled HTML. See the [development guide](docs/DEVELOPMENT.md) for individual tests, mobile access, optional audio tools and release verification. Every push to `main` builds the game and publishes only `index.html` to GitHub Pages.
 
-See [texture credits](assets/README.md) and [design direction](DESIGN.md).
+See [asset credits](assets/README.md) and [design direction](DESIGN.md).
 
 ## Rendering
 
