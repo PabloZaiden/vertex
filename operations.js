@@ -86,7 +86,7 @@ export function operations(api){
  const campaign=data.mode==='campaign'
  $('record').textContent=data.mode==='rush'?'BEST  '+api.best():campaign?(d?'CHAPTER 0'+(profile.chapter+1)+' / 06   ·   '+d.title.toUpperCase():'CAMPAIGN COMPLETE'):'OPEN CITY  /  '+profile.caches.length+' OF 6 CACHES'
  $('info').textContent=data.mode==='rush'?'Survive escalating waves. Chain punches and dodge incoming missiles to charge Nova.':campaign?(d?.brief||'North Bay is back online. Replay the campaign or explore in Free Roam.'):'Choose a district on the map. Respond to calls, hunt for caches or fly your own route.'
- $('tip').textContent=data.mode==='rush'?'Drag to aim · Set your speed with the throttle.':'Tap the radar for the map, armor and pilot guide.'
+ $('tip').textContent=data.mode==='rush'?'Drag to look · Steer with the left stick or tilt.':'Tap the radar for the map, armor and pilot guide.'
  }
  function init(){
  wings.reset();tracking=null
@@ -395,8 +395,8 @@ export function operations(api){
  for(const id of ['chart','bay','guide'])$(id).classList.toggle('selected',id===tab)
  if(tab==='guide'){
  box.innerHTML=`<h2>Pilot handbook</h2>
- <p><b>Flight</b> · Steer and set speed on the left. Focus and attack on the right. Tap the speed readout to brake. In hover, move with the stick and aim with tilt or drag. Pull the stick or drag down to climb in flight. Push up to dive. Pause to change this for Focus or Free flight. Tilt uses its own calibration. Tap Focus, press T or click R3 to track an enemy. Tap a different enemy to switch. Focus tracks with the camera. Fly where the cyan radar arrow points, even while firing. Tap Free to bring the camera back behind you. Destroying the target or losing sight of it switches to another clear target.</p>
- <p><b>Ground</b> · Land from altitude to send a shockwave through nearby enemies. Nudge the stick to walk or push to its edge to run. Drag or tilt to aim. Jump or launch back into the air. Move the throttle to take off.</p>
+ <p><b>Flight</b> · Steer, set speed and focus on the left. Attack on the right. Tap the speed readout to brake. Steer with the left stick or tilt. Pull the stick down to climb and push up to dive. Pause to change flight pitch for Focus or Free flight. Tilt uses its own calibration. Drag or use the right stick to look around. Up always looks up. Tap Focus, press T or click R3 to track an enemy. Tap a different enemy to switch. Focus tracks with the camera. Fly where the cyan radar arrow points, even while firing. Tap Free to bring the camera back behind you. Destroying the target or losing sight of it switches to another clear target.</p>
+ <p><b>Ground</b> · Land from altitude to send a shockwave through nearby enemies. Nudge the stick to walk or push to its edge to run. Drag or use the right stick to aim. Jump or launch back into the air. Move the throttle to take off.</p>
  <p><b>Operations</b> · Tap the objective for assisted flight. Steering cancels it. Scan to see threats behind buildings. Hold Punch for a hook and spinning kick. Tap Chain after a melee kill to jump to the next opponent within 82 m. After two missile hits (four on a commander), tap Rush within 91 m. Tap Return during the last 0.65 seconds of a homing warning to send the missile back. Dodge a commander pulse when the wave reaches you. Every third locked shot launches a four-missile salvo. A perfect dodge readies a salvo immediately. Within 42 m of an airborne fighter, tap Grab for a slam or hold, drag and release to throw. Dodge cancels. On keyboard hold G and steer with WASD. Dodge just before impact for double damage.</p>
  <p><b>Keyboard</b> · WASD steer or move, ↑ ↓ throttle, Shift hover, Space boost, L land, J jump, Q dodge, E punch, G grab, F fire, R Nova, C scan, M map.</p>
  <button id="voice">IRIS voice · ${profile.voice?'On':'Off'}</button>`

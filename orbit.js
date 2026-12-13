@@ -2,12 +2,12 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 // Soft camera assists can follow a mission or a finisher. Explicit focus
 // owns the camera until the pilot releases it or tracking is lost.
-export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocus,enabled}){
- let pointer=null,lost=0
+export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enabled}){
+ let pointer=null,lost=0,lookTime=0
  const button=document.getElementById('focus')
  const state={x:0,y:0,target:null,pinned:false,free:false,
  reset(keepMode=false){
- pointer=null;state.x=state.y=lost=0
+ pointer=null;state.x=state.y=lost=lookTime=0
  if(!keepMode||!state.pinned)state.target=null
  if(!keepMode){state.pinned=state.free=false}
  sync()
@@ -18,12 +18,13 @@ export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocu
  },
  pin(f){
  if(!f||f.h<=0)return
- state.target=f;state.pinned=true;state.free=false;lost=0
+ state.target=f;state.pinned=true;state.free=false;lost=lookTime=0
  sync();onFocus(f)
  },
  unlock(){
  // Retain the current framing and ease back behind the pilot in update().
  releaseView()
+ lookTime=0
  state.free=true;state.pinned=false;state.target=null;lost=0
  sync()
  },
@@ -52,13 +53,25 @@ export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocu
  }
  if(pick)state.pin(pick)
  },
+ look(dx,dy){
+ if(state.pinned||!enabled())return
+ // Camera deltas are always upright. Clamp the world angle, not the
+ // offset from the suit, so looking down still works during a climb.
+ const {pitch}=view()
+ state.x=wrap(state.x+dx)
+ state.y+=Math.max(-1.25,Math.min(1.29,pitch+dy))-pitch
+ state.target=null
+ state.free=true
+ lookTime=1.15
+ releaseView()
+ },
  compensate(dx,dy){
- // Cancel pilot rotation before smoothing target motion in world space.
- if(!state.pinned)return
+ // Keep the world-space view steady while steering under a lock or looking around.
+ if(!state.pinned&&lookTime<=0)return
  state.x=wrap(state.x-dx)
  state.y-=dy
  },
- update(dt,pos,yaw,pitch){
+ update(dt,pos,yaw,pitch,flying=true){
  let f=state.target
  if(state.pinned&&f){
  const gone=f.h<=0||!foes.includes(f)||pos.distanceTo(f.g.position)>245
@@ -76,6 +89,12 @@ export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocu
  state.x=wrap(state.x+wrap(Math.atan2(-dx,-dz)-yaw-state.x)*ease)
  state.y+=(Math.atan2(p.y-pos.y,Math.hypot(dx,dz))-pitch-state.y)*ease
  }else{
+ // Hold a stationary view for aiming. Resume chase gently after the
+ // player releases the camera in forward flight.
+ if(lookTime>0){
+ if(flying&&!pointer?.moved)lookTime=Math.max(0,lookTime-dt)
+ return
+ }
  const k=Math.exp(-dt*3.5)
  state.x*=k;state.y*=k
  }
@@ -117,9 +136,7 @@ export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocu
  if(!pointer.moved&&Math.hypot(dx,dy)<5)return
  pointer.moved=true
  const a=-dx*5.6/hud.clientWidth,b=-dy*2.7/hud.clientHeight
- if(!state.pinned)state.target=null
- const delta=steer(a,b)
- if(delta)state.compensate(delta.x,delta.y)
+ state.look(a,b)
  pointer.x=e.clientX;pointer.y=e.clientY
  })
  hud.addEventListener('pointerup',e=>{

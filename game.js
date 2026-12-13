@@ -483,7 +483,7 @@ function reset(){
  $('contacts').replaceChildren()
  wave=survival=energy=link=strikeIndex=queued=0
  novaAge=2;novaField.hide();flash.intensity=0
- orbit.reset();dragTime=dragBank=bank=0;turnTime=0;$('reverse').classList.remove('on')
+ orbit.reset();bank=0;turnTime=0;$('reverse').classList.remove('on')
  dash=previous=buildingAim=null
  roll=recovery=shake=freeze=combo=chain=points=armor=streak=notice=0
  $('again').hidden=true
@@ -698,7 +698,7 @@ for(const bone of [body,helmet,...ports,...knees,...legs,...arms,...emitters.map
 const up=new V(0,1,0)
 const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,cue})
 const missiles=comets({scene,glow,blocked,hitEnemy,burst,strike:city.strike})
-let buildingAim=null,dragTime=0,dragBank=0,bank=0
+let buildingAim=null,bank=0
 const pullFocus=$('pullFocus'),pullFree=$('pullFree')
 function pitchSign(){
  return (orbit.pinned?pullFocus:pullFree).checked?-1:1
@@ -721,21 +721,11 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
  }
  }
  return closest
-},(dx,dy)=>{
- if(!playing||grab.active)return
- ops.auto=false
- dragBank=clamp(dragBank-dx*2.4,-1,1)
- buildingAim=previous=null
- const before=pitch
- yaw+=dx
- pitch=clamp(pitch+dy*(pilot.ground?1:pitchSign()),-1.18,1.18)
- dragTime=1.2
- return {x:dx,y:pitch-before}
 },{
  foes,pos,blocked,
  enabled:()=>playing&&!ops.paused&&!grab.active&&turnTime<=0,
  view:()=>({yaw:yaw+orbit.x,pitch:pitch+orbit.y}),
- releaseView(){previous=null},
+ releaseView(){buildingAim=previous=null},
  onFocus(f){
  if(!f){message('No clear target');notice=.62;return}
  ops.auto=false;buildingAim=null;previous=f
@@ -955,7 +945,7 @@ function dodge(){
  if(!playing||ops.paused||recovery>0||roll>0||novaAge<.85)return
  if(grab.active)gripControl.cancel()
  dash=null;queued=0;keys.punch=false
- const turn=clamp(driveX+dragBank,-1,1)
+ const turn=driveX
  rollSide=Math.abs(turn)>.06?Math.sign(turn):-rollSide
  roll=rollDuration;recovery=Math.max(rollDuration,1.16/ops.agility)
  const sidestep=foes.some(f=>f.type===7&&(f.wind>0&&f.wind<.55||f.pounce>0)&&f.g.position.distanceTo(pos)<16)
@@ -978,7 +968,7 @@ let turnTime=0,turnSide=1
 $('reverse').onpointerdown=reverse
 function reverse(){
  if(!playing||grab.active||turnTime>0)return
- turnSide=driveX+dragBank<0?-1:1
+ turnSide=driveX<0?-1:1
  turnTime=turnDuration
  if(!orbit.pinned)orbit.target=null
  buildingAim=previous=dash=null
@@ -1190,29 +1180,21 @@ function tick(dt){
  const vertical=drag!=null?jy:-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0)
  const tiltY=drag==null&&!fine&&!pad.active?ay:0
  driveY+=smooth*(clamp(tiltY+vertical*(standing?1:pitchSign()),-1,1)-driveY)
- dragTime-=dt
+ if(rx||ry)orbit.look(-rx*dt*2.9,-ry*dt*1.85)
  const surgeRoll=envelope(roll)
  const startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
- bank+=(clamp(driveX+dragBank+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
- dragBank*=Math.exp(-dt*5)
- if(ops.auto&&(Math.abs(driveX)>.28||Math.abs(driveY)>.28||turn||rx||ry))ops.auto=false
+ bank+=(clamp(driveX+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
+ if(ops.auto&&(Math.abs(driveX)>.28||Math.abs(driveY)>.28||turn))ops.auto=false
  const guided=ops.nav(dt,yaw,pitch)
  if(grab.active){orbit.release()}
  else if(guided){yaw=guided.yaw;pitch=guided.pitch}
  else if(!standing){
- if(ry)dragTime=1.2
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
- if(dragTime>0)pitch=clamp(pitch+driveY*dt*1.25,-1.18,1.18)
- else pitch+=(driveY*1.04-pitch)*dt*5
+ pitch+=(driveY*1.04-pitch)*dt*5
  }else if(tilt&&!pad.active){
  yaw-=ax*dt*1.65
  pitch=clamp(pitch+ay*dt*1.25,-1.13,1.13)
- }
- if(!grab.active&&(rx||ry)){
- yaw-=rx*dt*2.9
- pitch=clamp(pitch-ry*(pilot.ground?1:pitchSign())*dt*1.85,-1.18,1.18)
- dragTime=1.2
  }
  speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)*ops.agility))
  pilot.movePilot(dt,{yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
@@ -1311,7 +1293,7 @@ function tick(dt){
  grab.pose()
  if(!grab.active){
  orbit.compensate(yaw-startYaw,pitch-startPitch)
- orbit.update(dt,pos,yaw,pitch)
+ orbit.update(dt,pos,yaw,pitch,!standing)
  }
  view(!grab.active)
  grab.draw(cam,time)

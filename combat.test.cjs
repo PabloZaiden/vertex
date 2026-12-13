@@ -114,27 +114,58 @@ function blockedAll(p,q,padding=0,contact=null){
  const start=drag?{x:390,y:200,id:1}:{x:r.x+r.width/2,y:r.y+r.height/2,id:1}
  await touch('touchStart',[start])
  await touch('touchMove',[{...start,y:start.y+(down?36:-36)}])
+ await page.evaluate(()=>new Promise(requestAnimationFrame))
  const result=await page.evaluate(()=>{
  for(let i=0;i<30;i++)test.tick(1/60)
- return {alt:test.pos.y,z:test.pos.z,pitch:test.state().pitch,focused:test.orbit.pinned}
+ return {alt:test.pos.y,z:test.pos.z,pitch:test.state().pitch,focused:test.orbit.pinned,look:test.orbit.y}
  })
  await touch('touchEnd',[])
  const sign=climb?1:-1
+ if(drag){
+ if(result.focused!==focused||result.pitch!==0||Math.abs(result.alt-160)>.001||(!focused&&result.look*(down?-1:1)<.2))
+ throw Error('Camera drag affected flight or flipped camera Y '+JSON.stringify(result))
+ return
+ }
  if(result.focused!==focused||(hover?result.z>98||result.pitch!==0:(result.alt-160)*sign<1||result.pitch*sign<.12))
  throw Error('Vertical steering '+JSON.stringify({focused,down,drag,climb,hover,result}))
  }
  for(const focused of [true,false]){
  await steerVertical({focused})
+ await steerVertical({focused,down:false})
  await steerVertical({focused,down:false,drag:true})
  await steerVertical({focused,down:false,hover:true})
  }
+ // Pull the left stick down while looking down and right with the other thumb.
+ const left=await page.locator('#pad').boundingBox()
+ const stickPoint={x:left.x+left.width/2,y:left.y+left.height/2,id:1}
+ const cameraPoint={x:378,y:180,id:2}
+ for(const sensor of [false,true]){
+ await page.evaluate(sensor=>{
+ test.release();test.reset();test.fly(sensor);test.setCruise(160);test.pos.set(0,160,100)
+ if(sensor)test.steer(-.5,.8)
+ test.tick(1/60)
+ },sensor)
+ if(!sensor)await touch('touchStart',[stickPoint])
+ await touch('touchStart',sensor?[cameraPoint]:[stickPoint,cameraPoint])
+ const look={...cameraPoint,x:452,y:244}
+ await touch('touchMove',sensor?[look]:[{...stickPoint,x:stickPoint.x-18,y:stickPoint.y+28},look])
+ await page.evaluate(()=>new Promise(requestAnimationFrame))
+ await page.evaluate(()=>{
+ for(let i=0;i<25;i++)test.tick(1/60)
+ const {yaw,pitch}=test.state(),{cam,pos}=test
+ if(pos.y<161||pos.x>=0||yaw<.1||pitch<.25||cam.rotation.y>-.35||cam.rotation.x>-.35)throw Error('Simultaneous look and climb failed '+JSON.stringify({yaw,pitch,pos,cam:cam.rotation,look:[test.orbit.x,test.orbit.y],gyro:document.getElementById('pad').hidden}))
+ })
+ await touch('touchEnd',[])
+ }
+ await page.evaluate(()=>test.fly(false))
  await page.click('#pause');await page.click('#pullFree')
  if(!await page.evaluate(()=>localStorage.getItem('pullFree')==='false'&&document.getElementById('pullFocus').checked))throw Error('Independent pitch settings')
  await page.click('#touch')
  await steerVertical({climb:false})
+ await steerVertical({drag:true})
  await steerVertical({focused:true,drag:true})
  await page.click('#pause');await page.click('#pullFree')
- console.log('OK — inverted stick and drag, independent focus settings, forward hover')
+ console.log('OK — inverted stick, independent drag with joystick and tilt, focus settings and hover')
  console.log('OK — independent takeoff, firing, half-turn and camera return')
  console.log('OK — 3-target drill, actual missile kill, brief and sustained cover, cloak')
  await page.evaluate(()=>{
@@ -235,9 +266,9 @@ function blockedAll(p,q,padding=0,contact=null){
  const initial=foes.slice()
  test.setCruise(50) // Test the axial roll in flight, not a stationary jet sidestep.
  step(4)
- ok(orbit.target===null&&state().yaw<-.4&&state().pitch<-.2&&Math.abs(test.hero.rotation.y-state().yaw)<.001,'drag turns hero')
- step(90)
- ok(Math.abs(orbit.x)<.01&&Math.abs(orbit.y)<.01&&state().yaw<-.4,'heading held')
+ ok(orbit.target===null&&cam.rotation.y<-.4&&cam.rotation.x>.1&&state().yaw===0&&state().pitch===0&&test.hero.rotation.y===0,'drag moves camera only')
+ step(150)
+ ok(Math.abs(orbit.x)<.01&&Math.abs(orbit.y)<.01&&state().yaw===0,'camera returned without steering')
  ok(foes.length===3&&initial.every(f=>foes.includes(f)),'fleet persisted')
  test.hostile.clear()
  const f=foes[0]
@@ -403,7 +434,7 @@ function blockedAll(p,q,padding=0,contact=null){
  await page.mouse.up()
  await page.evaluate(()=>{
  const {yaw,pitch,roll}=test.state()
- if(roll<=0||yaw>-.4||pitch>-.2)throw Error('Drag blocked while rolling')
+ if(roll<=0||yaw!==0||pitch!==0||test.orbit.x>-.4||test.orbit.y<.2)throw Error('Independent drag while rolling')
  })
  await page.evaluate(()=>{
  const {release,reset,pos,foes,tick,shoot,hold,dodge,state}=test
@@ -493,10 +524,19 @@ function blockedAll(p,q,padding=0,contact=null){
  check(state().pitch>.2&&state().yaw<-.1&&orbit.pinned,'left stick and pitch')
  device.axes=[0,0,0,0];run(60,6)
  check($('throttle').valueAsNumber===0,'brake')
- const yaw=state().yaw
- device.axes[2]=-1;run(10)
- check(state().yaw>yaw+.4,'right stick aim')
- device.axes[2]=0
+ const yaw=state().yaw,locked=orbit.target
+ device.axes=[0,0,-1,-1];run(10)
+ check(Math.abs(state().yaw-yaw)<.001&&orbit.pinned&&orbit.target===locked,'right stick changed flight under lock')
+ device.axes.fill(0);run(1,11)
+ check(!orbit.pinned,'release focus for free flight')
+ release();reset();pos.set(0,174,110);test.setCruise(160)
+ device.axes=[0,0,-.65,-.8];run(18)
+ check(test.cam.rotation.y>.4&&test.cam.rotation.x>.18,'right stick left and up')
+ check(state().yaw===0&&state().pitch===0&&pos.x===0&&pos.y===174,'right stick steered flight')
+ device.axes=[-.48,.83,.65,.8];run(32)
+ check(state().pitch>.35&&state().yaw>.15&&pos.y>176,'left stick pull to climb')
+ check(test.cam.rotation.x<-.23&&test.cam.rotation.y<-.2,'right stick down while climbing and turning')
+ device.axes.fill(0)
  run(1,5);check(pad.fire,'missile button')
  run(1,1);check(!pad.fire&&state().roll>0&&!test.pilot.landing,'B / circle dodge')
  run(1,9);check(!state().playing,'pause')
@@ -520,6 +560,6 @@ function blockedAll(p,q,padding=0,contact=null){
  })
  console.log('OK — gamepad axes, focus cycling, triggers, combat, menus, live diagram and touch fallback')
  console.log('OK — touch focus, dodge, handoff, range, R3 and free look')
- console.log('OK — '+count+' enemies, waves, drag steering, 360° warnings, dodge, Nova, collapse, reset, missiles and boss')
+ console.log('OK — '+count+' enemies, waves, camera drag, 360° warnings, dodge, Nova, collapse, reset, missiles and boss')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

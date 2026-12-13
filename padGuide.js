@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
 const xbox=['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS','↑','↓','←','→']
 const play=['✕','○','□','△','L1','R1','L2','R2','Create','Options','L3','R3','↑','↓','←','→']
-const moves=[[6,'Brake'],[7,'Accelerate'],['left','Steer / move'],['right','Turn / aim'],[10,'Turn 180°'],[11,'Focus / free'],[0,'Jump / navigate'],[4,'Land / launch']]
+const moves=[[6,'Brake'],[7,'Accelerate'],['left','Steer / move'],['right','Camera'],[10,'Turn 180°'],[11,'Focus / free'],[0,'Jump / navigate'],[4,'Land / launch']]
 const actions=[[1,'Dodge'],[5,'Missiles'],[2,'Punch / return'],[3,'Grab / throw'],[12,'Nova'],[13,'Scan'],[14,'Switch target'],[8,'Map'],[9,'Pause']]
 
 function diagram(ps){
