@@ -43,6 +43,7 @@ El orden está en [package.json](../package.json). Para aislar un fallo, ejecuta
 | `node display.test.cjs` | Pantalla completa y gestos simulados, distribución táctil, proximidad de Focus y ambos diagramas. |
 | `node encounters.test.mjs` | Ataques y trayectoria de lanzamientos contra enemigo, fachada y calle. |
 | `node audio.test.cjs` | Render de audio offline, niveles de impactos y colas, estrés y silencio al pausar. |
+| `node movement.test.cjs` | Escala humana, descenso a calle y azotea, carrera, frenada, salto, dirección respecto de la cámara, despegue y cancelación. |
 | `node combat.test.cjs` | Juego con paso fijo, foco, vuelo y cámara simultáneos, mando simulado, supervivencia, colisiones y combate. |
 | `node campaign.test.cjs` | Recorrido de los seis capítulos, controles a pie, contratos, patrullas y progreso local. |
 | `node grapple.test.cjs` | Contacto de manos, puntería, impacto, cancelación, pausa y desconexión con un rival sujeto. |

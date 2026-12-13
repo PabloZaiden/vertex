@@ -1,7 +1,7 @@
 import {controller} from './controller.js'
 import {mount} from './interface.js'
 import {operations} from './operations.js'
-import {locomotion} from './locomotion.js'
+import {locomotion,suitScale,feet} from './locomotion.js'
 mount()
 import {streets} from './streets.js'
 import {createNova} from './nova.js'
@@ -106,7 +106,7 @@ for(let i=-9;i<9;i++)for(let j=-14;j<14;j++){
  facades.push([x,y+height/2,z,width,height,depth,color])
  block(x,y+height,z,width+.4,.55,depth+.4,0x556078)
  }
- const b={x,z,wall:facades.length,roof:blocks.length,first:towers.length}
+ const b={x,z,landmark,wall:facades.length,roof:blocks.length,first:towers.length}
  tier(0,h,w,d)
  towers.push({x,z,w,d,h})
  if(landmark){
@@ -115,6 +115,7 @@ for(let i=-9;i<9;i++)for(let j=-14;j<14;j++){
  }else{
  const variant=Math.abs(i*7+j*19)%4
  const plantX=x+(variant-1.5)*3
+ towers.push({x:plantX,z,w:7.34,d:5.34,h:h+2.37})
  block(plantX,h+1.29,z,7,2.35,5,0x515860)
  block(plantX,h+2.54,z,7.34,.22,5.34,0x919592)
  block(plantX+1.41,h+1.34,z+2.52,1.18,2.04,.12,0x232a33)
@@ -286,6 +287,7 @@ function plate(g,c,x,y,z,w,h,d,taper=.65){
  return part(g,c,x,y,z,w,h,d,geo)
 }
 const hero=group(),body=group(hero),helmet=group(body),knees=[],jets=[],arms=[],legs=[]
+hero.scale.setScalar(suitScale)
 const plumeShape=new T.CylinderGeometry(.098,.011,1.28,20,16,true)
 const plumeMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`
  varying float power;
@@ -490,7 +492,8 @@ function reset(){
  missiles.clear();smokeFX.clear();city.reset()
  ops.init()
  if(ops.mode==='practice'){
- if(ops.drill==='focus')pos.set(0,126,146)
+ if(ops.drill==='movement')pos.set(0,17,144)
+ else if(ops.drill==='focus')pos.set(0,126,146)
  else{pos.set(0,52,146);orbit.target=foes[0]}
  }
  if(ops.mode==='rush')reinforcements()
@@ -1086,10 +1089,10 @@ function blocked(p,q,padding=0,contact=null){
  const lot=lots[(i+9)*28+j+14]
  for(let k=0;k<lot.length;k++){
  const t=lot[k]
- if(minY>t.h+2)continue
+ if(minY>t.h+.28)continue
  const x=t.w/2+padding,z=t.d/2+padding
  let a=(t.x-x-p.x)/(dx||.000001),b=(t.x+x-p.x)/(dx||.000001),c=(t.z-z-p.z)/(dz||.000001),d=(t.z+z-p.z)/(dz||.000001)
- const top=t.h+2
+ const top=t.h+.28
  const start=Math.max(0,Math.min(a,b),Math.min(c,d),dy<0?(top-p.y)/dy:0)
  const end=Math.min(1,Math.max(a,b),Math.max(c,d),dy>0?(top-p.y)/dy:1)
  if(start<=end&&start<limit){
@@ -1115,7 +1118,7 @@ const dressBoss=regalia({group,shell,part,steel,metal,ring,red,combinePanels,sce
 const trails=exhaust(scene,[jets[0],jets[2],...surfaces.tips]),renderFlight=flightCamera(r,asphalt)
 function view(orient=true){
  const angle=yaw+orbit.x,elevation=clamp(pitch+orbit.y,-1.25,1.29)
- if(orient)hero.rotation.y=yaw
+ if(orient)hero.rotation.y=yaw+pilot.facing
  const surge=novaAge<1.65?Math.sin(Math.PI*Math.pow(novaAge/1.65,.63)):0
  const cinematic=dash?Math.sin(dash.elapsed/dash.duration*Math.PI):0
  const rush=T.MathUtils.smoothstep(speed,8,57)
@@ -1126,6 +1129,8 @@ function view(orient=true){
  const frameShift=new V((1-shoulder)*(1.29*precision+.58*footCam),-.55*precision-.83*footCam-.51*precision*shoulder,-1.06*precision-.98*footCam-2.6*chase-.89*precision*shoulder)
  frameShift.applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(new V(0,1,0),angle)
  off.add(frameShift)
+ // Follow the smaller suit closer at street level, with room to see the road.
+ off.multiplyScalar(1-.16*precision-.17*footCam-.09*rush)
  // Swing to a three-quarter view to reveal both hands and the landing point.
  const hold=grab.camera
  if(hold>.001){
@@ -1141,7 +1146,7 @@ function view(orient=true){
  cam.position.y=Math.max(.82,cam.position.y)
  const distance=blocked(pos,cam.position,.25)
  if(distance<1)cam.position.copy(pos).addScaledVector(off,Math.max(.18,distance-.04))
- cam.rotation.set(elevation-.109+.05*footCam-surge*.165-rush*.058,angle,-bank*(.076+rush*.19-.061*precision)-rollSide*.054*envelope(roll),'YXZ')
+ cam.rotation.set(elevation-.109+.016*footCam-surge*.165-rush*.058,angle,-bank*(.076+rush*.19-.061*precision)-rollSide*.054*envelope(roll),'YXZ')
  if(hold>.001){
  const base=cam.quaternion.clone()
  const focus=new V(0,.17,-1.53).applyAxisAngle(up,angle).add(pos)
@@ -1158,6 +1163,7 @@ function view(orient=true){
  cam.fov=59+5*envelope(roll)+surge*14+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
 }
+const cameraRay=new V(),toEnemy=new V()
 function tick(dt){
  survival+=dt
  if(freeze>0){freeze-=dt;return}
@@ -1182,6 +1188,11 @@ function tick(dt){
  driveY+=smooth*(clamp(tiltY+vertical,-1,1)-driveY)
  if(rx||ry)orbit.look(-rx*dt*2.9,-ry*dt*1.85)
  const surgeRoll=envelope(roll)
+ // Carry the running heading into powered flight without snapping the camera.
+ if(cruise>0&&pilot.ground&&pilot.move>.3&&!orbit.pinned){
+ const heading=pilot.takeHeading()
+ yaw+=heading;orbit.x-=heading
+ }
  const startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
  bank+=(clamp(driveX+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
@@ -1192,12 +1203,15 @@ function tick(dt){
  else if(!standing){
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
  pitch+=(driveY*1.04-pitch)*dt*5
+ }else if(pilot.landing&&!pilot.jump){
+ pitch*=Math.exp(-dt*6)
  }else if(tilt&&!pad.active){
  yaw-=ax*dt*1.65
  pitch=clamp(pitch+ay*dt*1.25,-1.13,1.13)
  }
+ if(pilot.ground)speed=0
  speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)*ops.agility))
- pilot.movePilot(dt,{yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
+ pilot.movePilot(dt,{yaw,pitch,look:orbit.x,aiming:!!(orbit.pinned||keys.fire||keys.trigger||keys.KeyF||pad.fire),x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
  active:novaAge>.85&&!dash&&!grab.active&&(melee<=0||roll>0)})
  if(shock.visible){
  shockTime=Math.max(0,shockTime-dt)
@@ -1213,7 +1227,8 @@ function tick(dt){
  $('stance').textContent=pilot.ground||pilot.jump?'LAUNCH':pilot.landing?'ABORT':'LAND'
  $('jump').hidden=!pilot.ground
  const easeCam=1-Math.exp(-dt*6)
- footCam+=((pilot.ground||pilot.jump?1:0)-footCam)*easeCam
+ const nearDeck=pilot.landing?1-T.MathUtils.smoothstep(pos.y-pilot.floor(pos,pos.y+.5)-feet,0,8):0
+ footCam+=((pilot.ground||pilot.jump?1:nearDeck)-footCam)*easeCam
  precision+=((standing?1:0)-precision)*easeCam
  $('pad').dataset.gait=pilot.ground?(pilot.move>5?'RUN':'WALK'):'HOVER'
  if(Math.abs(pos.x)>515||Math.abs(pos.z)>725){yaw+=Math.PI;pos.x=clamp(pos.x,-514,514);pos.z=clamp(pos.z,-724,724);message('Returning to the city')}
@@ -1246,7 +1261,7 @@ function tick(dt){
  arms[0].rotation.x=-.63;arms[1].rotation.x=.43
  legs[0].rotation.x=1.15;knees[0].rotation.x=-1.27
  }else if(pilot.impact>0){
- const brace=Math.sin(Math.PI*pilot.impact/.38)
+ const brace=pilot.brace*Math.sin(Math.PI*pilot.impact/.38)
  body.rotation.x-=brace*.54;body.rotation.y-=brace*.45
  legs[0].rotation.x+=brace*.63;arms[1].rotation.x+=brace*.87
  }
@@ -1288,6 +1303,7 @@ function tick(dt){
  emitters[i].elbow.rotation.x+=.84*k
  }
  }else if(roll>0&&!standing)applyRoll(body,arms,legs,jets,pitch,bank,roll,rollSide)
+ if(!grab.active&&!dash&&roll<=0)pilot.settlePose(dt,cruise)
  surfaces.update(dt,speed,cruise,bank,!!dash||grab.reaching,surgeRoll,!pilot.ground)
  motion.base(dt,!dash&&!grab.active&&roll<=0&&novaAge>1,speed,cam,pos)
  grab.pose()
@@ -1297,12 +1313,20 @@ function tick(dt){
  }
  view(!grab.active)
  grab.draw(cam,time)
+ cameraRay.subVectors(pos,cam.position).normalize()
  let lock=null,best=Infinity,nearest=null,range=meleeReach(),next=null,closest=Infinity
  for(const f of foes){
  f.stealth=ops.stealth
  f.cloaked=f.commander===1&&ops.scan<=0&&time%6<3&&f.wind<=0
- f.hull.visible=!f.cloaked
  if(!f.grabbed)flyEnemy(f,dt,time,pos,blocked,shoot)
+ // A nearby enemy behind the pilot can engulf the camera at touchdown.
+ f.hull.visible=!f.cloaked
+ if(footCam>.12&&!f.grabbed){
+ toEnemy.subVectors(f.g.position,cam.position)
+ const depth=toEnemy.dot(cameraRay)
+ const radius=(f.type===7?3.55:2.7)*f.spec.scale
+ if(depth<cam.position.distanceTo(pos)-.25&&depth> -radius&&toEnemy.lengthSq()-depth*depth<radius*radius)f.hull.visible=false
+ }
  if(f.open>0)f.open-=dt
  if(f.sentry&&!f.shadow){
  f.shadow=pilot.shadow.clone()
@@ -1433,7 +1457,7 @@ function tick(dt){
  $('score').textContent='◆ '+Math.max(0,hp)+'  /  '+kills+(kills===1?' KILL':' KILLS')+'  ·  '+Math.round((cruise===0&&speed<4?pilot.move:speed)*3.6)+' km/h'
  if(ops.mode==='rush')$('mission').textContent=clock(survival)+'  ·  WAVE '+wave+'  ·  '+points+' PTS'
  ops.update(dt,time,yaw+orbit.x,lock)
- if(ops.mode==='practice')$('mission').textContent=ops.drill==='focus'?'TRAINING   /   FOCUS':'TRAINING   /   AERIAL GRAB'
+ if(ops.mode==='practice')$('mission').textContent=ops.drill==='movement'?(pilot.ground?'GROUND':pilot.landing?'DESCENT':cruise?'FLIGHT':'HOVER'):ops.drill==='focus'?'TRAINING   /   FOCUS':'TRAINING   /   AERIAL GRAB'
  else if(ops.mode!=='rush')$('mission').textContent=(pilot.ground?'GROUND':cruise===0?'HOVER':'FLIGHT')+'  ·  LV '+(1+Math.floor(ops.profile.xp/100))+'  ·  '+ops.profile.credits+' CR'
  $('nova').style.setProperty('--energy',energy+'%')
  $('nova').classList.toggle('charged',energy>=100)
@@ -1454,16 +1478,16 @@ const equip=modules({body,part,group,shell,steel,metal,brass,graphite,cyan,ring,
 const shock=new T.Mesh(new T.RingGeometry(.79,1,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9eeaff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
 let shockTime=0
 shock.visible=false;scene.add(shock)
-const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
+const pilot=locomotion({pos,lot:currentLot,separateCars:traffic.separate,body,helmet,legs,knees,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
  const heavy=landingSpeed>35
  const nearby=foes.filter(f=>f.sentry&&pos.distanceTo(f.g.position)<35).sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))
  if(nearby.length&&!orbit.pinned&&!orbit.free){orbit.target=nearby[0]}
  shake=heavy?.34:.13
  if(heavy){
- shock.position.copy(pos);shock.position.y-=2.025;shock.visible=true;shockTime=.38
+ shock.position.copy(pos);shock.position.y-=feet-.115;shock.visible=true;shockTime=.38
  }
  if(heavy)engine?.impact('ground',0,0)
- burst(pos.clone().add(new V(0,-1.89,0)),false,true,heavy)
+ burst(pos.clone().add(new V(0,.25-feet,0)),false,true,heavy)
  for(const f of [...foes]){
  const d=pos.distanceTo(f.g.position)
  if(d<(heavy?15:8)&&blocked(pos,f.g.position)===1){
@@ -1547,7 +1571,7 @@ function frame(now){
  else if(!time){
  const small=app.clientWidth<581
  cam.fov=48;cam.updateProjectionMatrix()
- cam.position.copy(pos).add(new V(small?0:-1.38,small?-.9:.32,small?6.7:3.36))
+ cam.position.copy(pos).add(new V(small?0:-.77,small?-.5:.18,small?3.75:1.88))
  cam.rotation.set(-.08,0,0)
  hero.rotation.y=-.68+.07*Math.sin(now*.00031);pose(-.19,.07,0)
  legs[0].rotation.x=-.49;legs[1].rotation.x=.12;arms[0].rotation.x=.33;arms[1].rotation.x=-.42;body.position.y=Math.sin(now*.002)*.075

@@ -14,6 +14,8 @@ Movement controls and Focus are on the left. Scan and combat actions are on the 
 
 In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to resume tilt steering.
 
+Try the [movement drill](http://localhost:8080/?practice=movement) or append `?practice=movement` to the game URL. You start above an avenue without enemies. Tap **Land** to descend or **Abort** to pull up. On foot, push forward to follow the camera. With Focus, move sideways to strafe. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
+
 Tap the speed readout to brake into hover. At zero throttle, use the stick for translation even in tilt mode. Move a little for precision or push to the edge to run. Use the throttle to leave hover and steer into a climb or dive. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
 
 Fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.

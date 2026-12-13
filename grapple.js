@@ -6,7 +6,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const MAX_HOLD=3.2
 
 // Two-bone solution, with an outward elbow pole. The palm socket sits
-// 69 cm below the elbow in the suit's neutral pose.
+// 0.69 model units below the elbow in the suit's neutral pose.
 function armSolver(){
  const hand=new V(),axis=new V(),pole=new V(),forearm=new V(),upper=new V()
  const a=.6,b=.69
@@ -83,7 +83,7 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  if(f.h<=0||!foes.includes(f)){cancel();return}
  age+=dt
  const scale=f.spec.scale,ship=f.type===6
- const reach=ship?6.39:1.02+.78*scale
+ const reach=ship?5.94:.68+.74*scale
  if(state==='reach'){
  const n=smoothstep(age,0,travel)
  next.copy(p).addScaledVector(dir,-reach)
@@ -112,7 +112,7 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  const brace=smoothstep(carry,0,.16)
  const drive=state==='drive'?smoothstep(age,0,.14):0
  next.copy(pos).addScaledVector(dir,reach-.19*brace+.22*drive)
- next.y+=.08+.08*Math.sin(carry*5)+.16*drive
+ next.y+=.26-.57*scale+.04*Math.sin(carry*5)+.16*drive
  next.lerpVectors(p,next,brace)
  if(blocked(pos,next,.75)<1||blocked(p,next,.75)<1){
  cancel();return

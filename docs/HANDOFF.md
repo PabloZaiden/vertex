@@ -14,7 +14,15 @@ Se actualizaron las referencias al repositorio y a GitHub Pages tras el cambio d
 
 ## Qué retomar primero
 
-**Validar la cámara libre en hardware real.** El usuario probó un mando y detectó que el stick derecho también cambiaba el rumbo y heredaba la inversión del vuelo. Se corrigió en `e39f0af`. La simulación cubre la separación. Falta el veredicto del jugador sobre esa versión en mando y teléfono. Si la sesión arranca sin hardware, se puede reproducir la secuencia en Chromium, revisar la cámara y preparar una comparación. Registrar por separado qué se simuló y qué se probó físicamente.
+**Vuelo, calle y despegue.** El usuario dio por bastante buena la dirección en vuelo y priorizó la escala y el movimiento a pie. En esta rama el traje pasó de unos 3,36 a 1,88 m frente a autos de 4,42 m de largo y 1,40 m de alto. La escala también afecta la cámara, los apoyos, los contactos del agarre, los objetivos de calle y azotea y la altura de los impactos. Las casetas de techo forman parte de la colisión. Se conservan los botones.
+
+Abrir `?practice=movement` en el servidor local. Empezar a 17 m, aterrizar en la avenida, doblar la cámara 90°, caminar y correr hacia adelante, soltar, saltar y acelerar en carrera. Repetir con Launch para entrar en hover y con Abort en descenso. Con foco o disparando se puede avanzar de costado. En vuelo la cámara sigue siendo independiente.
+
+Pasaron `npm run build` y las nueve pruebas de `npm test`. Tras el último ajuste de visibilidad del Hound se recompiló y se repitió `node campaign.test.cjs`. Se revisaron las capturas del aterrizaje, carrera junto a autos y azotea en Chromium a 844 × 390.
+
+La prueba nueva `node movement.test.cjs` verifica la secuencia en Chromium y guarda capturas de calle, carrera y azotea. Queda probar en teléfono y mando reales el frenado ante autos, el giro corto y el empalme de carrera a vuelo. Las zancadas son procedurales y aún falta fijar cada pie al terreno irregular. Los autos usan volúmenes simples y parte del mobiliario sigue siendo visual. Antes de retomar el combate, comparar esos puntos con el mismo recorrido.
+
+**Otra prueba pendiente en hardware real.** El usuario probó un mando y detectó que el stick derecho también cambiaba el rumbo y heredaba la inversión del vuelo. Se corrigió en `e39f0af`. La simulación cubre la separación. Falta el veredicto del jugador sobre esa versión en mando y teléfono. Si la sesión arranca sin hardware, se puede reproducir la secuencia en Chromium, revisar la cámara y preparar una comparación. Registrar por separado qué se simuló y qué se probó físicamente.
 
 ### Decisiones que ya tomó el usuario
 
@@ -43,7 +51,7 @@ Para cada hallazgo anotar commit, dispositivo, SO, navegador, mando u orientaci�
 
 ## Qué funciona y qué evidencia tenemos
 
-**Última comprobación automatizada.** En un clon limpio de `e39f0af` sobre Ubuntu 24.04 x86-64, con Node 24.24.0 y npm 11.21.3, pasaron `npm ci`, `npm run build` y los ocho programas de `npm test`. El HTML recompilado coincidió byte por byte con el versionado. Esta integración agrega documentación, selección de Node y un comando de servidor. Mantiene el mismo juego.
+**Comprobación de la base anterior.** En un clon limpio de `e39f0af` sobre Ubuntu 24.04 x86-64, con Node 24.24.0 y npm 11.21.3, pasaron `npm ci`, `npm run build` y los ocho programas de `npm test`. El HTML recompilado coincidió byte por byte con el versionado. Esta integración agrega documentación, selección de Node y un comando de servidor. Mantiene el mismo juego.
 
 | Área | Estado jugable y evidencia |
 | --- | --- |

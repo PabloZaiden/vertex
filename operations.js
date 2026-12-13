@@ -1,3 +1,4 @@
+import {feet,streetHeight} from './locomotion.js'
 import * as T from 'three'
 import {districts,grid,sector,suits,parts,power,tasks,loadPilot} from './districts.js'
 import {escort,airPatrols} from './encounters.js'
@@ -20,13 +21,13 @@ export function operations(api){
  let tracking=null
  const env=scenery(api),profile=loadPilot()
  const drill=new URLSearchParams(location.search).get('practice')
- const practice=drill==='grip'||drill==='focus'
+ const practice=drill==='movement'||drill==='grip'||drill==='focus'
  const data={protection,drill,mode:practice?'practice':'campaign',kind:'',index:0,stage:0,scan:0,target:null,auto:false,ready:false,profile,paused:false}
  let chosen=0,route=[],progress=0,phaseTime=0,clock=0,group=[],started=false,gate=0,radioTime=0,incident=0,incidentAt=0,active=false,story=false,storage=true
  const anchors=districts.map(d=>{
- const candidates=api.buildings.filter(b=>b.parts.length===1&&b.height>34&&sector(b)===districts.indexOf(d))
+ const candidates=api.buildings.filter(b=>!b.landmark&&b.height>34&&sector(b)===districts.indexOf(d))
  const lot=candidates.sort((a,b)=>Math.hypot(a.x-d.roof[0],a.z-d.roof[1])-Math.hypot(b.x-d.roof[0],b.z-d.roof[1]))[0]
- return new V(lot.x+2,lot.height+2.42,lot.z-6)
+ return new V(lot.x+2,lot.height+.28+feet,lot.z-6)
  })
  const cachePoints=districts.map(d=>new V(d.x-44,155,d.z+44))
  const cacheMarks=cachePoints.map((p,i)=>{
@@ -70,6 +71,12 @@ export function operations(api){
  }
  function describe(){
  if(data.mode==='practice'){
+ if(drill==='movement'){
+ $('record').textContent='PRACTICE   /   MOVEMENT'
+ $('info').textContent='Land on the avenue. Walk, run or jump. Tap Launch to hover or raise the throttle to fly.'
+ $('tip').textContent='Drag to look · Push forward to run where you look on foot'
+ return
+ }
  if(drill==='focus'){
  $('record').textContent='BLACKOUT   /   TARGET FOCUS'
  $('info').textContent='Tap Focus to track a rival. Eliminate it to switch targets. Tap Free to release the camera.'
@@ -100,7 +107,7 @@ export function operations(api){
  apply()
  document.body.classList.toggle('drill',data.mode==='practice')
  if(data.mode==='practice'){
- const targets=drill==='focus'?[[0,0,126,114,0,1],[1,-27,132,101,0,2],[4,32,122,93,0,3]]:[[0,0,52,120,0,1]]
+ const targets=drill==='movement'?[]:drill==='focus'?[[0,0,126,114,0,1],[1,-27,132,101,0,2],[4,32,122,93,0,3]]:[[0,0,52,120,0,1]]
  group=api.spawn(targets,1)
  for(const f of group)f.practice=true
  }else if(data.mode==='campaign'&&profile.chapter<6){
@@ -128,7 +135,7 @@ export function operations(api){
  group=[];progress=phaseTime=gate=0;started=false;data.auto=false
  const i=data.index,d=selected(),k=data.kind=route[data.stage],roof=anchors[i]
  data.target=roof.clone()
- if(k==='street'||k==='ground'||k==='breach')data.target.set(d.x,2.36,d.z)
+ if(k==='street'||k==='ground'||k==='breach')data.target.set(d.x,streetHeight,d.z)
  if(k==='boss'||k==='saboteurs'||k==='patrol')data.target.set(d.x,k==='boss'&&i===3?8:143,d.z)
  if(k==='rescue')data.target.set(d.x,135,d.z-45)
  if(k==='cache')data.target.copy(cachePoints[i])
@@ -396,7 +403,7 @@ export function operations(api){
  if(tab==='guide'){
  box.innerHTML=`<h2>Pilot handbook</h2>
  <p><b>Flight</b> · Steer, set speed and focus on the left. Attack on the right. Tap the speed readout to brake. In tilt mode, hold the left stick to steer and release it to resume tilt. Push the touch stick up to climb and down to dive. Pause to adjust gamepad and keyboard pitch. Tilt uses its own calibration. Drag or use the right stick to look around. Up always looks up. Tap Focus, press T or click R3 to track an enemy. Tap a different enemy to switch. Focus tracks with the camera. Fly where the cyan radar arrow points, even while firing. Tap Free to bring the camera back behind you. Destroying the target or losing sight of it switches to another clear target.</p>
- <p><b>Ground</b> · Land from altitude to send a shockwave through nearby enemies. Nudge the stick to walk or push to its edge to run. Drag or use the right stick to aim. Jump or launch back into the air. Move the throttle to take off.</p>
+ <p><b>Ground</b> · Land from altitude to send a shockwave through nearby enemies. Nudge the stick to walk or push to its edge to run. Push forward to run where you look. Focus to strafe. Tap Jump to hop, Launch to hover or raise the throttle to fly out of a run. Tap Abort to stop a descent.</p>
  <p><b>Operations</b> · Tap the objective for assisted flight. Steering cancels it. Scan to see threats behind buildings. Hold Punch for a hook and spinning kick. Tap Chain after a melee kill to jump to the next opponent within 82 m. After two missile hits (four on a commander), tap Rush within 91 m. Tap Return during the last 0.65 seconds of a homing warning to send the missile back. Dodge a commander pulse when the wave reaches you. Every third locked shot launches a four-missile salvo. A perfect dodge readies a salvo immediately. Within 42 m of an airborne fighter, tap Grab for a slam or hold, drag and release to throw. Dodge cancels. On keyboard hold G and steer with WASD. Dodge just before impact for double damage.</p>
  <p><b>Keyboard</b> · WASD steer or move, ↑ ↓ throttle, Shift hover, Space boost, L land, J jump, Q dodge, E punch, G grab, F fire, R Nova, C scan, M map.</p>
  <button id="voice">IRIS voice · ${profile.voice?'On':'Off'}</button>`
@@ -485,7 +492,7 @@ export function operations(api){
  $('atlas').onclick=open;$('back').onclick=close
  for(const id of ['chart','bay','guide'])$(id).onclick=()=>{consoleTab(id);$('opsBody').scrollTop=0}
  $('scan').onclick=scan
- const landTarget=()=>active&&['street','ground','breach'].includes(data.kind)&&Math.hypot(pos.x-selected().x,pos.z-selected().z)<39?new V(selected().x,2.36,selected().z):null
+ const landTarget=()=>active&&['street','ground','breach'].includes(data.kind)&&Math.hypot(pos.x-selected().x,pos.z-selected().z)<39?new V(selected().x,streetHeight,selected().z):null
  $('stance').onclick=()=>{data.auto=false;api.unlock();pilot.land(landTarget())}
  $('jump').onclick=pilot.jumpUp
  for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
@@ -496,7 +503,7 @@ export function operations(api){
  function nav(dt,yaw,pitch){
  if(!data.auto||!data.target)return null
  const k=data.kind,landing=['street','breach','ground'].includes(k)
- const t=landing?new V(selected().x,2.36,selected().z):data.target
+ const t=landing?new V(selected().x,streetHeight,selected().z):data.target
  const dx=t.x-pos.x,dz=t.z-pos.z,flat=Math.hypot(dx,dz)
 
  const stop=landing?15:k==='race'||k==='extract'?8:k==='rescue'?48:k==='cache'?35:k==='convoy'?44:68

@@ -1,0 +1,72 @@
+const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/strict')
+;(async()=>{
+ const chrome=(await import('@sparticuz/chromium')).default
+ const browser=await require('playwright').chromium.launch({executablePath:await chrome.executablePath(),args:chrome.args})
+ try{
+ const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true})
+ const errors=[]
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
+ p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
+ const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
+ window.api={pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ stick(x,y){drag=77;jx=x;jy=y},
+ step(n){while(n--){body.position.y=0;tick(1/60)}},
+ paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
+ `)
+ const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
+ await p.goto('file://'+process.cwd()+'/shell.html?practice=movement')
+ await p.addScriptTag({content:js})
+ await p.waitForFunction(()=>window.api!=null,null,{timeout:60000})
+ await p.tap('#touch')
+ await p.evaluate(()=>api.step(20))
+ await p.tap('#stance')
+ async function shot(name){
+ await p.evaluate(()=>api.paint())
+ await p.screenshot({path:'/tmp/vertex-motion-'+name+'.png'})
+ }
+ const height=await p.evaluate(()=>{
+ const {pilot,pos,step,ops,foes,hero}=api
+ if(ops.mode!=='practice'||foes.length)throw Error('Unexpected enemies')
+ step(125)
+ if(!pilot.ground||Math.abs(pos.y-1.2534)>.02)throw Error('Street height '+pos.y)
+ return hero.scale.y*3.36
+ })
+ assert.ok(height>1.8&&height<1.95)
+ await shot('standing')
+ await p.evaluate(()=>{api.stick(0,1);api.step(27)})
+ await shot('run')
+ await p.evaluate(()=>{
+ const {pilot,pos,step,orbit,stick,release,cam,setCruise,feet}=api
+ if(pilot.move<5.9||pilot.move>6.3)throw Error('Run '+pilot.move)
+ release();step(18)
+ if(pilot.move>.05)throw Error('Sliding')
+ pilot.jumpUp();step(18)
+ if(pos.y<2.3||pos.y>2.65)throw Error('Jump height '+pos.y)
+ step(35)
+ if(!pilot.ground)throw Error('Jump did not land')
+ orbit.look(Math.PI/2,0)
+ const x=pos.x
+ stick(0,1);step(24)
+ if(pos.x>x-1||Math.abs(pilot.facing-Math.PI/2)>.1)throw Error('Camera relative run')
+ const start=pos.clone()
+ setCruise(120);step(6)
+ if(pilot.ground||pos.y<start.y+.6||pos.x>=start.x)throw Error('Running launch')
+ release();step(48)
+ if(pos.y<5)throw Error('Flight failed')
+ pilot.land();step(4);pilot.land();step(40)
+ if(pilot.ground||pilot.landing)throw Error('Abort failed')
+ api.reset();pos.set(22,155,110);pilot.land();step(300)
+ if(!pilot.ground||pos.y<6||Math.abs(pos.y-pilot.floor(pos)-feet)>.02||cam.position.distanceTo(pos)<3)throw Error('Roof landing '+pos.y)
+ })
+ await shot('roof')
+ await p.tap('#stance')
+ await p.evaluate(()=>{
+ const {step,pos,pilot}=api
+ const h=pos.y
+ step(50)
+ if(pilot.ground||pilot.landing||pos.y-h<3||pos.y-h>5)throw Error('Launch to hover')
+ })
+ assert.deepEqual(errors,[])
+ console.log('OK — human scale, street, run, jump, turn, running launch, abort, rooftop, hover')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

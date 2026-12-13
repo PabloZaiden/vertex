@@ -142,11 +142,21 @@ export function streets(scene,texture,asphalt,heights,cam){
  const make=(geo,mat)=>{const mesh=new T.InstancedMesh(geo,mat,110);mesh.frustumCulled=false;scene.add(mesh);return mesh}
  const paint=make(paintGeometry,new T.MeshPhysicalMaterial({vertexColors:true,roughness:.29,metalness:.56,clearcoat:.73,clearcoatRoughness:.19}))
  const trim=make(trimGeometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.28}))
+ const pilotPosition=new T.Vector3()
  for(const layer of [paint,trim]){
  layer.castShadow=layer.receiveShadow=true
  layer.material.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 streetPos;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n streetPos=(instanceMatrix*vec4(transformed,1.)).xyz;')
- shader.fragmentShader='varying vec3 streetPos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ shader.uniforms.pilotPosition={value:pilotPosition}
+ shader.fragmentShader='uniform vec3 pilotPosition; varying vec3 streetPos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ // Dither just the part of a passing car that crosses the view of the pilot.
+ vec3 ray=pilotPosition-cameraPosition;
+ vec3 rel=streetPos-cameraPosition;
+ float t=dot(ray,rel)/max(.01,dot(ray,ray));
+ if(t>0. && t<1. && pilotPosition.y<3.){
+ float mask=smoothstep(.34,.84,length((rel-t*ray)*vec3(1.,.48,1.))/t);
+ if(fract(dot(floor(gl_FragCoord.xy),vec2(.75488,.56984)))>mix(.19,1.,mask))discard;
+ }
  float fade=mix(.17,.86,smoothstep(.12,1.17,streetPos.y));
  outgoingLight*=vec3(.88,.91,1.)*fade;
  if(diffuseColor.r>.89&&streetPos.y<.72&&streetPos.y>.64)outgoingLight+=vec3(1.8,1.4,.96);
@@ -167,7 +177,11 @@ export function streets(scene,texture,asphalt,heights,cam){
  const m=new T.Matrix4()
  const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),4.1)
  let last=0
- return (time,p)=>{
+ // Keep collision proxies only for nearby vehicles, including those behind the camera.
+ const nearby=[]
+ function draw(time,p){
+ pilotPosition.copy(p)
+ nearby.length=0
  const dt=Math.min(.1,Math.max(0,time-last))
  last=time
  cam.updateMatrixWorld()
@@ -186,7 +200,10 @@ export function streets(scene,texture,asphalt,heights,cam){
  car.delay=(car.delay||0)+loss
  z+=loss
  }
- if(p.y<3.1&&Math.abs(car.x-p.x)<1.52&&Math.abs(p.z-z)<2.7)continue
+ if(p.y<7&&Math.abs(car.x-p.x)<8&&Math.abs(p.z-z)<10){
+ car.worldZ=z
+ nearby.push(car)
+ }
  const dist=Math.hypot(car.x-p.x,z-p.z,p.y)
  if(dist>192)continue
  const detailed=dist<109&&nearSlots<110
@@ -204,4 +221,14 @@ export function streets(scene,texture,asphalt,heights,cam){
  shadows.count=paint.count=trim.count=n;fast.count=distant
  for(const obj of [paint,trim,fast,shadows]){obj.instanceMatrix.needsUpdate=true;if(obj.instanceColor)obj.instanceColor.needsUpdate=true}
  }
+ draw.separate=p=>{
+ for(const car of nearby){
+ const dx=p.x-car.x,dz=p.z-car.worldZ
+ const x=1.29-Math.abs(dx),z=2.57-Math.abs(dz)
+ if(x<=0||z<=0)continue
+ if(x<z)p.x+=Math.sign(dx||1)*x
+ else p.z+=Math.sign(dz||1)*z
+ }
+ }
+ return draw
 }

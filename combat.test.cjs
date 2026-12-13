@@ -12,10 +12,10 @@ function blockedAll(p,q,padding=0,contact=null){
  const dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z
  let limit=1
  for(const t of towers){
- if(Math.min(p.y,q.y)>t.h+2||Math.abs(p.x-t.x)>t.w/2+padding+Math.abs(dx)||Math.abs(p.z-t.z)>t.d/2+padding+Math.abs(dz))continue
+ if(Math.min(p.y,q.y)>t.h+.28||Math.abs(p.x-t.x)>t.w/2+padding+Math.abs(dx)||Math.abs(p.z-t.z)>t.d/2+padding+Math.abs(dz))continue
  const x=t.w/2+padding,z=t.d/2+padding
  let a=(t.x-x-p.x)/(dx||.000001),b=(t.x+x-p.x)/(dx||.000001),c=(t.z-z-p.z)/(dz||.000001),d=(t.z+z-p.z)/(dz||.000001)
- const top=t.h+2
+ const top=t.h+.28
  const start=Math.max(0,Math.min(a,b),Math.min(c,d),dy<0?(top-p.y)/dy:0)
  const end=Math.min(1,Math.max(a,b),Math.max(c,d),dy>0?(top-p.y)/dy:1)
  if(start<=end&&start<limit){

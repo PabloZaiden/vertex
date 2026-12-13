@@ -116,7 +116,7 @@ export function cityKit(scene,buildings,cam){
  }
  for(const [i,b] of buildings.entries()){
  const {x,z,w,d,h}=b.parts[0]
- if(b.parts.length===1){
+ if(!b.landmark){
  if(i%4===1) tank(b,x-5,h+.29,z+4)
  vent(b,x+3,h+.28,z+5,Math.PI)
  }
