@@ -4,6 +4,8 @@ Explore six districts in Free Roam, complete the Campaign or fight waves in Surv
 
 ## Play
 
+[Play Vertex in your browser](https://pablozaiden.github.io/vertice/)
+
 The standalone `index.html` includes the game and its textures. To serve it locally, run `python3 -m http.server 8080` and open http://localhost:8080. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
 Slide the right-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
@@ -23,6 +25,8 @@ Drag to steer and aim. Tap an enemy to lock on. Hold Punch to chain attacks. Dod
 - In Free Roam, use the radar map to pick a district marked **Patrol** and tap **Intercept**. Clearing both fighters pays 35 XP and 55 credits. Break away at full speed to lose pursuit. Starting a contract clears roaming enemies.
 
 ## Development
+
+Every push to `main` runs the Pages workflow. It builds the standalone game from source and publishes only `index.html`.
 
 Install Node.js and npm, then run `npm ci` and `npm run build` to rebuild `index.html` from `shell.html`, `game.js`, and the game modules.
 
