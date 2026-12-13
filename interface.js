@@ -2,8 +2,13 @@
 export function mount(){
  const $=id=>document.getElementById(id)
  $('menu').querySelector('small').textContent='NORTH BAY   /   FLIGHT OPERATIONS'
- $('title').insertAdjacentHTML('afterend',`<div id="modes" role="group" aria-label="Game mode">
- <button data-mode="campaign">Campaign</button><button data-mode="roam">Free Roam</button><button data-mode="rush">Survival</button></div>`)
+ $('title').insertAdjacentHTML('afterend',`<div id="modes">
+ <div id="playType" role="group" aria-label="Play type">
+ <button id="fullGame" aria-controls="gameModes">Full Game</button><button id="practice" aria-controls="drills">Practice</button></div>
+ <div id="gameModes" role="group" aria-label="Game mode">
+ <button data-mode="campaign">Campaign</button><button data-mode="roam">Free Roam</button><button data-mode="rush">Survival</button></div>
+ <div id="drills" role="group" aria-label="Practice drill" hidden>
+ <button data-drill="movement">Movement</button><button data-drill="focus">Target Focus</button><button data-drill="grip">Air Grab</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
  <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>
  <button id="objective" hidden></button>
@@ -33,9 +38,13 @@ export function mount(){
  #pitchOptions label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 7px;margin:0;cursor:pointer;font-size:11px}
  #pitchOptions input{margin:0;width:15px;height:15px}
  #pitchOptions label:has(:checked){color:var(--ice)}
- #modes{display:flex;gap:3px;border-radius:10px;background:#050f1eca;border:1px solid #c1e3fa38;padding:3px}
- #modes button{font-size:12px;padding:9px 12px;border:0;background:none;color:#c4dbea}
- #modes button[aria-pressed=true],#console button.selected{color:#0a1b29;background:var(--ice)}
+ #modes{width:min(100%,326px);flex:none}
+ #modes>div{display:flex;gap:3px;border-radius:10px;background:#050f1eca;border:1px solid #c1e3fa38;padding:3px}
+ #modes #playType{margin-bottom:4px;background:transparent;border:0;padding:0}
+ #menu #modes #playType button{flex:1;text-transform:uppercase;letter-spacing:1.3px;font-size:11px;border-radius:6px 6px 0 0;border-bottom:2px solid #c1e3fa40;background:#071525ad}
+ #menu #modes #playType button[aria-pressed=true]{background:#103443ed;color:var(--ice);border-color:currentColor}
+ #menu #modes button{flex:auto;font-size:12px;padding:9px 5px;white-space:nowrap;border:0;background:none;color:#c4dbea}
+ #menu #modes button[aria-pressed=true],#console button.selected{color:#0a1b29;background:var(--ice)}
  #hud #atlas,#scan,#stance,#jump,#grab{position:absolute;z-index:2;padding:0;display:grid;place-items:center;background:#03182bd9;border:1px solid #93eafa99;border-radius:15px;font:bold 10px monospace;letter-spacing:.7px;width:62px;height:40px}
  #hud #atlas{top:78px;left:var(--edge);width:clamp(68px,21dvh,106px);height:clamp(68px,21dvh,106px);border:0;border-radius:50%;background:none;align-content:end;padding-bottom:1px;font-size:9px;text-shadow:0 1px 3px #000}
  #hud #atlas:active,#hud #scan.on,#hud #stance:active,#hud #jump:active{color:#03131e;background:var(--ice)}
@@ -75,6 +84,13 @@ export function mount(){
  #opsBody button:disabled{opacity:.55;cursor:default}
  #opsBody b{color:#ffcc88}
  #opsBody small{line-height:1.5}
+ @media(max-height:460px){
+ #menu{justify-content:safe center}
+ #menu h1{font-size:clamp(32px,12vh,52px);margin:3px 0 6px}
+ #menu #modes button{padding:7px 4px}
+ #menu #info{margin-bottom:7px}
+ #menu #tip{margin-top:2px}
+ }
  @media(max-height:360px){
  #menu #info{font-size:11px;line-height:1.35;margin:4px 0 9px;min-height:29px}
  #menu #tip{font-size:10px;margin-top:0}
@@ -102,7 +118,7 @@ export function mount(){
  #objective{max-width:47%}
  }
  @media(max-height:360px) and (max-width:580px){
- #menu{background:linear-gradient(90deg,#04101cf7,#081523cc 38%,transparent 82%);justify-content:center}
+ #menu{background:linear-gradient(90deg,#04101cf7,#081523cc 38%,transparent 82%);justify-content:safe center}
  #menu #info,#menu #tip{max-width:60%}
  }
  /* Keep touch targets full size while reducing their visual footprint. */

@@ -12,6 +12,10 @@ Se actualizaron las referencias al repositorio y a GitHub Pages tras el cambio d
 
 **Ajuste táctil posterior.** En vuelo, a mitad de recorrido la entrada pasó del 50 % al 32,5 % del máximo y en el borde conserva el 100 %. Pasaron npm run build y npm test, con pruebas de altura y sensibilidad con y sin foco. Evaluar en celular las correcciones pequeñas a 160 km/h.
 
+**Menú de inicio y pausa.** Full Game agrupa Campaign, Free Roam y Survival. Practice agrupa Movement, Target Focus y Air Grab. Al cambiar de modo se reinicia la partida activa y se conserva el progreso guardado. En la misma sesión vuelve a la última elección de cada sección. Se mantienen los enlaces directos y en HTTP se sincroniza el parámetro `practice` sin recargar.
+
+Se verificaron el build, la navegación del HTML compilado en Chromium, la interfaz móvil y el cambio de práctica con un capítulo guardado. La prueba de combate falló en el giro con sensor simulado mientras corría otro Chromium y pasó al repetirla sola. Falta validar la navegación en un celular real.
+
 ## Qué retomar primero
 
 **Vuelo, calle y despegue.** El usuario dio por bastante buena la dirección en vuelo y priorizó la escala y el movimiento a pie. En esta rama el traje pasó de unos 3,36 a 1,88 m frente a autos de 4,42 m de largo y 1,40 m de alto. La escala también afecta la cámara, los apoyos, los contactos del agarre, los objetivos de calle y azotea y la altura de los impactos. Las casetas de techo forman parte de la colisión. Se conservan los botones.

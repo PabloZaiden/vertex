@@ -22,7 +22,7 @@ export function operations(api){
  const env=scenery(api),profile=loadPilot()
  const drill=new URLSearchParams(location.search).get('practice')
  const practice=drill==='movement'||drill==='grip'||drill==='focus'
- const data={protection,drill,mode:practice?'practice':'campaign',kind:'',index:0,stage:0,scan:0,target:null,auto:false,ready:false,profile,paused:false}
+ const data={protection,drill:practice?drill:null,mode:practice?'practice':'campaign',kind:'',index:0,stage:0,scan:0,target:null,auto:false,ready:false,profile,paused:false}
  let chosen=0,route=[],progress=0,phaseTime=0,clock=0,group=[],started=false,gate=0,radioTime=0,incident=0,incidentAt=0,active=false,story=false,storage=true
  const anchors=districts.map(d=>{
  const candidates=api.buildings.filter(b=>!b.landmark&&b.height>34&&sector(b)===districts.indexOf(d))
@@ -70,14 +70,22 @@ export function operations(api){
  data.stealth=model===3
  }
  function describe(){
+ const training=data.mode==='practice'
+ $('fullGame').setAttribute('aria-pressed',!training)
+ $('practice').setAttribute('aria-pressed',training)
+ $('gameModes').hidden=training
+ $('drills').hidden=!training
+ for(const button of document.querySelectorAll('#modes [data-mode],#modes [data-drill]')){
+ button.setAttribute('aria-pressed',training?button.dataset.drill===data.drill:button.dataset.mode===data.mode)
+ }
  if(data.mode==='practice'){
- if(drill==='movement'){
+ if(data.drill==='movement'){
  $('record').textContent='PRACTICE   /   MOVEMENT'
  $('info').textContent='Land on the avenue. Walk, run or jump. Tap Launch to hover or raise the throttle to fly.'
  $('tip').textContent='Drag to look · Push forward to run where you look on foot'
  return
  }
- if(drill==='focus'){
+ if(data.drill==='focus'){
  $('record').textContent='BLACKOUT   /   TARGET FOCUS'
  $('info').textContent='Tap Focus to track a rival. Eliminate it to switch targets. Tap Free to release the camera.'
  $('tip').textContent='Practice · No progress saved · T on keyboard or R3 on gamepad'
@@ -88,7 +96,6 @@ export function operations(api){
  $('tip').textContent='Practice · No progress saved · G + WASD on keyboard'
  return
  }
- for(const button of document.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',button.dataset.mode===data.mode)
  const d=districts[profile.chapter]
  const campaign=data.mode==='campaign'
  $('record').textContent=data.mode==='rush'?'BEST  '+api.best():campaign?(d?'CHAPTER 0'+(profile.chapter+1)+' / 06   ·   '+d.title.toUpperCase():'CAMPAIGN COMPLETE'):'OPEN CITY  /  '+profile.caches.length+' OF 6 CACHES'
@@ -107,7 +114,7 @@ export function operations(api){
  apply()
  document.body.classList.toggle('drill',data.mode==='practice')
  if(data.mode==='practice'){
- const targets=drill==='movement'?[]:drill==='focus'?[[0,0,126,114,0,1],[1,-27,132,101,0,2],[4,32,122,93,0,3]]:[[0,0,52,120,0,1]]
+ const targets=data.drill==='movement'?[]:data.drill==='focus'?[[0,0,126,114,0,1],[1,-27,132,101,0,2],[4,32,122,93,0,3]]:[[0,0,52,120,0,1]]
  group=api.spawn(targets,1)
  for(const f of group)f.practice=true
  }else if(data.mode==='campaign'&&profile.chapter<6){
@@ -336,7 +343,7 @@ export function operations(api){
  function update(dt,time,yaw,lock){
  if(data.mode==='practice'){
  $('objective').hidden=false
- const prompt=foes.length?(drill==='focus'?'Targets '+foes.length+'/3 · Restart':'Grab drill · Restart'):'Repeat drill'
+ const prompt=foes.length?(data.drill==='focus'?'Targets '+foes.length+'/3 · Restart':'Grab drill · Restart'):'Repeat drill'
  if($('objective').textContent!==prompt)$('objective').textContent=prompt
  env.update({mode:data.mode,time,pos,target:null,kind:'',scanning:0,restored:profile.cleared,anchors})
  return
@@ -495,11 +502,23 @@ export function operations(api){
  const landTarget=()=>active&&['street','ground','breach'].includes(data.kind)&&Math.hypot(pos.x-selected().x,pos.z-selected().z)<39?new V(selected().x,streetHeight,selected().z):null
  $('stance').onclick=()=>{data.auto=false;api.unlock();pilot.land(landTarget())}
  $('jump').onclick=pilot.jumpUp
- for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
- if(data.mode===b.dataset.mode)return
- data.mode=b.dataset.mode
- api.restart();$('title').textContent='VERTEX';describe()
+ let lastGame='campaign',lastDrill=data.drill||'movement'
+ function selectMode(mode,drill=null){
+ if(data.mode===mode&&data.drill===drill)return
+ if(drill)lastDrill=drill
+ else lastGame=mode
+ data.mode=mode;data.drill=drill
+ const url=new URL(location.href)
+ if(drill)url.searchParams.set('practice',drill)
+ else url.searchParams.delete('practice')
+ // Local files and embedded previews may restrict history changes.
+ if(url.protocol==='http:'||url.protocol==='https:')history.replaceState(history.state,'',url)
+ api.restart();$('title').textContent='VERTEX'
  }
+ $('fullGame').onclick=()=>selectMode(lastGame)
+ $('practice').onclick=()=>selectMode('practice',lastDrill)
+ for(const b of document.querySelectorAll('#modes [data-mode]'))b.onclick=()=>selectMode(b.dataset.mode)
+ for(const b of document.querySelectorAll('#modes [data-drill]'))b.onclick=()=>selectMode('practice',b.dataset.drill)
  function nav(dt,yaw,pitch){
  if(!data.auto||!data.target)return null
  const k=data.kind,landing=['street','breach','ground'].includes(k)

@@ -8,6 +8,8 @@ Explore six districts in Free Roam, complete the Campaign or fight waves in Surv
 
 [Play Vertex in your browser](https://pablozaiden.github.io/vertex/)
 
+In the main or pause menu, choose **Full Game** for Campaign, Free Roam or Survival, or **Practice** for Movement, Target Focus or Air Grab. Pick a mode, then start with Tilt controls, Joystick or Play on a gamepad. Switching modes ends the current run and keeps saved campaign checkpoints. Each section remembers your last choice until you reload.
+
 The standalone `index.html` includes the game and its textures. After installing dependencies, run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
 Movement controls and Focus are on the left. Scan and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.

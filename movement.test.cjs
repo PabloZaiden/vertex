@@ -15,8 +15,24 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  `)
  const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
  await p.goto('file://'+process.cwd()+'/shell.html?practice=movement')
+ await p.evaluate(()=>localStorage.setItem('vertex.pilot.v1',JSON.stringify({chapter:1,step:0,credits:75,parts:[0,0,0,0,0,0]})))
  await p.addScriptTag({content:js})
  await p.waitForFunction(()=>window.api!=null,null,{timeout:60000})
+ // Direct practice links and in-menu changes share the same simulation.
+ const selected=async selector=>assert.equal(await p.getAttribute(selector,'aria-pressed'),'true',selector)
+ await selected('#practice')
+ await selected('[data-drill=movement]')
+ const saved=await p.evaluate(()=>localStorage.getItem('vertex.pilot.v1'))
+ await p.tap('#fullGame')
+ await selected('[data-mode=campaign]')
+ assert.equal(await p.evaluate(()=>api.ops.profile.chapter),1)
+ await p.tap('[data-mode=roam]')
+ await p.tap('#practice')
+ for(const [drill,count] of [['focus',3],['grip',1],['movement',0]]){
+ await p.tap('[data-drill='+drill+']')
+ await selected('[data-drill='+drill+']')
+ assert.deepEqual(await p.evaluate(()=>[api.ops.mode,api.ops.drill,api.foes.length]),['practice',drill,count])
+ }
  await p.tap('#touch')
  await p.evaluate(()=>api.step(20))
  await p.tap('#stance')
@@ -66,7 +82,12 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  step(50)
  if(pilot.ground||pilot.landing||pos.y-h<3||pos.y-h>5)throw Error('Launch to hover')
  })
+ await p.tap('#pause')
+ await p.tap('#fullGame')
+ await selected('[data-mode=roam]')
+ assert.equal(await p.evaluate(()=>api.ops.mode),'roam')
+ assert.equal(await p.evaluate(()=>localStorage.getItem('vertex.pilot.v1')),saved)
  assert.deepEqual(errors,[])
- console.log('OK — human scale, street, run, jump, turn, running launch, abort, rooftop, hover')
+ console.log('OK — practice menu, saved chapter, human scale, street, run, jump, turn, running launch, abort, rooftop, hover')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
