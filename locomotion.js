@@ -42,15 +42,15 @@ export function locomotion({pos,lot,body,helmet,legs,knees,arms,jets,setCruise,c
  state.jump=12;state.ground=false;state.landing=true
  cue('jump')
  }
- function move(dt,{yaw,pitch,x,y,speed,cruise,roll,side,active,locked}){
+ function move(dt,{yaw,pitch,x,y,speed,cruise,roll,side,active}){
  state.impact=Math.max(0,state.impact-dt)
  if(cruise>0&&(state.ground||state.landing)){
  state.lift=.6;state.ground=state.landing=false;state.aim=null;state.jump=0
  }
  const low=cruise===0&&speed<4
  const strafe=low||state.ground||state.landing
- const a=locked??yaw
- const forward=new V(-Math.sin(a),0,-Math.cos(a)),right=new V(Math.cos(a),0,-Math.sin(a))
+ // The suit owns the movement axes, even when the camera looks behind it.
+ const forward=new V(-Math.sin(yaw),0,-Math.cos(yaw)),right=new V(Math.cos(yaw),0,-Math.sin(yaw))
  const was=pos.clone()
  const surface=floor(pos,pos.y+.5)
  const input=Math.min(1,Math.hypot(x,y))

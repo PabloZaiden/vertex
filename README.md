@@ -8,7 +8,7 @@ Explore six districts in Free Roam, complete the Campaign or fight waves in Surv
 
 The standalone `index.html` includes the game and its textures. To serve it locally, run `python3 -m http.server 8080` and open http://localhost:8080. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
-Slide the right-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
+Movement controls are on the left. Focus, scan and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
 
 Tap the speed readout to brake into hover. At zero throttle, use the stick for translation even in tilt mode. Move a little for precision or push to the edge to run. Aim upward or downward as you move forward in hover to adjust altitude. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
 
@@ -26,7 +26,7 @@ Drag to steer and aim. Tap an enemy to lock on. Hold Punch to chain attacks. Dod
 
 ## Focus drill
 
-Open [the three-target drill](http://localhost:8080/?practice=focus) or append `?practice=focus` to the game URL. Press **Focus**, **T** or **R3** on a standard gamepad. Tap a specific enemy to switch. Tap **Free**, tap the same enemy again or toggle with T or R3 to release the camera. Steering and dodging retain explicit focus. The camera holds through brief obstructions, then switches to another clear target after 1.1 seconds out of sight, on a kill or beyond 245 m. If none is available, it returns to free look. The practice targets move without attacking and do not award campaign progress.
+Open [the three-target drill](http://localhost:8080/?practice=focus) or append `?practice=focus` to the game URL. Press **Focus**, **T** or **R3** on a standard gamepad. Tap a specific enemy to switch. Tap **Free**, tap the same enemy again or toggle with T or R3 to release the camera. Focus tracks the enemy with the camera. The cyan radar arrow shows where your suit points. Steering, accelerating, dodging and turning 180° keep the camera on your target. Releasing focus returns the camera behind you without changing course. The camera holds through brief obstructions, then switches to another clear target after 1.1 seconds out of sight, on a kill or beyond 245 m. If none is available, it returns to free look. The practice targets move without attacking and do not award campaign progress.
 
 ## Air grab drill
 

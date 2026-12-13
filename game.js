@@ -729,10 +729,7 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
  foes,pos,blocked,
  enabled:()=>playing&&!ops.paused&&!grab.active&&turnTime<=0,
  view:()=>({yaw:yaw+orbit.x,pitch:pitch+orbit.y}),
- releaseView(x,y){
- yaw+=x;pitch=clamp(pitch+y,-1.18,1.18);previous=null
- dragTime=1.2
- },
+ releaseView(){previous=null},
  onFocus(f){
  if(!f){message('No clear target');notice=.62;return}
  ops.auto=false;buildingAim=null;previous=f
@@ -904,7 +901,6 @@ function hitEnemy(f,amount,close=false,special=false){
  else{
  const handoff=foes.filter(o=>o!==f&&o.h>0&&!o.cloaked&&pos.distanceTo(o.g.position)<82&&blocked(pos,o.g.position)===1)
  .sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))[0]
- if(cruise===0){yaw+=orbit.x;pitch=clamp(pitch+orbit.y,-1.15,1.15);orbit.x=orbit.y=0}
  orbit.target=cruise===0&&handoff?handoff:null
  }
  if(close&&orbit.target&&link>0)orbit.target.chaseUntil=time+1.55
@@ -941,7 +937,7 @@ function receiveHit(amount){
 function incoming(dt){
  hostile.update(dt,pos,cam,receiveHit)
  pulse.update(dt,foes,shots.length>0||novaAge<1)
- const danger=drawRadar(pos,yaw+orbit.x,foes,shots,orbit.target||previous,time)
+ const danger=drawRadar(pos,yaw+orbit.x,foes,shots,orbit.target||previous,time,orbit.x)
  if(pulse.eta>0){
  $('alert').textContent='PULSE  /  '+(pulse.eta<.68?'DODGE NOW':pulse.eta.toFixed(1)+' s')
  $('alert').classList.toggle('urgent',pulse.eta<.68)
@@ -1123,7 +1119,7 @@ const dressBoss=regalia({group,shell,part,steel,metal,ring,red,combinePanels,sce
 const trails=exhaust(scene,[jets[0],jets[2],...surfaces.tips]),renderFlight=flightCamera(r,asphalt)
 function view(orient=true){
  const angle=yaw+orbit.x,elevation=clamp(pitch+orbit.y,-1.25,1.29)
- if(orient)hero.rotation.y=yaw+((keys.fire||keys.KeyF||cruise===0)?orbit.x*(1-envelope(roll)):0)
+ if(orient)hero.rotation.y=yaw
  const surge=novaAge<1.65?Math.sin(Math.PI*Math.pow(novaAge/1.65,.63)):0
  const cinematic=dash?Math.sin(dash.elapsed/dash.duration*Math.PI):0
  const rush=T.MathUtils.smoothstep(speed,8,57)
@@ -1184,6 +1180,7 @@ function tick(dt){
  driveY+=smooth*(clamp(drag!=null?jy:(fine?0:ay)+(keys.KeyW?1:0)-(keys.KeyS?1:0),-1,1)-driveY)
  dragTime-=dt
  const surgeRoll=envelope(roll)
+ const startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
  bank+=(clamp(driveX+dragBank+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
  dragBank*=Math.exp(-dt*5)
@@ -1196,13 +1193,13 @@ function tick(dt){
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
  if(dragTime>0)pitch=clamp(pitch+driveY*dt*1.25,-1.18,1.18)
  else pitch+=(driveY*1.04-pitch)*dt*5
- }else if(tilt&&!orbit.target){
+ }else if(tilt){
  yaw-=ax*dt*1.65
  pitch=clamp(pitch+ay*dt*1.25,-1.13,1.13)
  }
  speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)*ops.agility))
  pilot.movePilot(dt,{yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
- active:novaAge>.85&&!dash&&!grab.active&&(melee<=0||roll>0),locked:orbit.target?yaw+orbit.x:null})
+ active:novaAge>.85&&!dash&&!grab.active&&(melee<=0||roll>0)})
  if(shock.visible){
  shockTime=Math.max(0,shockTime-dt)
  shock.visible=shockTime>0
@@ -1295,7 +1292,10 @@ function tick(dt){
  surfaces.update(dt,speed,cruise,bank,!!dash||grab.reaching,surgeRoll,!pilot.ground)
  motion.base(dt,!dash&&!grab.active&&roll<=0&&novaAge>1,speed,cam,pos)
  grab.pose()
- if(!grab.active)orbit.update(dt,pos,yaw,pitch)
+ if(!grab.active){
+ orbit.compensate(yaw-startYaw,pitch-startPitch)
+ orbit.update(dt,pos,yaw,pitch)
+ }
  view(!grab.active)
  grab.draw(cam,time)
  let lock=null,best=Infinity,nearest=null,range=meleeReach(),next=null,closest=Infinity
@@ -1453,7 +1453,7 @@ shock.visible=false;scene.add(shock)
 const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
  const heavy=landingSpeed>35
  const nearby=foes.filter(f=>f.sentry&&pos.distanceTo(f.g.position)<35).sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))
- if(nearby.length&&!orbit.pinned&&!orbit.free){orbit.target=nearby[0];pitch=0}
+ if(nearby.length&&!orbit.pinned&&!orbit.free){orbit.target=nearby[0]}
  shake=heavy?.34:.13
  if(heavy){
  shock.position.copy(pos);shock.position.y-=2.025;shock.visible=true;shockTime=.38

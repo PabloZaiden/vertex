@@ -1,5 +1,5 @@
 const fs=require('node:fs')
-const js=require('esbuild').buildSync({stdin:{contents:`import {display} from './display.js';display(document.querySelector('#app'),console.log)`,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
+const js=require('esbuild').buildSync({stdin:{contents:`import {mount} from './interface.js';import {display} from './display.js';mount();display(document.querySelector('#app'),console.log)`,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
 ;(async()=>{
  const c=(await import('@sparticuz/chromium')).default
  const browser=await require('playwright').chromium.launch({executablePath:await c.executablePath(),args:c.args})
@@ -24,6 +24,27 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {display} from '.
  Object.assign(pinch,{touches:[{},{}],scale:1.3})
  if(el.dispatchEvent(pinch))throw Error('Pinch')
  })
+ await page.evaluate(()=>{
+ for(const id of ['hud','jump','grab','pad','atlas','scan'])document.getElementById(id).hidden=false
+ document.getElementById('menu').hidden=true
+ })
+ for(const [width,height] of [[844,390],[740,360],[640,320],[568,320],[480,320],[390,844],[320,568]]){
+ await page.setViewportSize({width,height})
+ await page.evaluate(()=>{
+ const left=['lever','pad','reverse','dodge','stance','jump'],right=['fire','hit','nova','scan','grab','focus']
+ const items=[]
+ for(const id of [...left,...right,'atlas']){
+ const el=document.getElementById(id),r=el.getBoundingClientRect()
+ const fail=why=>{throw Error(innerWidth+'×'+innerHeight+' '+id+' '+why)}
+ if(r.width<44||r.height<44||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight)fail('out of bounds or too small')
+ if(id!=='atlas'&&(left.includes(id)?r.right>innerWidth/2:r.left<innerWidth/2))fail('wrong thumb')
+ for(const [name,b] of items)if(r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)fail('overlaps '+name)
+ items.push([id,r])
+ if(!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))fail('cannot tap center')
+ }
+ })
+ }
+ console.log('OK — mobile controls in landscape and portrait')
  console.log('OK — fullscreen, exit and simulated gestures')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

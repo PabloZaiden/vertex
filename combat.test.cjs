@@ -66,8 +66,42 @@ function blockedAll(p,q,padding=0,contact=null){
  other.cloaked=true
  for(let i=0;i<12;i++)track()
  if(orbit.pinned||orbit.target||!orbit.free)throw Error('Locked to an invisible target')
+ })
+ await page.evaluate(()=>{
+ const {reset,pos,foes,orbit,tick,setCruise,hold,hero}=test
+ reset()
+ pos.set(0,184,100)
+ const target=foes[0]
+ target.g.position.set(90,198,100)
+ target.stun=target.wait=10
+ orbit.pin(target)
+ for(let i=0;i<36;i++)tick(1/60)
+ if(Math.abs(orbit.x+Math.PI/2)>.04||Math.abs(hero.rotation.y)>.001)throw Error('Side focus rotated hovering pilot')
+ setCruise(180);hold('fire')
+ for(let i=0;i<23;i++)tick(1/60)
+ if(pos.z>94||Math.abs(pos.x)>.001||Math.abs(pos.y-184)>.001||Math.abs(hero.rotation.y)>.001)throw Error('Focused launch or firing redirected thrust')
+ test.release()
+ })
+ await page.tap('#reverse')
+ await page.evaluate(()=>{
+ const {orbit,pos,foes,hero,tick,state}=test
+ const target=orbit.target
+ for(let i=0;i<30;i++){
+ tick(1/60)
+ const d=target.g.position.clone().sub(pos)
+ const error=Math.atan2(-d.x,-d.z)-state().yaw-orbit.x
+ if(Math.cos(error)<.97||orbit.target!==target)throw Error('Camera followed the half-turn instead of the rival')
+ }
+ const before=pos.clone()
+ for(let i=0;i<12;i++)tick(1/60)
+ if(pos.z-before.z<6||Math.abs(pos.x-before.x)>.001||Math.cos(hero.rotation.y)>-.999)throw Error('Focused reverse did not reverse flight')
+ orbit.unlock()
+ const start=pos.clone()
+ for(let i=0;i<90;i++)tick(1/60)
+ if(Math.abs(pos.x-start.x)>.001||pos.z-start.z<60||Math.abs(orbit.x)>.02||Math.abs(orbit.y)>.02)throw Error('Unlock altered course or failed to recenter')
  test.pause()
  })
+ console.log('OK — independent takeoff, firing, half-turn and camera return')
  console.log('OK — 3-target drill, actual missile kill, brief and sustained cover, cloak')
  await page.evaluate(()=>{
  const api=window.test
@@ -99,7 +133,7 @@ function blockedAll(p,q,padding=0,contact=null){
  console.log('24,000 collision checks',collisionTimes)
  const reverse=page.locator('#reverse')
  const pad=await page.locator('#pad').boundingBox(),button=await reverse.boundingBox()
- if(button.x+button.width>pad.x)throw Error('180 overlaps joystick')
+ if(pad.x+pad.width>button.x)throw Error('180 overlaps joystick')
  await reverse.tap()
  await page.evaluate(()=>{
  const api=test,initial=api.state().yaw
@@ -109,7 +143,7 @@ function blockedAll(p,q,padding=0,contact=null){
  })
  const session=await page.context().newCDPSession(page)
  const gas=await page.locator('#throttle').boundingBox()
- if(gas.height<=gas.width||pad.x+pad.width>gas.x)throw Error('Vertical throttle layout')
+ if(gas.height<=gas.width||gas.x+gas.width>pad.x)throw Error('Vertical throttle layout')
  const center=(r,id)=>({x:r.x+r.width/2,y:r.y+r.height/2,id})
  const turbo={x:gas.x+gas.width/2,y:gas.y+12,id:1},turn=center(button,2)
  const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
@@ -380,11 +414,12 @@ function blockedAll(p,q,padding=0,contact=null){
  current.g.position.set(0,185,-300);step(2)
  if(!orbit.pinned||orbit.target===current)throw Error('Out of range handoff')
  step(25)
- const a=state().yaw+orbit.x,b=state().pitch+orbit.y
+ const {yaw:a,pitch:b}=state(),x=orbit.x,y=orbit.y
  let r3=true
  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{mapping:'standard',buttons:{11:{pressed:r3}}}]})
  orbit.poll();orbit.poll()
  if(!orbit.free||orbit.target||Math.abs(state().yaw-a)>.001||Math.abs(state().pitch-b)>.001)throw Error('R3 unlock changed heading')
+ if(orbit.x!==x||orbit.y!==y)throw Error('Camera snapped on unlock')
  orbit.assist(foes[0])
  if(orbit.target)throw Error('Free look auto locked')
  r3=false;orbit.poll();r3=true;orbit.poll()

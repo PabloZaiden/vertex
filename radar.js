@@ -5,7 +5,7 @@ export function radar(canvas,alert,warning){
  const path=(x,y,r,a=0,b=tau)=>{ctx.beginPath();ctx.arc(x,y,r,a,b)}
  const dot=(x,y,r,color)=>{path(x,y,r);ctx.fillStyle=color;ctx.fill()}
  const direction=(p,pos,yaw)=>Math.atan2(p.x-pos.x,pos.z-p.z)+yaw
- return function(pos,yaw,foes,shots,target,time){
+ return function(pos,yaw,foes,shots,target,time,heading=0){
  ctx.setTransform(2,0,0,2,108,108)
  ctx.clearRect(-54,-54,108,108)
  dot(0,0,51,'#041322cc')
@@ -26,7 +26,11 @@ export function radar(canvas,alert,warning){
  }
  if(target===f){path(x,y,6);ctx.strokeStyle='white';ctx.stroke()}
  }
- ctx.fillStyle='#87ffff';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,5);ctx.lineTo(0,3);ctx.lineTo(-4,5);ctx.fill()
+ // The field of view stays up. The cyan arrow follows the suit.
+ ctx.save();ctx.rotate(heading)
+ ctx.fillStyle='#87ffff';ctx.strokeStyle='#041322';ctx.lineWidth=1.2
+ ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath()
+ ctx.stroke();ctx.fill();ctx.restore()
  let lead=null,count=0
  for(const s of shots){
  if(s.evaded)continue

@@ -22,8 +22,9 @@ export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocu
  sync();onFocus(f)
  },
  unlock(){
- releaseView(state.x,state.y)
- state.free=true;state.pinned=false;state.target=null;state.x=state.y=lost=0
+ // Retain the current framing and ease back behind the pilot in update().
+ releaseView()
+ state.free=true;state.pinned=false;state.target=null;lost=0
  sync()
  },
  toggle(){
@@ -47,6 +48,12 @@ export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocu
  if(pressed&&!r3)state.toggle()
  r3=pressed
  }catch{padAvailable=false}
+ },
+ compensate(dx,dy){
+ // Cancel pilot rotation before smoothing target motion in world space.
+ if(!state.pinned)return
+ state.x=wrap(state.x-dx)
+ state.y-=dy
  },
  update(dt,pos,yaw,pitch){
  let f=state.target
@@ -105,15 +112,9 @@ export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocu
  if(!pointer.moved&&Math.hypot(dx,dy)<5)return
  pointer.moved=true
  const a=-dx*5.6/hud.clientWidth,b=-dy*2.7/hud.clientHeight
- if(state.pinned){
- // Change the flight vector under the camera without dropping the lock.
+ if(!state.pinned)state.target=null
  const delta=steer(a,b)
- if(delta){state.x=wrap(state.x-delta.x);state.y-=delta.y}
- }else{
- state.target=null
- steer(state.x+a,state.y+b)
- state.x=state.y=0
- }
+ if(delta)state.compensate(delta.x,delta.y)
  pointer.x=e.clientX;pointer.y=e.clientY
  })
  hud.addEventListener('pointerup',e=>{
