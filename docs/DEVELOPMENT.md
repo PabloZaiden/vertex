@@ -9,8 +9,8 @@ El repositorio es público. Para clonar, compilar, probar y jugar localmente alc
 Para las pruebas automatizadas usar Linux x86-64. El entorno de referencia se verificó en Ubuntu 24.04 con Node 24 y npm 11. El workflow también usa Node 24. Si usás nvm, después de clonar y antes de instalar las dependencias ejecutá `nvm install` y `nvm use` en el repositorio para leer [`.nvmrc`](../.nvmrc).
 
 ```sh
-git clone --branch main https://github.com/PabloZaiden/vertice.git
-cd vertice
+git clone --branch main https://github.com/PabloZaiden/vertex.git
+cd vertex
 git status -sb
 node --version
 npm --version
@@ -24,7 +24,7 @@ npm start
 - `npm ci` instala las versiones del lockfile. Incluir las dependencias de desarrollo. Si el entorno omite esas dependencias, usar `npm ci --include=dev`. Three.js, esbuild, http-server, Playwright y Chromium llegan por npm. No se requiere una instalación global de estas herramientas.
 - La compilación genera un HTML autónomo con la lógica, los gráficos y el audio. En un clon limpio la comparación debe salir sin diferencias. Durante el desarrollo, revisar y guardar el cambio generado junto con sus fuentes. No editar el bundle a mano.
 - `npm start` sirve el directorio por loopback, sin caché. Usar la URL que imprime, normalmente [127.0.0.1:8080](http://127.0.0.1:8080/). Para elegir otro puerto, `npm start -- -p 8090`. Se detiene con Ctrl+C. Tras editar, volver a ejecutar `npm run build` en otra terminal y recargar. No hay recompilación automática.
-- Para jugar en otro dispositivo usar [Pages](https://pablozaiden.github.io/vertice/) o una previsualización HTTPS de confianza. En un entorno remoto reenviar el puerto de forma privada. El localhost del teléfono es el propio teléfono. El gyro necesita permiso y contexto seguro. Abrir el juego en una pestaña del navegador, activar audio con una interacción y probar en horizontal.
+- Para jugar en otro dispositivo usar [Pages](https://pablozaiden.github.io/vertex/) o una previsualización HTTPS de confianza. En un entorno remoto reenviar el puerto de forma privada. El localhost del teléfono es el propio teléfono. El gyro necesita permiso y contexto seguro. Abrir el juego en una pestaña del navegador, activar audio con una interacción y probar en horizontal.
 
 ## Verificación
 
@@ -71,7 +71,7 @@ El perfil está en `localStorage` bajo `vertex.pilot.v1`, el récord en `vertice
 
 ## Publicación y recuperación de una sesión interrumpida
 
-El [workflow Publish Vertex](../.github/workflows/pages.yml) corre cuando se sube a `main` o por ejecución manual. Hace `npm ci` y `npm run build`, y publica únicamente `_site/index.html`. Las pruebas se ejecutan aparte. Verificar la [lista de ejecuciones](https://github.com/PabloZaiden/vertice/actions/workflows/pages.yml) del commit concreto. Un push exitoso por sí solo no prueba que Pages esté actualizado.
+El [workflow Publish Vertex](../.github/workflows/pages.yml) corre cuando se sube a `main` o por ejecución manual. Hace `npm ci` y `npm run build`, y publica únicamente `_site/index.html`. Las pruebas se ejecutan aparte. Verificar la [lista de ejecuciones](https://github.com/PabloZaiden/vertex/actions/workflows/pages.yml) del commit concreto. Un push exitoso por sí solo no prueba que Pages esté actualizado.
 
 Para consultar desde una terminal con GitHub CLI autenticado, usar estos comandos en la versión de `main` que se quiere verificar.
 
@@ -85,7 +85,7 @@ gh run list --workflow pages.yml --commit "$(git rev-parse HEAD)" --limit 3
 Si una ejecución está en curso, seguirla con `gh run watch ID --exit-status`. En caso de fallo, `gh run view ID --log-failed`. Para verificar los bytes publicados después del deploy, reconstruir esa revisión localmente y comparar con una descarga sin caché.
 
 ```sh
-curl -fsSL "https://pablozaiden.github.io/vertice/?v=$(git rev-parse --short HEAD)" | cmp - index.html
+curl -fsSL "https://pablozaiden.github.io/vertex/?v=$(git rev-parse --short HEAD)" | cmp - index.html
 ```
 
 Si difieren, comprobar rama, commit, estado del deploy y propagación de la caché antes de considerar otro push. Para contribuir se necesita acceso de escritura a GitHub. Credenciales y tokens permanecen fuera del repositorio.

@@ -1,6 +1,6 @@
 # Vertex · Inicio para una sesión nueva
 
-Este repositorio es `PabloZaiden/vertice`. El juego se llama **Vertex**. La base compartida es `main`. Se puede retomar desde un clon independiente, sin el chat anterior ni el workspace donde se creó.
+Este repositorio es `PabloZaiden/vertex`. El juego se llama **Vertex**. La base compartida es `main`. Se puede retomar desde un clon independiente, sin el chat anterior ni el workspace donde se creó.
 
 1. Leé [Continuidad de Vertex](docs/HANDOFF.md). Incluye el último cambio jugable, las decisiones de producto, las pruebas en curso y la próxima tarea sugerida.
 2. Revisá `git status -sb`, `git log -5 --oneline --decorate` y, si hay remoto, `git fetch origin`. Compará con `origin/main` antes de repetir una operación interrumpida. Conservá el trabajo local que encuentres.

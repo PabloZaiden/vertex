@@ -1,10 +1,12 @@
 # Continuidad de Vertex
 
-**Corte del 13 de diciembre de 2026.** La base de desarrollo es [main](https://github.com/PabloZaiden/vertice/tree/main). El último cambio de jugabilidad de este corte es [e39f0af](https://github.com/PabloZaiden/vertice/commit/e39f0af). La integración conserva los nueve commits que estaban en `feature/blackout-grapple`. Si hay commits posteriores, revisar su efecto antes de usar este diagnóstico.
+**Corte del 13 de diciembre de 2026.** La base de desarrollo es [main](https://github.com/PabloZaiden/vertex/tree/main). El último cambio de jugabilidad de este corte es [e39f0af](https://github.com/PabloZaiden/vertex/commit/e39f0af). La integración conserva los nueve commits que estaban en `feature/blackout-grapple`. Si hay commits posteriores, revisar su efecto antes de usar este diagnóstico.
 
 **Cambio de presentación posterior:** se agregó el icono original de Vertex como `logo.svg`, favicon y recurso de inicio para iPhone; `shell.html` enlaza los tres y `index.html` se recompiló. `npm ci` y `npm run build` pasaron. Falta comprobar la apariencia en pestañas y en la pantalla de inicio de un iPhone real. Los controles y la próxima prueba de cámara descritos abajo siguen pendientes.
 
-[Arrancar el entorno](DEVELOPMENT.md) · [Jugar](https://pablozaiden.github.io/vertice/) · [Controles](../README.md) · [Plan de largo plazo](PLAN-AAA.md)
+Se actualizaron las referencias al repositorio y a GitHub Pages tras el cambio de nombre a `vertex`. Ambos destinos respondieron con HTTP 200. Se conserva la clave histórica del récord para mantener las partidas existentes.
+
+[Arrancar el entorno](DEVELOPMENT.md) · [Jugar](https://pablozaiden.github.io/vertex/) · [Controles](../README.md) · [Plan de largo plazo](PLAN-AAA.md)
 
 ## Qué retomar primero
 
@@ -27,10 +29,10 @@ Esta decisión sobre cámara reemplaza la indicación anterior de dirigir al per
 
 Usar una ventana nueva o un perfil de prueba si se necesita reproducir los valores por defecto. El navegador recuerda las preferencias. En una versión local, usar las mismas rutas con el origen del servidor local.
 
-1. **[Tres blancos](https://pablozaiden.github.io/vertice/?practice=focus).** Sin foco, llevar la velocidad a unos 160 km/h. Mantener el stick izquierdo atrás y a la izquierda mientras se mira abajo y a la derecha. Comprobar que se gana altura y que la flecha del radar y la trayectoria siguen al traje. Soltar solo el derecho. Observar si el retorno de cámara interfiere con apuntar o produce un salto.
+1. **[Tres blancos](https://pablozaiden.github.io/vertex/?practice=focus).** Sin foco, llevar la velocidad a unos 160 km/h. Mantener el stick izquierdo atrás y a la izquierda mientras se mira abajo y a la derecha. Comprobar que se gana altura y que la flecha del radar y la trayectoria siguen al traje. Soltar solo el derecho. Observar si el retorno de cámara interfiere con apuntar o produce un salto.
 2. **Con foco.** Fijar un rival lateral, acelerar, disparar, esquivar en curva y girar 180°. Verificar que el enemigo siga encuadrado, que el traje pueda alejarse y que al soltar el foco conserve el rumbo. Repetir al matar un rival y al pasar tras una torre. Los tres blancos de práctica no atacan. Para amenazas reales usar Survival.
 3. **Móvil.** Repetir primero con dos dedos y después con inclinación y arrastre. Probar cámara del teléfono a ambos lados, recalibrar después de rotar y comprobar la alternativa sin permisos. Con mando, cambiar a táctil y desconectar durante un agarre. Verificar que no quede un ataque pulsado.
-4. **[Agarre aéreo](https://pablozaiden.github.io/vertice/?practice=grip).** Un Reaper a corta distancia. Tocar Grab para un golpe hacia abajo. Mantener para sujetar, orientar, soltar contra una fachada y repetir cancelando con Dodge. En mando usar Y / △ y cualquiera de los sticks. Revisar manos, encuadre, trayectoria prevista, contacto y duración del sonido. En combate normal probar también el choque con otro enemigo.
+4. **[Agarre aéreo](https://pablozaiden.github.io/vertex/?practice=grip).** Un Reaper a corta distancia. Tocar Grab para un golpe hacia abajo. Mantener para sujetar, orientar, soltar contra una fachada y repetir cancelando con Dodge. En mando usar Y / △ y cualquiera de los sticks. Revisar manos, encuadre, trayectoria prevista, contacto y duración del sonido. En combate normal probar también el choque con otro enemigo.
 5. **Sesión normal.** Arrancar en frío, acelerar por primera vez, frenar a hover, aterrizar en calle y azotea, caminar, combatir y volver a despegar. Repetir en caliente. Comparar respuesta, tirones, legibilidad, sonido y temperatura con el mismo recorrido y dispositivo.
 
 Para cada hallazgo anotar commit, dispositivo, SO, navegador, mando u orientación, valores de inversión, ruta, maniobra, esperado, observado y frecuencia. Adjuntar video continuo o capturas comparables cuando sea posible. Conservar el punto de partida antes de cambiar algo.

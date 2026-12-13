@@ -6,7 +6,7 @@ Explore six districts in Free Roam, complete the Campaign or fight waves in Surv
 
 ## Play
 
-[Play Vertex in your browser](https://pablozaiden.github.io/vertice/)
+[Play Vertex in your browser](https://pablozaiden.github.io/vertex/)
 
 The standalone `index.html` includes the game and its textures. After installing dependencies, run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
