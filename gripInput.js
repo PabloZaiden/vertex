@@ -25,9 +25,13 @@ export function gripInput(grip,start){
  }
  el.onpointercancel=el.onlostpointercapture=e=>{if(e.pointerId===pointer?.id)cancel()}
  window.addEventListener('blur',cancel)
- function update(canGrab,keys){
- if(!grip.active){key=false;pointer=null}
- if(key)grip.aim(+!!keys.KeyD- +!!keys.KeyA,+!!keys.KeyW- +!!keys.KeyS)
+ function update(canGrab,keys,pad){
+ if(!grip.active){key=false;pointer=null;pad.grabbing=false}
+ if(key&&pad.grabbing){
+ const [lx,ly,rx,ry]=pad.axes
+ if(rx||ry)grip.aim(rx,-ry)
+ else grip.aim(lx,-ly)
+ }else if(key)grip.aim(+!!keys.KeyD- +!!keys.KeyA,+!!keys.KeyW- +!!keys.KeyS)
  el.hidden=!grip.active&&!canGrab
  el.textContent=grip.active?'RELEASE':'GRAB'
  hud.classList.toggle('gripping',grip.active)

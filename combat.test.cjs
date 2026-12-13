@@ -26,7 +26,7 @@ function blockedAll(p,q,padding=0,contact=null){
  return limit
 }
 
- window.test={ops,pilot,setCruise,blockedAll,steer:(x,y)=>{ax=x;ay=y},stick:(x,y)=>{drag=99;jx=x;jy=y},hostile,hero,traffic,body,pause,release,burst,particles,draw:()=>{showFire(fx);renderFlight(scene,cam,speed)},wave:()=>wave,nova,charge,city,buildings,blocked,missiles,reinforcements,tick(dt){body.position.y=0;tick(dt)},fly,foes,pos,reset,orbit,shoot,dodge,hitEnemy,shots,cam,view,
+ window.test={pad,ops,pilot,setCruise,blockedAll,steer:(x,y)=>{ax=x;ay=y},stick:(x,y)=>{drag=99;jx=x;jy=y},hostile,hero,traffic,body,pause,release,burst,particles,draw:()=>{showFire(fx);renderFlight(scene,cam,speed)},wave:()=>wave,nova,charge,city,buildings,blocked,missiles,reinforcements,tick(dt){body.position.y=0;tick(dt)},fly,foes,pos,reset,orbit,shoot,dodge,hitEnemy,shots,cam,view,
  state:()=>({yaw,pitch,speed,hp,kills,armor,roll,points,playing,combo,strikeIndex,bestTime,energy,survival,link}),hold:button=>{if(button==='brake')setCruise(0);else keys[button]=true}}
  `)
  const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
@@ -449,12 +449,12 @@ function blockedAll(p,q,padding=0,contact=null){
  const {yaw:a,pitch:b}=state(),x=orbit.x,y=orbit.y
  let r3=true
  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{mapping:'standard',buttons:{11:{pressed:r3}}}]})
- orbit.poll();orbit.poll()
+ test.pad.poll(1/60);test.pad.poll(1/60)
  if(!orbit.free||orbit.target||Math.abs(state().yaw-a)>.001||Math.abs(state().pitch-b)>.001)throw Error('R3 unlock changed heading')
  if(orbit.x!==x||orbit.y!==y)throw Error('Camera snapped on unlock')
  orbit.assist(foes[0])
  if(orbit.target)throw Error('Free look auto locked')
- r3=false;orbit.poll();r3=true;orbit.poll()
+ r3=false;test.pad.poll(1/60);r3=true;test.pad.poll(1/60)
  if(!orbit.pinned||!orbit.target)throw Error('R3 failed to re-lock')
  delete navigator.getGamepads
  step(8);draw()
@@ -462,6 +462,61 @@ function blockedAll(p,q,padding=0,contact=null){
  await page.screenshot({path:'/tmp/vertex-focus.png'})
  await page.keyboard.press('t')
  if(!await page.evaluate(()=>test.orbit.free))throw Error('Keyboard unlock')
+ await page.evaluate(()=>{
+ const {pad,reset,state,pos,foes,orbit,ops,tick,release,charge}=test
+ const $=id=>document.getElementById(id)
+ const visible=id=>!!$(id).getClientRects().length
+ const check=(ok,msg)=>{if(!ok)throw Error('Gamepad '+msg)}
+ const device={id:'DualSense',mapping:'standard',index:0,axes:[0,0,0,0],buttons:Array.from({length:16},()=>({value:0}))}
+ Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[device]})
+ function run(n,...buttons){
+ device.buttons.forEach((b,i)=>b.value=+buttons.includes(i))
+ while(n--){
+ pad.poll(1/60)
+ if(state().playing&&!ops.paused)tick(1/60)
+ }
+ }
+ release();reset();pos.set(0,174,110);test.setCruise(0)
+ foes.forEach((f,i)=>{f.g.position.set(32*(i-1),174,38);f.stun=f.wait=15})
+ device.axes[0]=.1;run(2)
+ check(!pad.active&&visible('fire'),'stick drift woke controller')
+ device.axes[0]=0;run(5,11)
+ check(orbit.pinned&&pad.active&&!visible('focus')&&!visible('fire')&&visible('radar'),'focus and HUD')
+ const first=orbit.target
+ run(3,15);check(orbit.target!==first&&orbit.pinned,'next target')
+ run(2,14);check(orbit.target===first,'previous target')
+ run(45,7)
+ const speed=$('throttle').valueAsNumber
+ run(5)
+ check(speed>=145&&$('throttle').valueAsNumber===speed,'trigger cruise')
+ device.axes=[.7,.8,0,0];run(20)
+ check(state().pitch>.2&&state().yaw<-.1&&orbit.pinned,'left stick and pitch')
+ device.axes=[0,0,0,0];run(60,6)
+ check($('throttle').valueAsNumber===0,'brake')
+ const yaw=state().yaw
+ device.axes[2]=-1;run(10)
+ check(state().yaw>yaw+.4,'right stick aim')
+ device.axes[2]=0
+ run(1,5);check(pad.fire,'missile button')
+ run(1,4);check(!pad.fire&&state().roll>0,'dodge')
+ run(1,9);check(!state().playing,'pause')
+ run(2);$('padHelp').click();run(1,5)
+ check(visible('padGuide')&&$('ps').getAttribute('aria-pressed')==='true'&&document.querySelector('#padArt [data-key="5"].lit'),'live guide')
+ run(1,14);check($('xbox').getAttribute('aria-pressed')==='true','switch layout')
+ run(1,1);run(1,9)
+ check(state().playing&&!visible('padGuide'),'resume')
+ run(1,8);check(ops.paused&&visible('console'),'map')
+ run(1,1);check(!ops.paused,'close map')
+ run(1,2);check(pad.hit,'punch')
+ $('app').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))
+ check(!pad.active&&!pad.hit&&visible('fire'),'touch takeover')
+ run(1,2);check(!pad.active,'held button stole touch')
+ run(1);run(1,5)
+ device.connected=false;run(1)
+ check(!pad.active&&!pad.fire&&visible('fire'),'unplug')
+ delete navigator.getGamepads
+ })
+ console.log('OK — gamepad axes, focus cycling, triggers, combat, menus, live diagram and touch fallback')
  console.log('OK — touch focus, dodge, handoff, range, R3 and free look')
  console.log('OK — '+count+' enemies, waves, drag steering, 360° warnings, dodge, Nova, collapse, reset, missiles and boss')
  }finally{await browser.close()}

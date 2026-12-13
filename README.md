@@ -8,7 +8,7 @@ Explore six districts in Free Roam, complete the Campaign or fight waves in Surv
 
 The standalone `index.html` includes the game and its textures. To serve it locally, run `python3 -m http.server 8080` and open http://localhost:8080. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
-Movement controls are on the left. Focus, scan and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
+Movement controls and Focus are on the left. Scan and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
 
 Tap the speed readout to brake into hover. At zero throttle, use the stick for translation even in tilt mode. Move a little for precision or push to the edge to run. Aim upward or downward as you move forward in hover to adjust altitude. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
 
@@ -17,6 +17,15 @@ Fire twice with a target locked to arm the shoulder pods. The next shot splits a
 By default, pull the stick or drag down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pull down to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. The stick and W/S still move forward and back in hover and on foot. Tilt uses **Invert pitch** in calibration.
 
 Drag to steer and aim. Tap an enemy to lock on. Hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
+
+## Controller
+
+Open **Controller** from the title or pause screen to see the live Xbox or PlayStation layout. Press a button on a standard browser gamepad to activate it. Moving a stick or pressing a button hides the touch controls. Touch the screen or disconnect to bring them back.
+
+- Use the D-pad to move through menus and A / ✕ to select. Menu / Options starts, pauses or resumes play. View / Create opens the map outside practice. Use the right stick to scroll the map and pilot handbook.
+- The left stick steers in flight or moves in hover and on foot. The right stick turns and aims. Pull down to climb by default. Click the left stick to reverse, the right stick to focus. Switch targets with D-pad left and right.
+- Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or navigates to your objective in the air. B / ○ lands or launches.
+- LB / L1 dodges and RB / R1 fires missiles. X / □ punches or returns a missile. Hold Y / △ to grab, aim with either stick and release to throw. D-pad up activates Nova and down scans.
 
 ## Combat routes
 

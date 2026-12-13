@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-500))})
  const source=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={grab,foes,pos,orbit,cam,sounds:[],watch(){
+ window.api={pad,grab,foes,pos,orbit,cam,sounds:[],watch(){
  for(const name of ['impact','cue']){
  const original=engine[name]
  engine[name]=(...args)=>{this.sounds.push(args[0]);return original(...args)}
@@ -83,6 +83,16 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await touch('touchStart');await step(38);await p.evaluate(()=>api.step(95,1/24))
  assert.ok(await p.evaluate(()=>!api.grab.active),'Hold never expired')
  await touch('touchEnd')
+ await retry()
+ await p.evaluate(()=>{
+ const device={mapping:'standard',index:0,axes:[-.9,0,0,0],buttons:{3:{pressed:true}}}
+ Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[device]})
+ for(let i=0;i<60;i++){api.pad.poll(1/60);api.step(1)}
+ if(api.grab.phase!=='brace'||api.grab.yaw<.6)throw Error('Gamepad grip aim')
+ device.connected=false;api.pad.poll(1/60);api.step(2)
+ if(api.grab.busy||api.foes[0].grabbed)throw Error('Gamepad disconnect fired a throw')
+ delete navigator.getGamepads
+ })
  await p.setViewportSize({width:640,height:320})
  await retry()
  await touch('touchStart');await step(31);await touch('touchMove',-68,40);await step(43)

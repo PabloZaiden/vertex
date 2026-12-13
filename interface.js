@@ -121,7 +121,7 @@ export function mount(){
  #hud #msg{border-radius:2px;background:#0712248a;box-shadow:none;pointer-events:none}
  #hud #alert{border:0;background:linear-gradient(90deg,transparent,#7b130ddb 20%,#7b130ddb 80%,transparent);box-shadow:none}
  #hud #alert.urgent{background:linear-gradient(90deg,transparent,#dc4317ee 15%,#dc4317ee 85%,transparent)}
- #hud footer #focus{position:absolute;bottom:10px;right:164px;width:54px;height:54px;padding:0;gap:1px;place-items:center;align-content:center;color:#d4f9ff;font:bold 8px monospace;letter-spacing:.8px}
+ #hud footer #focus{position:absolute;bottom:106px;left:99px;width:54px;height:54px;padding:0;gap:1px;place-items:center;align-content:center;color:#d4f9ff;font:bold 8px monospace;letter-spacing:.8px}
  #hud footer #focus[aria-pressed=true]{background:#97f6ff;color:#03202a;border-color:#d6feff;opacity:1;text-shadow:none;box-shadow:0 0 16px #44cddd55}
  #hud footer #focus.obscured{background:#ffc376}
  #hud.gripping #focus{visibility:hidden}
@@ -129,23 +129,23 @@ export function mount(){
  #hud.focused #enemy{color:#acf6ff}
  /* Left thumb steers and maneuvers. The right thumb targets and attacks. */
  #stance,#jump,#scan,#grab{height:44px}
- #stance,#jump{left:95px;bottom:107px}
- #jump{bottom:161px}
+ #stance{left:185px;bottom:142px}
+ #jump{left:95px;bottom:170px}
  #grab{right:89px;bottom:96px}
- #scan{right:164px;bottom:96px;width:54px}
+ #scan{right:164px;bottom:15px;width:54px}
  @media(max-width:580px),(max-height:340px){
- #stance,#jump{left:81px;bottom:90px}
- #jump{bottom:143px}
+ #stance{left:155px;bottom:125px;width:60px}
+ #jump{left:81px;bottom:149px}
  #grab,#scan{right:74px;bottom:80px;width:54px}
- #scan{right:138px;width:50px}
- #hud footer #focus{right:138px;bottom:7px;width:50px;height:50px}
+ #scan{right:138px;bottom:10px;width:50px}
+ #hud footer #focus{left:86px;bottom:89px;width:50px;height:50px}
  }
  @media(max-width:475px){
  #stance,#jump{left:0;bottom:calc(var(--stick-height) + 40px)}
  footer{--stick-height:clamp(132px,36vh,176px)}
  #jump{bottom:calc(var(--stick-height) + 94px)}
  #scan{right:6px;bottom:140px}
- #hud footer #focus{right:76px;bottom:140px}
+ #hud footer #focus{left:77px;bottom:90px}
  }
  #hud #grab{min-height:44px;color:#ffe1a1;border-color:#ffca67bc;background:#19160f99}
  #hud.gripping #grab{opacity:.63;color:#19170d;background:#ffcc7a;text-shadow:none;font-size:8px}

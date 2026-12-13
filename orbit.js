@@ -3,7 +3,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // Soft camera assists can follow a mission or a finisher. Explicit focus
 // owns the camera until the pilot releases it or tracking is lost.
 export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocus,enabled}){
- let pointer=null,lost=0,r3=false,padAvailable=true
+ let pointer=null,lost=0
  const button=document.getElementById('focus')
  const state={x:0,y:0,target:null,pinned:false,free:false,
  reset(keepMode=false){
@@ -39,15 +39,18 @@ export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocu
  if(f)state.pin(f)
  else state.unlock()
  },
- poll(){
- if(!padAvailable||!navigator.getGamepads)return
- try{
- const pads=navigator.getGamepads()
- let pressed=false
- for(const pad of pads)if(pad?.mapping==='standard'&&pad.buttons[11]?.pressed)pressed=true
- if(pressed&&!r3)state.toggle()
- r3=pressed
- }catch{padAvailable=false}
+ cycle(direction){
+ if(!enabled())return
+ if(!state.pinned){state.toggle();return}
+ const angle=f=>Math.atan2(f.g.position.x-pos.x,pos.z-f.g.position.z)
+ const from=angle(state.target)
+ let best=Infinity,pick=null
+ for(const f of foes){
+ if(f===state.target||!available(f))continue
+ const gap=(direction*(angle(f)-from)+Math.PI*2)%(Math.PI*2)
+ if(gap<best){best=gap;pick=f}
+ }
+ if(pick)state.pin(pick)
  },
  compensate(dx,dy){
  // Cancel pilot rotation before smoothing target motion in world space.
@@ -84,13 +87,15 @@ export function orbit(hud,select,steer,{foes,pos,blocked,view,releaseView,onFocu
  button.classList.remove('obscured')
  hud.classList.toggle('focused',state.pinned)
  }
+ function available(f){
+ return f.h>0&&!f.cloaked&&!f.grabbed&&pos.distanceTo(f.g.position)<=210&&blocked(pos,f.g.position)===1
+ }
  function choose(except){
  const {yaw,pitch}=view()
  let best=Infinity,pick=null
  for(const f of foes){
- if(f===except||f.h<=0||f.cloaked||f.grabbed)continue
+ if(f===except||!available(f))continue
  const p=f.g.position,d=pos.distanceTo(p)
- if(d>210||blocked(pos,p)<1)continue
  const dx=p.x-pos.x,dz=p.z-pos.z
  const angle=Math.hypot(wrap(Math.atan2(-dx,-dz)-yaw),Math.atan2(p.y-pos.y,Math.hypot(dx,dz))-pitch)
  const score=angle+d*.005+(d>115?.44:0)-(f.raid?.3:0)

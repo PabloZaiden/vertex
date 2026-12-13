@@ -9,8 +9,8 @@ await p.screenshot({path:'/tmp/menu.png'})
 await p.tap('[data-mode=rush]')
 await p.tap('#touch');await p.evaluate(()=>{
  const rect=id=>document.getElementById(id).getBoundingClientRect()
- for(const id of ['pad','throttle','reverse','dodge','stance'])if(rect(id).right>innerWidth/2)throw Error(id+' must be on the left')
- for(const id of ['hit','fire','focus','nova','scan'])if(rect(id).left<innerWidth/2)throw Error(id+' must be on the right')
+ for(const id of ['pad','throttle','reverse','dodge','focus','stance'])if(rect(id).right>innerWidth/2)throw Error(id+' must be on the left')
+ for(const id of ['hit','fire','nova','scan'])if(rect(id).left<innerWidth/2)throw Error(id+' must be on the right')
 })
 const press=async id=>{
  const b=await p.locator('#'+id).boundingBox()

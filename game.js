@@ -1,3 +1,4 @@
+import {controller} from './controller.js'
 import {mount} from './interface.js'
 import {operations} from './operations.js'
 import {locomotion} from './locomotion.js'
@@ -517,6 +518,7 @@ function read(){
  $('dot').style.transform='translate('+ax*51+'px,'+(-ay*31)+'px)'
 }
 function release(){
+ pad.clear()
  gripControl.cancel()
  orbit.release()
  keys={};drag=null;jx=jy=driveX=driveY=0;$('stick').style.transform=''
@@ -945,7 +947,7 @@ function incoming(dt){
  if(pulse.eta>0){
  $('alert').textContent='PULSE  /  '+(pulse.eta<.68?'DODGE NOW':pulse.eta.toFixed(1)+' s')
  $('alert').classList.toggle('urgent',pulse.eta<.68)
- }else if(canReturn())$('alert').textContent='TAP RETURN  /  '+shots[0].t.toFixed(1)+' s'
+ }else if(canReturn())$('alert').textContent=(pad.active?'PUNCH TO RETURN  /  ':'TAP RETURN  /  ')+shots[0].t.toFixed(1)+' s'
  $('dodge').classList.toggle('ready',(danger||pulse.eta>0&&pulse.eta<.68)&&recovery<=0)
 }
 
@@ -973,7 +975,8 @@ function dodge(){
 }
 const turnDuration=.46
 let turnTime=0,turnSide=1
-$('reverse').onpointerdown=()=>{
+$('reverse').onpointerdown=reverse
+function reverse(){
  if(!playing||grab.active||turnTime>0)return
  turnSide=driveX+dragBank<0?-1:1
  turnTime=turnDuration
@@ -1001,7 +1004,7 @@ function canReturn(){
 }
 function meleeReach(){return armor>0?56:38}
 function attack(dt,nearest,chase){
- const held=keys.hit||keys.KeyE
+ const held=keys.hit||keys.KeyE||pad.hit
  if(keys.punch&&canReturn()){
  const s=shots[0],victim=s.source?.h>0?s.source:previous
  keys.trigger=keys.punch=false;queued=0
@@ -1179,12 +1182,13 @@ function tick(dt){
  const fine=cruise===0
  $('pad').hidden=tilt&&!fine
  $('pad').classList.toggle('fine',fine)
+ const [lx,ly,rx,ry]=pad.axes
  const smooth=1-Math.exp(-(fine?35:10)*dt)
- driveX+=smooth*(clamp(drag!=null?jx:(fine?0:ax)+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1)-driveX)
+ driveX+=smooth*(clamp(drag!=null?jx:(pad.active?lx:fine?0:ax)+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1)-driveX)
  // At rest the stick translates along the ground. Tilt has its own calibration.
  const standing=fine&&(speed<4||pilot.ground||pilot.landing)
- const vertical=drag!=null?jy:(keys.KeyW?1:0)-(keys.KeyS?1:0)
- const tiltY=drag==null&&!fine?ay:0
+ const vertical=drag!=null?jy:-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0)
+ const tiltY=drag==null&&!fine&&!pad.active?ay:0
  driveY+=smooth*(clamp(tiltY+vertical*(standing?1:pitchSign()),-1,1)-driveY)
  dragTime-=dt
  const surgeRoll=envelope(roll)
@@ -1192,17 +1196,23 @@ function tick(dt){
  const turn=reverseStep(dt)
  bank+=(clamp(driveX+dragBank+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
  dragBank*=Math.exp(-dt*5)
- if(ops.auto&&(Math.abs(driveX)>.28||Math.abs(driveY)>.28||turn))ops.auto=false
+ if(ops.auto&&(Math.abs(driveX)>.28||Math.abs(driveY)>.28||turn||rx||ry))ops.auto=false
  const guided=ops.nav(dt,yaw,pitch)
  if(grab.active){orbit.release()}
  else if(guided){yaw=guided.yaw;pitch=guided.pitch}
  else if(!standing){
+ if(ry)dragTime=1.2
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
  if(dragTime>0)pitch=clamp(pitch+driveY*dt*1.25,-1.18,1.18)
  else pitch+=(driveY*1.04-pitch)*dt*5
- }else if(tilt){
+ }else if(tilt&&!pad.active){
  yaw-=ax*dt*1.65
  pitch=clamp(pitch+ay*dt*1.25,-1.13,1.13)
+ }
+ if(!grab.active&&(rx||ry)){
+ yaw-=rx*dt*2.9
+ pitch=clamp(pitch-ry*(pilot.ground?1:pitchSign())*dt*1.85,-1.18,1.18)
+ dragTime=1.2
  }
  speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)*ops.agility))
  pilot.movePilot(dt,{yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
@@ -1230,7 +1240,7 @@ function tick(dt){
  port.position.y+=((deploy?.69:.45)-port.position.y)*(1-Math.exp(-dt*11))
  port.rotation.x=deploy?-.24:0
  }
- const firing=!grab.active&&!!(keys.fire||keys.trigger||keys.KeyF)
+ const firing=!grab.active&&!!(keys.fire||keys.trigger||keys.KeyF||pad.fire)
  shoulder+=((firing&&!dash ? .95 : 0)-shoulder)*(1-Math.exp(-dt*7))
  for(const emitter of emitters)emitter.elbow.rotation.set(0,0,0)
  pose(bank,Math.min(1,speed/40),Math.sin(Math.PI*clamp(melee/.47,0,1)))
@@ -1343,7 +1353,7 @@ function tick(dt){
  }
  if(!pulse.source&&!shots.length&&novaAge>=1&&roll<=0&&director.choose(time,foes,pos))cue('locked')
  if(lock&&lock.g.position.distanceTo(pos)<(lock.open>0?91:meleeReach()))nearest=lock
- if(ops.mode!=='rush'&&foes.length&&standing&&!lock&&next&&closest<133&&(firing||keys.hit)){
+ if(ops.mode!=='rush'&&foes.length&&standing&&!lock&&next&&closest<133&&(firing||keys.hit||pad.hit)){
  orbit.assist(next)
  }
  if(!orbit.pinned&&ops.mode!=='rush'&&!nearest&&next&&closest<meleeReach()&&blocked(pos,next.g.position)===1)nearest=next
@@ -1401,7 +1411,7 @@ function tick(dt){
  $('distance').textContent=nav.spec.name+'  '+Math.round(nav.g.position.distanceTo(pos))+' m'+(Math.abs(delta)>26?(delta>0?' ↗':' ↘'):'')
  }
  grabCandidate=lock&&lock.type!==3&&!lock.sentry&&pos.distanceTo(lock.g.position)<=42?lock:null
- gripControl.update(grabCandidate&&grab.ready&&!pilot.ground&&!pilot.landing&&!dash&&roll<=0&&novaAge>=1&&turnTime<=0,keys)
+ gripControl.update(grabCandidate&&grab.ready&&!pilot.ground&&!pilot.landing&&!dash&&roll<=0&&novaAge>=1&&turnTime<=0,keys,pad)
  if(grab.active){keys.punch=keys.trigger=false;queued=0}
  attack(dt,nearest,chase)
  motion.trace(dt,dash,strikeIndex,cam);debris.update(dt);fragments.update(dt)
@@ -1446,6 +1456,11 @@ function tick(dt){
  $('nova').style.setProperty('--energy',energy+'%')
  $('nova').classList.toggle('charged',energy>=100)
  $('novaCharge').textContent=energy>=100?'READY':energy+'%'
+ if(pad.active){
+ const hint=!$('grab').hidden?'GRAB  ·  ':''
+ const text=(orbit.pinned?'FOCUS  ·  ':'')+'SET '+throttle.value+' km/h  ·  NOVA '+$('novaCharge').textContent+'\n'+hint+$('hitText').textContent+'  ·  '+(recovery>0?'DODGE ':'')+$('dodgeText').textContent+(volley>=2?'  ·  SALVO':'')
+ if($('padReadout').textContent!==text)$('padReadout').textContent=text
+ }
  if(hp<=0)pause()
 }
 import {grapple} from './grapple.js'
@@ -1517,6 +1532,20 @@ const ops=operations({dressBoss,burst,blocked,equip,scene,glass,pos,cam,foes,loc
  spawn(routes,level){
  const units=fleet(level,routes);foes.push(...units);return units
  }})
+const pad=controller({
+ playing:()=>playing,release,pause,map:ops.open,focus:orbit.toggle,cycle:orbit.cycle,
+ reverse,dodge,nova,scan:ops.scanNow,
+ land(){if(!grab.active)$('stance').click()},
+ jump(){
+ if(grab.active)return
+ if(pilot.ground)pilot.jumpUp()
+ else if(ops.mode!=='practice'&&!$('objective').hidden)$('objective').click()
+ },
+ grab(){if(!$('grab').hidden)gripControl.down();return grab.active},
+ throw:gripControl.up,
+ punch(){keys.punch=true},
+ speed(delta){ops.auto=false;setCruise(throttle.valueAsNumber+delta)}
+})
 for(const root of [hero,...warmModels])root.traverse(m=>{
  if(m.isMesh&&m.material.isMeshStandardMaterial){
  m.castShadow=m.receiveShadow=true
@@ -1526,9 +1555,9 @@ reset()
 let last=performance.now()
 function frame(now){
  let dt=Math.min(.05,(now-last)/1000);last=now
+ pad.poll(dt)
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
  if(playing){
- orbit.poll()
  const ratio=1-.6*T.MathUtils.smoothstep(focusTime,0,.19)
  focusTime=Math.max(0,focusTime-dt)
  body.position.y=0;tick(dt*ratio)

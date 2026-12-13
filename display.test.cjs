@@ -1,5 +1,5 @@
 const fs=require('node:fs')
-const js=require('esbuild').buildSync({stdin:{contents:`import {mount} from './interface.js';import {display} from './display.js';mount();display(document.querySelector('#app'),console.log)`,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
+const js=require('esbuild').buildSync({stdin:{contents:`import {padGuide} from './padGuide.js';import {mount} from './interface.js';import {display} from './display.js';mount();window.diagram=padGuide();display(document.querySelector('#app'),console.log)`,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
 ;(async()=>{
  const c=(await import('@sparticuz/chromium')).default
  const browser=await require('playwright').chromium.launch({executablePath:await c.executablePath(),args:c.args})
@@ -24,6 +24,20 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {mount} from './i
  Object.assign(pinch,{touches:[{},{}],scale:1.3})
  if(el.dispatchEvent(pinch))throw Error('Pinch')
  })
+ await page.tap('#padHelp')
+ for(const [width,height] of [[844,390],[640,320],[568,320],[390,844],[320,568]]){
+ await page.setViewportSize({width,height})
+ for(const layout of ['xbox','ps']){
+ await page.tap('#'+layout)
+ await page.evaluate(layout=>{
+ diagram.update(null,()=>false,[0,0,0,0])
+ const guide=document.getElementById('padGuide')
+ if(!guide.clientHeight||guide.scrollWidth>guide.clientWidth||guide.scrollHeight>guide.clientHeight+1)throw Error('Clipped diagram '+innerWidth)
+ if(document.querySelector('#padArt [data-key="5"] text').textContent!==(layout==='ps'?'R1':'RB'))throw Error('Wrong diagram bindings')
+ },layout)
+ }
+ }
+ await page.tap('#padBack')
  await page.evaluate(()=>{
  for(const id of ['hud','jump','grab','pad','atlas','scan'])document.getElementById(id).hidden=false
  document.getElementById('menu').hidden=true
@@ -31,7 +45,9 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {mount} from './i
  for(const [width,height] of [[844,390],[740,360],[640,320],[568,320],[480,320],[390,844],[320,568]]){
  await page.setViewportSize({width,height})
  await page.evaluate(()=>{
- const left=['lever','pad','reverse','dodge','stance','jump'],right=['fire','hit','nova','scan','grab','focus']
+ const left=['lever','pad','reverse','dodge','focus','stance','jump'],right=['fire','hit','nova','scan','grab']
+ const focus=document.getElementById('focus').getBoundingClientRect(),lever=document.getElementById('lever').getBoundingClientRect()
+ if(focus.left-lever.right>36||focus.bottom<lever.top||focus.top>lever.bottom)throw Error('Focus too far from throttle')
  const items=[]
  for(const id of [...left,...right,'atlas']){
  const el=document.getElementById(id),r=el.getBoundingClientRect()
