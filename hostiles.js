@@ -1,7 +1,7 @@
 import * as T from 'three'
 const V=T.Vector3
 // Procedural game assets shared by all hostile flights.
-export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,beep,burst,blocked,combinePanels}){
+export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,burst,blocked,combinePanels}){
  const prefab=new T.Group()
  const shell=new T.MeshStandardMaterial({color:0x465270,metalness:.72,roughness:.27})
  const hot=new T.MeshBasicMaterial({color:0xff9635})
@@ -61,7 +61,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,beep,bu
  s.g.position.copy(start);s.g.quaternion.copy(f.g.quaternion)
  s.tail.visible=true;scene.add(s.g)
  s.history.forEach(v=>v.copy(start));shots.push(s)
- beep(520,735,.24,'triangle')
+ cue('locked')
  return true
  }
  function drop(s){
@@ -95,7 +95,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,beep,bu
  timer.scale.setScalar(1-n)
  }
  const point=s.returning?s.start.clone().lerp(s.victim?.g.position||s.source.g.position,n).addScaledVector(s.bend,Math.sin(Math.PI*n)):s.evaded?prev.clone().addScaledVector(s.escape,72*dt):s.start.clone().lerp(s.zone||pos,n).addScaledVector(s.bend,Math.sin(Math.PI*n))
- if(!s.evaded&&s.t<=.7&&s.t+dt>.7)beep(920,1100,.16)
+ if(!s.evaded&&s.t<=.7&&s.t+dt>.7)cue('alert')
  const limit=blocked(prev,point)
  if(limit<1){burst(prev.lerp(point,limit));drop(s);continue}
  if(point.distanceToSquared(prev)>.000001)s.g.lookAt(point)

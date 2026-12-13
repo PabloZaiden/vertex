@@ -500,13 +500,7 @@ let engine
 function audioStart(){
  try{sound??=new AudioContext();sound.resume();engine??=turbine(sound)}catch{}
 }
-function beep(freq,end,duration,type='sine'){
- if(!sound)return
- const osc=sound.createOscillator(),gain=sound.createGain(),t=sound.currentTime
- osc.type=type;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(end,t+duration)
- gain.gain.setValueAtTime(.065,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
- osc.connect(gain).connect(sound.destination);osc.start(t);osc.stop(t+duration)
-}
+function cue(name,side){engine?.cue(name,side)}
 for(const id of ['invX','invY','sense','swap']){
  const el=$(id)
  try{let value=localStorage.getItem(id);if(value!==null){if(id==='sense')el.value=value;else el.checked=value==='true'}}catch{}
@@ -696,7 +690,7 @@ function combinePanels(bone){
 }
 for(const bone of [body,helmet,...ports,...knees,...legs,...arms,...emitters.map(e=>e.elbow)])combinePanels(bone)
 const up=new V(0,1,0)
-const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,beep})
+const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,cue})
 const missiles=comets({scene,glow,blocked,hitEnemy,burst,strike:city.strike})
 let buildingAim=null,dragTime=0,dragBank=0,bank=0
 const orbit=makeOrbit($('hud'),(x,y)=>{
@@ -752,12 +746,12 @@ function reinforcements(){
  }
  foes.push(...fleet(wave,wave===1?undefined:routes))
  nextWave=time+Math.max(14,25-wave)
- if(wave>1){message('WAVE '+wave+(boss?'  ·  ECLIPSE':'  ·  +'+count+' HOSTILES'));notice=2;beep(270,550,.32)}
+ if(wave>1){message('WAVE '+wave+(boss?'  ·  ECLIPSE':'  ·  +'+count+' HOSTILES'));notice=2;cue('locked')}
 }
 function charge(value){
  const before=energy
  energy=Math.min(100,energy+Math.round(value*ops.charge))
- if(before<100&&energy===100){beep(550,1140,.36);message('NOVA READY');notice=1.25}
+ if(before<100&&energy===100){cue('confirm');message('NOVA READY');notice=1.25}
 }
 const novaField=createNova(scene,glow)
 function nova(){
@@ -765,12 +759,12 @@ function nova(){
  grab.cancel();energy=0;novaAge=0;novaOrigin.copy(pos);notice=0;$('msg').textContent=''
  dash=null;roll=0;melee=0;damage=0
  hostile.clear()
- beep(74,940,.45,'triangle')
+ cue('charge')
 }
 function novaTick(dt){
  if(novaAge>=1.65)return
  if(novaAge<.44&&novaAge+dt>=.44){
- shake=.34;burst(novaOrigin,true,true);beep(190,24,.91,'sawtooth');beep(110,28,1)
+ shake=.34;burst(novaOrigin,true,true)
  }
  novaAge+=dt
  const radius=novaField.update(novaAge,novaOrigin,foes)
@@ -790,11 +784,11 @@ const waveMaterials=[0xff8536,0x73f7ff].map(color=>new T.MeshBasicMaterial({colo
 const sparkMat=new T.MeshBasicMaterial({color:0xffd486})
 import {aftermath} from './aftermath.js'
 const smokeFX=aftermath(scene)
-function burst(point,large=false,blue=false){
+function burst(point,large=false,blue=false,silent=false){
  if(large||!blue)smokeFX.ignite(point,large)
- if(engine){
+ if(engine&&!silent){
  const offset=point.clone().sub(pos)
- engine.impact(large,offset.length(),offset.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
+ engine.impact(large?'blast':'hit',offset.length(),offset.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
  }
  const g=group();g.position.copy(point)
  const light=glow(g,0,0,0,large?12:4,blue?0x32cfff:0xff6724)
@@ -835,7 +829,7 @@ let focusTime=0
 function openGuard(f){
  f.open=2.6;f.pressure=0;f.wind=0;f.pounce=0;f.stun=.43;f.ready=false
  if(f===previous||f===orbit.target){
- beep(860,1320,.13,'triangle')
+ cue('tick')
  if(notice<=0){message('GUARD DOWN  /  RUSH');notice=.64}
  }
 }
@@ -863,7 +857,6 @@ function hitEnemy(f,amount,close=false,special=false){
  f.stun=.46;f.wind=0;f.pounce=0;f.wait=1.1
  f.velocity.copy(force).multiplyScalar(19)
  freeze=.064;shake=.23
- beep(172,28,.27,'triangle')
  }else{
  f.velocity.addScaledVector(force,1.22)
  shake=Math.max(shake,.028)
@@ -872,13 +865,13 @@ function hitEnemy(f,amount,close=false,special=false){
  if(f.type===3&&!f.enraged&&f.h<=f.spec.hp/2){
  f.enraged=true;f.wait=1.25;f.wind=0
  burst(f.g.position,true);shake=.17
- message(f.spec.name+'  /  PHASE II');beep(115,445,.56,'triangle')
+ message(f.spec.name+'  /  PHASE II');cue('locked')
  }
  burst(f.g.position.clone().addScaledVector(force,-1.42*f.spec.scale),false,close)
  return
  }
  if(f.wings&&f.legs&&pos.distanceTo(f.g.position)<145)debris.scatter(f,force)
- burst(f.g.position,true,close)
+ burst(f.g.position,true,close,f.grabbed)
  shake=.18;freeze=close?.106:.035
  combo=chain>0?Math.min(combo+1,5):1;chain=8
  const reward=(100+f.type*100+(close?100:0))*combo
@@ -896,20 +889,19 @@ function hitEnemy(f,amount,close=false,special=false){
  }
  if(previous===f)previous=null
  f.mark.remove();remove(foes,f)
- beep(124,22,.43,'sawtooth')
  if(!foes.length&&ops.mode==='rush'){
  nextWave=Math.min(nextWave,time+3.5)
  message('WAVE '+wave+' CLEARED');notice=2
  }
 }
-const hostile=hostiles({reflectHit(f){openGuard(f);hitEnemy(f,12,false,true)},pilotPosition:pos,deck:(p,y)=>pilot.floor(p,y),scene,glow,shots,beep,burst,blocked,combinePanels})
+const hostile=hostiles({reflectHit(f){openGuard(f);hitEnemy(f,12,false,true)},pilotPosition:pos,deck:(p,y)=>pilot.floor(p,y),scene,glow,shots,cue,burst,blocked,combinePanels})
 const drawRadar=radar($('radar'),$('alert'),$('incoming'))
 const director=attackDirector()
 function shoot(f){
  if(roll<=0&&novaAge>=1&&hostile.fire(f))director.fired(time,wave,f)
 }
 import {pulseAttack} from './encounters.js'
-const pulse=pulseAttack({scene,pos,beep,blocked,hurt:receiveHit,avoid:()=>roll>0,
+const pulse=pulseAttack({scene,pos,cue,blocked,hurt:receiveHit,avoid:()=>roll>0,
  reward(f){
  openGuard(f);charge(21);armor=2.8;cool=0;focusTime=.32
  message('PHASE DODGE  /  RUSH');notice=.88
@@ -922,7 +914,7 @@ function receiveHit(amount){
  const to=pos.clone().addScaledVector(impact,Math.min(7,amount*.36))
  if(!pilot.ground&&!pilot.landing&&!pilot.jump)pos.lerp(to,blocked(pos,to,1.7)*.94)
  shake=.24;chain=0;combo=0;link=0
- burst(pos);beep(86,34,.18,'square')
+ burst(pos)
 }
 function incoming(dt){
  hostile.update(dt,pos,cam,receiveHit)
@@ -951,10 +943,10 @@ function dodge(){
  if(chain>0)chain=Math.max(4,chain)
  director.rest(time+2.1)
  message('PERFECT DODGE');notice=.72
- beep(440,940,.23)
+ cue('roll',rollSide);cue('confirm')
  }else{
  if(threatened){message('MISSILE EVADED');notice=.67}
- beep(115,530,.31,'triangle')
+ cue('roll',rollSide)
  }
 }
 const turnDuration=.46
@@ -966,7 +958,7 @@ $('reverse').onpointerdown=()=>{
  orbit.target=buildingAim=previous=dash=null
  queued=0;keys.punch=false
  $('reverse').classList.add('on')
- beep(150,480,turnDuration,'triangle')
+ cue('roll',turnSide)
 }
 function reverseStep(dt){
  if(turnTime<=0)return 0
@@ -993,7 +985,7 @@ function attack(dt,nearest,chase){
  hostile.returnShot(victim)
  if(victim)orbit.target=victim
  motion.deflect();focusTime=.34;melee=.37;armor=Math.max(armor,1.5);charge(17)
- director.rest(time+2);beep(170,1380,.31,'triangle')
+ director.rest(time+2);cue('return')
  message('RETURN TO SENDER');notice=.64
  return
  }
@@ -1011,7 +1003,6 @@ function attack(dt,nearest,chase){
  dash={victim:nearest,from:pos.clone(),elapsed:0,side:strikeIndex===2?-1:1,duration:.217+distance*(armor>0?.002:.004)+(strikeIndex===3?.11:0)}
  keys.trigger=false
  engine?.swing(dash.side,dash.duration,strikeIndex)
- beep(102,450,.24,'triangle')
  }else if(notice<=0){message('Get within '+meleeReach()+' m to punch');notice=.87}
  }
  if(!dash)return
@@ -1319,7 +1310,7 @@ function tick(dt){
  if(rank<best){lock=f;best=rank}
  if(d<range){nearest=f;range=d}
  }
- if(!pulse.source&&!shots.length&&novaAge>=1&&roll<=0&&director.choose(time,foes,pos))beep(494,790,.25)
+ if(!pulse.source&&!shots.length&&novaAge>=1&&roll<=0&&director.choose(time,foes,pos))cue('locked')
  if(lock&&lock.g.position.distanceTo(pos)<(lock.open>0?91:meleeReach()))nearest=lock
  if(ops.mode!=='rush'&&foes.length&&standing&&!lock&&next&&closest<133&&(firing||keys.hit)){
  orbit.target=next
@@ -1399,13 +1390,14 @@ function tick(dt){
  const start=ports[i%2].getWorldPosition(new V())
  missiles.launch(start,victim.g.position.clone(),victim,(i%2?1:-1)*(i<2?.66:1.52),armor>0?3:2,i*.062,ports[i%2])
  }
+ cue('salvo')
  volley=0;cool=ops.cooldown*1.45
  message('SALVO  /  '+(1+Math.min(2,targets.length))+' LOCKED');notice=.62
  }else{
+ cue('launch',hand?1:-1)
  missiles.launch(from,end,lock,hand?1:-1,3)
  if(lock)volley++
  }
- beep(330,48,.31,'triangle');beep(126,36,.17)
  shake=Math.max(shake,.045)
  }
  emitters.forEach(({flare},i)=>{flare.visible=hand===i&&cool>.42})
@@ -1434,16 +1426,16 @@ const equip=modules({body,part,group,shell,steel,metal,brass,graphite,cyan,ring,
 const shock=new T.Mesh(new T.RingGeometry(.79,1,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9eeaff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
 let shockTime=0
 shock.visible=false;scene.add(shock)
-const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setCruise,beep,notify:message,landFX(landingSpeed){
+const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
  const heavy=landingSpeed>35
  const nearby=foes.filter(f=>f.sentry&&pos.distanceTo(f.g.position)<35).sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))
  if(nearby.length){orbit.target=nearby[0];pitch=0}
  shake=heavy?.34:.13
  if(heavy){
  shock.position.copy(pos);shock.position.y-=2.025;shock.visible=true;shockTime=.38
- beep(116,25,.44,'triangle')
  }
- burst(pos.clone().add(new V(0,-1.89,0)),false,true)
+ if(heavy)engine?.impact('ground',0,0)
+ burst(pos.clone().add(new V(0,-1.89,0)),false,true,heavy)
  for(const f of [...foes]){
  const d=pos.distanceTo(f.g.position)
  if(d<(heavy?15:8)&&blocked(pos,f.g.position)===1){
@@ -1453,19 +1445,21 @@ const pilot=locomotion({pos,lot:currentLot,body,helmet,legs,knees,arms,jets,setC
  }
 }})
 let grabCandidate=null
-const grab=grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blocked,hit:hitEnemy,beep,
+const grab=grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blocked,hit:hitEnemy,cue,
  contact(){
  shake=.084;focusTime=.15
- engine?.impact(false,3,0)
+ cue('clamp')
  },
  launched(angle,elevation){
  yaw=angle;pitch=clamp(elevation,-1.1,.85)
  orbit.target=grab.subject
- engine?.swing(1,.22,3);shake=.078
+ cue('throw',grab.turn);shake=.078
  },
  impact(point,tower,kind,face){
  if(kind!=='enemy')fragments.strike(point,kind,face)
- if(tower)city.strike(tower,point)
+ const delta=point.clone().sub(pos)
+ engine?.impact(kind,delta.length(),delta.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
+ if(tower)city.strike(tower,point,true)
  else if(kind==='ground'){
  shock.position.copy(point);shock.position.y=.4
  shock.visible=true;shockTime=.38
@@ -1481,7 +1475,7 @@ const gripControl=gripInput(grab,()=>{
  buildingAim=null;notice=0
  return true
 })
-const ops=operations({dressBoss,burst,blocked,equip,scene,glass,pos,cam,foes,locomotion:pilot,materials,beep,sun,rim,glow,buildings,
+const ops=operations({dressBoss,burst,blocked,equip,scene,glass,pos,cam,foes,locomotion:pilot,materials,cue,sun,rim,glow,buildings,
  message,best:()=>clock(bestTime),speed:()=>speed,playing:()=>playing,release,restart:reset,throttle:setCruise,
  focus(f){orbit.target=f;buildingAim=null},heal:n=>{hp=Math.min(100,hp+n)},unlock(){orbit.reset();previous=dash=buildingAim=null},
  clear(){
@@ -1515,7 +1509,7 @@ function frame(now){
  hero.rotation.y=-.68+.07*Math.sin(now*.00031);pose(-.19,.07,0)
  legs[0].rotation.x=-.49;legs[1].rotation.x=.12;arms[0].rotation.x=.33;arms[1].rotation.x=-.42;body.position.y=Math.sin(now*.002)*.075
  }
- engine?.update(playing,speed,driveX)
+ engine?.update(playing,speed,driveX,grab)
  showFire(fx)
  traffic(time,pos)
  trails(dt,dash||grab.reaching?54:speed+31*envelope(roll),cam)

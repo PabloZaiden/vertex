@@ -26,7 +26,7 @@ function armSolver(){
  }
 }
 
-export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blocked,hit,impact,beep,contact,launched}){
+export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blocked,hit,impact,cue,contact,launched}){
  const landing=new V()
  const physics=throwPath({blocked,foes}),guide=throwGuide(scene),solve=armSolver()
  const origin=new V(),dir=new V(),next=new V(),velocity=new V(),socket=new V()
@@ -56,7 +56,7 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  elevation=-.36
  travel=.19+Math.min(38,d)*.005
  force=clamp(speed/75,0,1)
- beep(75,670,travel,'triangle')
+ cue('reach')
  return true
  }
  function aim(x,y){
@@ -91,7 +91,7 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  if(blocked(pos,next,1)<1){cancel();return}
  pos.copy(next)
  if(age<travel)return
- state='brace';age=0;contact(f);beep(156,38,.19,'triangle')
+ state='brace';age=0;contact(f)
  }
  if(state==='brace'||state==='drive'){
  carry+=dt
@@ -130,7 +130,7 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  if(state==='brace'&&requested&&carry>.15){state='drive';age=0}
  if(state==='drive'&&age>=.14){
  state='flight';age=airtime=accum=0;guide.hide();prediction=null
- beep(770,62,.25);launched(angle,elevation)
+ launched(angle,elevation)
  }else{
  prediction=physics.project(p,velocity,f,guide.points)
  landing.copy(guide.points[prediction.count-1])
@@ -194,6 +194,7 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  get phase(){return state},
  get yaw(){return angle},
  get pitch(){return state==='reach'?basePitch:elevation},
+ get turn(){return twist},
  get charge(){return force},
  get remaining(){return Math.max(0,MAX_HOLD-carry)},
  get camera(){return blend},

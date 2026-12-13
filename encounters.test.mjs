@@ -26,7 +26,7 @@ for(let i=0;i<120;i++){
  if(i<60)assert.ok(!f.contact)
 }
 assert.ok(f.contact,'Hound should strike after windup')
-const h=hostiles({scene,glow:noop,shots,beep:noop,burst:noop,blocked,combinePanels:noop,pilotPosition:pos,deck:()=>.22})
+const h=hostiles({scene,glow:noop,shots,cue:noop,burst:noop,blocked,combinePanels:noop,pilotPosition:pos,deck:()=>.22})
 f.type=6
 let hits=0
 for(const x of [0,12]){

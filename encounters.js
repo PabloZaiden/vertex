@@ -3,7 +3,7 @@ const V=T.Vector3
 
 // Only one raider can breach the escort at a time. It must physically reach
 // the hull, so an interception, knockback or disruption buys time.
-export function escort({scene,pos,burst,beep,blocked}){
+export function escort({scene,pos,burst,cue,blocked}){
  const line=new T.LineDashedMaterial({color:0xff8142,dashSize:1.5,gapSize:1.35,transparent:true,opacity:.9,depthWrite:false})
  const tether=new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V()]),line)
  const ring=new T.Mesh(new T.TorusGeometry(1,.046,6,44),new T.MeshBasicMaterial({color:0xff8546,transparent:true,depthWrite:false}))
@@ -29,7 +29,7 @@ export function escort({scene,pos,burst,beep,blocked}){
  const f=live[sequence++%live.length]
  state.attacker=f;f.raid=new V();f.wind=0;f.ready=false
  state.remaining=ground?4.4:5.1
- beep(230,570,.22)
+ cue('alert')
  }
  const f=state.attacker
  if(!f)return
@@ -55,7 +55,6 @@ export function escort({scene,pos,burst,beep,blocked}){
  ring.material.opacity=.63+.35*Math.sin(13*state.remaining)
  if(state.remaining<=0){
  state.hp=Math.max(0,state.hp-34);burst(target.clone(),false)
- beep(180,49,.31,'triangle')
  f.velocity.set(f.side*10,23,8);f.stun=.65
  endAttack(1.32)
  }
@@ -68,7 +67,7 @@ export function escort({scene,pos,burst,beep,blocked}){
 
 // A commander can discharge an expanding wave. The center is fixed once
 // telegraphed. Its collision test sweeps the leading edge even at low FPS.
-export function pulseAttack({scene,pos,beep,hurt,blocked,avoid,reward}){
+export function pulseAttack({scene,pos,cue,hurt,blocked,avoid,reward}){
  const mesh=new T.Mesh(new T.SphereGeometry(1,52,24),new T.ShaderMaterial({
  transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
  uniforms:{strength:{value:0},phase:{value:0}},
@@ -102,7 +101,7 @@ export function pulseAttack({scene,pos,beep,hurt,blocked,avoid,reward}){
  if(cooldown>0||busy||boss.wind>0||boss.stun>0||boss.open>0)return
  state.source=boss;age=radius=0;passed=false;speed=boss.enraged?61:48
  mesh.position.copy(boss.g.position);mesh.visible=true
- beep(96,795,1.25,'triangle')
+ cue('charge')
  }
  age+=dt
  if(age<1.28&&(boss.open>0||boss.stun>0)){reset();return}
@@ -115,7 +114,7 @@ export function pulseAttack({scene,pos,beep,hurt,blocked,avoid,reward}){
  if(!passed&&radius>=distance&&age>=1.28){
  passed=true
  if(blocked(mesh.position,pos)===1){
- if(avoid()){reward(boss);beep(540,1220,.21)}
+ if(avoid()){reward(boss);cue('confirm')}
  else hurt(boss.enraged?19:14)
  }
  }

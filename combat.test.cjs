@@ -29,7 +29,7 @@ function blockedAll(p,q,padding=0,contact=null){
  window.test={ops,pilot,setCruise,blockedAll,steer:(x,y)=>{ax=x;ay=y},stick:(x,y)=>{drag=99;jx=x;jy=y},hostile,hero,traffic,body,pause,release,burst,particles,draw:()=>{showFire(fx);renderFlight(scene,cam,speed)},wave:()=>wave,nova,charge,city,buildings,blocked,missiles,reinforcements,tick,fly,foes,pos,reset,orbit,shoot,dodge,hitEnemy,shots,cam,view,
  state:()=>({yaw,pitch,speed,hp,kills,armor,roll,points,playing,combo,strikeIndex,bestTime,energy,survival,link}),hold:button=>{if(button==='brake')setCruise(0);else keys[button]=true}}
  `)
- const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl'},bundle:true,write:false}).outputFiles[0].text
+ const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
  await page.setContent(fs.readFileSync('shell.html','utf8'))
  await page.addScriptTag({content:js})
  await page.waitForFunction(()=>!!window.test)

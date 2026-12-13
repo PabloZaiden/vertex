@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // Every tower owns the instance ranges of its floors, roof and antenna.
-export function cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,beep}){
+export function cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,cue}){
  const changed=new Set(),falling=new Set()
  const matrix=new T.Matrix4(),ctx=heights.image.getContext('2d')
  const original=ctx.getImageData(0,0,1024,1024)
@@ -22,11 +22,11 @@ export function cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,hei
  for(let i=b.wall;i<b.wallEnd;i++)wallMesh.setColorAt(i,new T.Color(facades[i][6]).multiplyScalar(multiplier))
  wallMesh.instanceColor.needsUpdate=true
  }
- function strike(b,point){
+ function strike(b,point,silent=false){
  if(!b||b.falling)return
  changed.add(b)
  b.life--
- burst(point,true)
+ burst(point,true,false,silent)
  if(b.life>0){darken(b,.23);return}
  b.falling=true;b.age=0;falling.add(b)
  b.dust=Array.from({length:12},(_,i)=>{
@@ -34,7 +34,7 @@ export function cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,hei
  sprite.scale.setScalar(0)
  return {sprite,angle:i*2.399}
  })
- beep(96,18,1.6,'sawtooth')
+ cue('collapse')
  ctx.fillStyle='black';ctx.fillRect(512+b.x-19,512-(b.z+19)*.8,38,31)
  heights.needsUpdate=true
  }

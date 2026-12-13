@@ -1,7 +1,7 @@
 import * as T from 'three'
 const V=T.Vector3
 const feet=2.14
-export function locomotion({pos,lot,body,helmet,legs,knees,arms,jets,setCruise,beep,landFX,notify}){
+export function locomotion({pos,lot,body,helmet,legs,knees,arms,jets,setCruise,cue,landFX,notify}){
  const state={ground:false,landing:false,jump:0,lift:0,impact:0,step:0,move:0,aim:null}
  let strideX=0,strideY=0,descent=0
  const shadow=new T.Mesh(new T.PlaneGeometry(3,2.1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x010613,transparent:true,depthWrite:false}))
@@ -28,19 +28,19 @@ export function locomotion({pos,lot,body,helmet,legs,knees,arms,jets,setCruise,b
  function launch(){
  state.ground=state.landing=false;state.aim=null;state.jump=0;state.lift=.37
  setCruise(0)
- beep(90,650,.47,'triangle')
+ cue('boost')
  }
  function land(aim){
  if(state.ground||state.jump){launch();return}
  if(state.landing){state.landing=false;state.aim=null;return}
  if(Math.abs(pos.x)>410||Math.abs(pos.z)>625){notify('Move over solid ground');return}
  descent=14;state.landing=true;state.lift=0;state.aim=aim?.clone()||null
- setCruise(0);beep(470,145,.34)
+ setCruise(0);cue('brake')
  }
  function jump(){
  if(!state.ground)return
  state.jump=12;state.ground=false;state.landing=true
- beep(130,380,.2)
+ cue('jump')
  }
  function move(dt,{yaw,pitch,x,y,speed,cruise,roll,side,active,locked}){
  state.impact=Math.max(0,state.impact-dt)
@@ -108,7 +108,7 @@ export function locomotion({pos,lot,body,helmet,legs,knees,arms,jets,setCruise,b
  else if(state.landing&&!state.aim&&pos.y<=deck+feet&&state.jump<=0){
  pos.y=deck+feet
  state.ground=true;state.landing=false;state.jump=0;state.impact=.38
- beep(107,27,.25,'triangle');landFX(descent);descent=0
+ landFX(descent);descent=0
  }else if(!state.landing)pos.y=Math.max(pos.y,deck+feet+(state.lift>0?0:1.5))
  const dx=pos.x-was.x,dz=pos.z-was.z
  state.move=Math.hypot(dx,dz)/dt||0

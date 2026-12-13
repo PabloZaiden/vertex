@@ -15,7 +15,7 @@ const bossTips=[
 const suitColors=[0xae2020,0x63151a,0xe2aa68]
 const patrols=['raid','rescue','race','raid','convoy','rescue']
 export function operations(api){
- const {scene,glass,pos,cam,foes,locomotion:pilot,materials,beep}=api
+ const {scene,glass,pos,cam,foes,locomotion:pilot,materials,cue}=api
  const protection=escort(api),wings=airPatrols(api,districts,reward)
  let tracking=null
  const env=scenery(api),profile=loadPilot()
@@ -149,7 +149,7 @@ export function operations(api){
  if(['gunship','raid','rescue','hunt','breach','street','ground'].includes(k)){
  started=true;startFight(k,data.target)
  }
- speak(hints[k]);beep(320,620,.26)
+ speak(hints[k]);cue('tick')
  }
  function gatePoint(){
  const d=selected()
@@ -194,7 +194,7 @@ export function operations(api){
  }
  function scan(){
  if(data.mode==='practice')return
- data.scan=4;beep(210,1170,.67)
+ data.scan=4;cue('scan')
  for(let i=0;i<6;i++)if(data.mode!=='rush'&&pos.distanceTo(cachePoints[i])<65)collect(i)
  }
  function startFight(k,t){
@@ -254,7 +254,7 @@ export function operations(api){
  if(d<19){
  if(!gate)phaseTime=0
  if(++gate===4){complete();return}
- gatePoint();beep(410,750,.16)
+ gatePoint();cue('confirm')
  }
  if(gate&&phaseTime>36){gate=0;gatePoint();speak('Time expired. Restart at the first gate.')}
  return
@@ -413,7 +413,7 @@ export function operations(api){
  profile.credits-=price;profile.parts[d.part]++
  }
  const scroll=box.scrollTop
- save();apply();consoleTab('bay');box.scrollTop=scroll;beep(420,710,.17)
+ save();apply();consoleTab('bay');box.scrollTop=scroll;cue('tick')
  })
  }else{
  const d=districts[chosen],roam=data.mode==='roam',busy=active&&data.index===chosen

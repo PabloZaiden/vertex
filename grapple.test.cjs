@@ -8,11 +8,16 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-500))})
  const source=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={grab,foes,pos,orbit,cam,step(n,dt=1/60){while(n--){body.position.y=0;tick(dt)}},
+ window.api={grab,foes,pos,orbit,cam,sounds:[],watch(){
+ for(const name of ['impact','cue']){
+ const original=engine[name]
+ engine[name]=(...args)=>{this.sounds.push(args[0]);return original(...args)}
+ }
+ },step(n,dt=1/60){while(n--){body.position.y=0;tick(dt)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)},
  gap(){return emitters.map(({elbow},i)=>elbow.localToWorld(new V(0,-.69,0)).distanceTo(foes[0].hull.localToWorld(new V(i?.48:-.48,.57,.74))))}}
  `)
- const js=esbuild.buildSync({stdin:{contents:source,resolveDir:process.cwd()},loader:{'.webp':'dataurl'},bundle:true,write:false}).outputFiles[0].text
+ const js=esbuild.buildSync({stdin:{contents:source,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
  await p.goto('file://'+process.cwd()+'/shell.html?practice=grip')
  await p.addScriptTag({content:js})
  await p.waitForFunction(()=>window.api,null,{timeout:60000})
@@ -33,7 +38,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchStart'||type==='touchMove'?[{x:x+dx,y:y+dy,id:1}]:[]})
  await p.evaluate(()=>new Promise(requestAnimationFrame))
  }
- await p.tap('#touch');await step(6);await shot('start')
+ await p.tap('#touch');await p.evaluate(()=>api.watch());await step(6);await shot('start')
  await touch('touchStart');await step(13);await shot('reach')
  await step(25);await shot('hold')
  assert.equal(await p.evaluate(()=>api.grab.phase),'brace')
@@ -55,6 +60,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const miss=await p.evaluate(point=>victim.g.position.distanceTo(api.pos.clone().fromArray(point)),predicted.p)
  assert.ok(miss<.01,'Impact missed preview by '+miss+' m')
  assert.equal(await p.evaluate(()=>api.foes.length),0)
+ assert.deepEqual(await p.evaluate(()=>api.sounds),['reach','clamp','throw','wall'],'Duplicate or missing grip audio')
  await step(10);await shot('impact')
  const retry=async()=>{await p.tap('#objective');await step(8)}
  await retry()
