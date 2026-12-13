@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild')
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-600))})
  const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={look:(a,b)=>{yaw=a;pitch=b},ops,pilot,foes,pos,fly,reset,pause,setCruise,tick,keys:()=>keys,hitEnemy,dodge,
+ window.api={hostile,shots,orbit,pulse,shoot,look:(a,b)=>{yaw=a;pitch=b},ops,pilot,foes,pos,fly,reset,pause,setCruise,tick,keys:()=>keys,hitEnemy,dodge,
  step:n=>{for(let i=0;i<n;i++){body.position.y=0;tick(1/30)}},
  paint:()=>{showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)},state:()=>({yaw,speed,playing,hp,energy})}
  `)
@@ -33,7 +33,81 @@ const fs=require('fs'),esbuild=require('esbuild')
  await p.screenshot({path:'/tmp/vertex-'+name+'.png'})
  }
  await p.tap('#touch')
+ // Real touch controls and real attacks for both opening finishers.
  await p.evaluate(()=>api.step(6))
+ await p.tap('#objective')
+ await p.tap('#fire')
+ await p.evaluate(()=>api.step(18))
+ await p.tap('#fire')
+ await p.evaluate(()=>{
+ const {step,foes}=api
+ step(17)
+ if(!(foes[0].open>0&&document.querySelector('#hitText').textContent==='RUSH'))throw Error('Two taps did not open guard')
+ })
+ await p.tap('#hit')
+ await p.evaluate(()=>api.step(8))
+ await shot('rush')
+ await p.evaluate(()=>{
+ const {reset,ops,step}=api
+ step(24)
+ if(ops.kind!=='breach')throw Error('Rush failed')
+ ops.profile.chapter=0;ops.profile.step=0;reset();step(6)
+ })
+ await p.tap('#objective')
+ await p.evaluate(()=>{
+ const {shots,step}=api
+ for(let i=0;i<320&&(!shots.length||shots[0].t>.53);i++)step(1)
+ if(document.querySelector('#hitText').textContent!=='RETURN')throw Error('Return prompt missing')
+ })
+ await p.tap('#hit')
+ await p.evaluate(()=>api.step(5))
+ await shot('return')
+ await p.evaluate(()=>{
+ const {foes,step,reset,state,ops,pos}=api
+ step(12)
+ if(state().hp!==100||foes[0].h!==1||!foes[0].open)throw Error('Return failed '+foes[0].h+' '+state().hp)
+ reset()
+ ops.startJob(1,['rescue'])
+ pos.set(88,139,-68);step(72)
+ if(!ops.protection.attacker)throw Error('No rescue attack')
+ })
+ await shot('rescue')
+ await p.evaluate(()=>{
+ const {foes,step,reset,state,ops,pos}=api
+ const first=foes[0],xp=ops.profile.xp
+ for(let i=0;i<1200&&foes.includes(first);i++)step(1)
+ if(foes.includes(first)||ops.kind!=='rescue'||ops.protection.hp!==100||ops.profile.xp!==xp)throw Error('Checkpoint retry failed')
+ reset();ops.startJob(0,['boss']);pos.set(-88,149,104);step(2)
+ api.orbit.target=foes[0]
+ for(let i=0;i<510&&!(api.pulse.eta>0&&api.pulse.eta<.52);i++)step(1)
+ if(!api.pulse.eta)throw Error('No pulse')
+ })
+ await shot('warden')
+ await p.tap('#dodge')
+ await p.evaluate(()=>{
+ const {foes,step,reset,ops}=api
+ step(20)
+ if(!foes[0].open)throw Error('Pulse dodge failed')
+ ops.profile.chapter=0;ops.profile.step=0;ops.profile.xp=0;ops.profile.credits=0
+ reset()
+ })
+ await p.evaluate(()=>{
+ const {ops,step,foes,pos,orbit}=api
+ ops.startJob(0,['raid']);pos.set(0,181,47);step(3)
+ foes[0].g.position.set(0,181,24);foes[1].g.position.set(0,181,-43)
+ foes.forEach(f=>{f.stun=3;f.velocity.set(0,0,0)})
+ orbit.target=foes[0];step(2)
+ })
+ await p.tap('#hit');await p.evaluate(()=>{
+ api.step(19)
+ if(document.getElementById('hitText').textContent!=='CHAIN')throw Error('Melee handoff')
+ })
+ await p.tap('#hit');await p.evaluate(()=>{
+ api.step(28)
+ if(api.foes.length!==0)throw Error('Melee chain missed')
+ api.ops.profile.xp=api.ops.profile.credits=0
+ api.reset();api.step(6)
+ })
  await shot('start')
  await p.tap('#atlas')
  await p.screenshot({path:'/tmp/vertex-map.png'})
@@ -105,6 +179,30 @@ const fs=require('fs'),esbuild=require('esbuild')
  await shot('avenue')
  await p.evaluate(()=>{api.pos.set(0,119,171);api.setCruise(270);api.look(0,-.1);api.step(28)})
  await shot('flight')
+ await p.evaluate(()=>{
+ const {ops,foes,step,reset}=api
+ reset();step(140)
+ if(foes.length!==4||foes.some(f=>f.active)||foes[0].home.distanceTo(foes[0].g.position)<22)throw Error('Idle patrol movement')
+ })
+ await p.tap('#atlas');await p.tap('[data-zone="2"]');await p.tap('[data-job="intercept"]')
+ await p.evaluate(()=>{
+ const {ops,foes,step,pos}=api
+ for(let i=0;i<680&&ops.auto;i++)step(1)
+ if(ops.auto||!foes[0].active||foes[2].active)throw Error('Intercept failed '+JSON.stringify({pos,target:ops.target}))
+ step(10)
+ })
+ await shot('patrol')
+ await p.evaluate(()=>{
+ const {ops,foes,step,hitEnemy,pos}=api
+ const before=ops.profile.credits
+ for(const f of foes.slice(0,2))hitEnemy(f,100,false,true)
+ step(5)
+ if(foes.length!==2||ops.profile.credits!==before+55||ops.target)throw Error('Patrol bounty')
+ step(500)
+ if(foes.length!==4||foes.some(f=>f.g.position.distanceTo(pos)<150))throw Error('Nearby patrol spawned')
+ ops.startJob(3,['street'])
+ if(foes.length!==3||foes.some(f=>f.patrol||!f.sentry||f.type!==7))throw Error('Incorrect street encounter after patrol')
+ })
  if(errors.length)throw Error(errors.join(' ').slice(-900))
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

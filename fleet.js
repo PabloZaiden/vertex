@@ -198,7 +198,7 @@ function route(f,t){
 export function flyEnemy(f,dt,time,pos,blocked,shoot){
  const p=f.g.position,dist=p.distanceTo(pos),spec=f.spec
  const clear=blocked(p,pos)===1
- f.active=dist<(f.stealth?98:148)
+ f.active=f.patrol?f.patrol.fighting&&dist<171:dist<(f.stealth?98:148)
  const chasing=f.active&&clear
  const direction=pos.clone().sub(p).normalize()
  const side=new V(direction.z,0,-direction.x).normalize()
@@ -256,6 +256,17 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  if(dist<4.6&&clear){f.pounce=0;f.contact=true}
  }
  }
+ if(f.patrol&&!f.patrol.fighting){
+ desired.copy(f.station).sub(p).multiplyScalar(2).clampLength(0,32)
+ if(p.y<145&&blocked(p,f.station,1)<1)desired.set(0,32,0)
+ }
+ if(f.raid){
+ desired.copy(f.raid).sub(p).multiplyScalar(2).clampLength(0,39)
+ if(blocked(p,f.raid,1)<1){
+ if(p.y<161)desired.set(0,32,0)
+ else desired.set(f.raid.x-p.x,0,f.raid.z-p.z).clampLength(0,40)
+ }
+ }
  // Limit pursuit along the line to the pilot, preserving lateral dodges.
  const approach=desired.dot(direction)
  if(approach>56)desired.addScaledVector(direction,56-approach)
@@ -277,6 +288,12 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  f.hull.rotation.x=f.stun*1.17
  const power=f.wind>0?1-f.wind/spec.delay:0
  f.eye.scale.setScalar(1.55+power*4)
+ if(f.crest){
+ const unfold=f.enraged?1.16:1
+ f.crest.scale.x+=(unfold+power*.19-f.crest.scale.x)*(1-Math.exp(-7*dt))
+ f.crest.rotation.z=f.commander===4?time*.9:Math.sin(phase)*.06
+ f.crest.rotation.x=.14*Math.sin(phase*1.25)-power*.19
+ }
  if(f.rotor)f.rotor.rotation.z+=dt*(f.enraged?2.8:.54)*(1+power*2)
  f.wings.forEach((w,i)=>{
  const sign=i?1:-1
@@ -304,7 +321,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  }
  }
  f.wait-=dt
- f.ready=chasing&&dist<(f.type===7?15:110)&&f.stun<=0&&f.wait<=0
+ f.ready=!f.raid&&chasing&&dist<(f.type===7?15:110)&&f.stun<=0&&f.wait<=0
  if(!chasing||f.stun>0){f.wind=0;return}
  if(f.wind>0){
  f.wind-=dt

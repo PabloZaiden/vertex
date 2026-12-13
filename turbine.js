@@ -42,5 +42,34 @@ export function turbine(ctx){
  }else gain.connect(ctx.destination)
  source.start(t,Math.random()*.75,duration)
  }
- return {update,impact}
+ // Pan a filtered air rush across the listener and snap the servos shut
+ // on contact. Use the strike duration so the accent follows long lunges.
+ function swing(side,duration,index){
+ const t=ctx.currentTime,end=t+duration
+ const stream=ctx.createBufferSource(),air=ctx.createBiquadFilter(),gain=ctx.createGain()
+ stream.buffer=noise;air.type='bandpass';air.Q.value=1.6
+ air.frequency.setValueAtTime(240,t)
+ air.frequency.exponentialRampToValueAtTime(index===3?1480:2450,end-.046)
+ air.frequency.exponentialRampToValueAtTime(360,end+.095)
+ gain.gain.setValueAtTime(.001,t)
+ gain.gain.exponentialRampToValueAtTime(.28,end-.06)
+ gain.gain.exponentialRampToValueAtTime(.001,end+.11)
+ stream.connect(air).connect(gain)
+ if(ctx.createStereoPanner){
+ const pan=ctx.createStereoPanner()
+ pan.pan.setValueAtTime(side*.77,t);pan.pan.linearRampToValueAtTime(-side*.45,end)
+ gain.connect(pan).connect(ctx.destination)
+ }else gain.connect(ctx.destination)
+ stream.start(t,Math.random(),duration+.12)
+ for(const hz of [328,873,2210]){
+ const osc=ctx.createOscillator(),ring=ctx.createGain()
+ osc.frequency.setValueAtTime(hz,end)
+ osc.frequency.exponentialRampToValueAtTime(hz*.71,end+.14)
+ ring.gain.setValueAtTime(.044,end)
+ ring.gain.exponentialRampToValueAtTime(.0001,end+.14)
+ osc.connect(ring).connect(ctx.destination)
+ osc.start(end);osc.stop(end+.15)
+ }
+ }
+ return {update,impact,swing}
 }

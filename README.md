@@ -14,6 +14,14 @@ Fire twice with a target locked to arm the shoulder pods. The next shot splits a
 
 Drag to steer and aim. Tap an enemy to lock on. Hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
 
+## Combat routes
+
+- Land two missiles on the same fighter in quick succession (four against a commander). Tap **Rush** while its guard is open to cross up to 91 m and land a heavier strike. Breaking guard also interrupts an escort raid.
+- Hold **Punch** to follow a straight punch with a hook and a spinning kick. After a melee kill in hover, tap **Chain** within 1.55 seconds to continue against the next visible target within 82 m. **Slam** grabs a nearby airborne opponent and drives it toward the street.
+- Tap **Return** in the last 0.65 seconds of a homing warning to redirect the attack. Area blasts still require movement. Against a commander, interrupt the pulse during its windup, find cover or dodge as the expanding front reaches you.
+- In escort missions, follow the orange line and stop the raider before the countdown expires. Three breaches restart the current objective. The convoy comes under attack again along the route. Couriers have a 20-second escape window once intercepted.
+- In Free Roam, use the radar map to pick a district marked **Patrol** and tap **Intercept**. Clearing both fighters pays 35 XP and 55 credits. Break away at full speed to lose pursuit. Starting a contract clears roaming enemies.
+
 ## Development
 
 Install Node.js and npm, then run `npm ci` and `npm run build` to rebuild `index.html` from `shell.html`, `game.js`, and the game modules.

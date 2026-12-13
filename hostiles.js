@@ -1,7 +1,7 @@
 import * as T from 'three'
 const V=T.Vector3
 // Procedural game assets shared by all hostile flights.
-export function hostiles({pilotPosition,deck,scene,glow,shots,beep,burst,blocked,combinePanels}){
+export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,beep,burst,blocked,combinePanels}){
  const prefab=new T.Group()
  const shell=new T.MeshStandardMaterial({color:0x465270,metalness:.72,roughness:.27})
  const hot=new T.MeshBasicMaterial({color:0xff9635})
@@ -57,7 +57,7 @@ export function hostiles({pilotPosition,deck,scene,glow,shots,beep,burst,blocked
  }
  const sign=f.side||1
  const bend=new V(sign*9,7+4*(f.id%3),sign*7).applyQuaternion(f.g.quaternion)
- Object.assign(s,{start,bend,damage:f.spec.damage,t:3,life:3,evaded:false})
+ Object.assign(s,{source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:3,evaded:false})
  s.g.position.copy(start);s.g.quaternion.copy(f.g.quaternion)
  s.tail.visible=true;scene.add(s.g)
  s.history.forEach(v=>v.copy(start));shots.push(s)
@@ -66,6 +66,12 @@ export function hostiles({pilotPosition,deck,scene,glow,shots,beep,burst,blocked
  }
  function drop(s){
  danger.visible=false;scene.remove(s.g);s.tail.visible=false;shots.splice(shots.indexOf(s),1)
+ }
+ function returnShot(victim){
+ const s=shots[0]
+ s.returning=true;s.evaded=true;s.victim=victim
+ s.start=s.g.position.clone()
+ s.bend.set(0,2,0);s.life=s.t=.46
  }
  function avoid(){
  let perfect=false
@@ -88,14 +94,15 @@ export function hostiles({pilotPosition,deck,scene,glow,shots,beep,burst,blocked
  warning.opacity=.68+.29*Math.sin(n*n*47)
  timer.scale.setScalar(1-n)
  }
- const point=s.evaded?prev.clone().addScaledVector(s.escape,72*dt):s.start.clone().lerp(s.zone||pos,n).addScaledVector(s.bend,Math.sin(Math.PI*n))
+ const point=s.returning?s.start.clone().lerp(s.victim?.g.position||s.source.g.position,n).addScaledVector(s.bend,Math.sin(Math.PI*n)):s.evaded?prev.clone().addScaledVector(s.escape,72*dt):s.start.clone().lerp(s.zone||pos,n).addScaledVector(s.bend,Math.sin(Math.PI*n))
  if(!s.evaded&&s.t<=.7&&s.t+dt>.7)beep(920,1100,.16)
  const limit=blocked(prev,point)
  if(limit<1){burst(prev.lerp(point,limit));drop(s);continue}
  if(point.distanceToSquared(prev)>.000001)s.g.lookAt(point)
  s.g.position.copy(point)
  if(s.t<=0){
- if(s.zone&&!s.evaded){
+ if(s.returning&&s.victim?.h>0)reflectHit(s.victim)
+ else if(s.zone&&!s.evaded){
  burst(point,true)
  if(point.distanceTo(pos)<6.35)hurt(s.damage)
  }else if(!s.evaded)hurt(s.damage)
@@ -113,5 +120,5 @@ export function hostiles({pilotPosition,deck,scene,glow,shots,beep,burst,blocked
  attr.needsUpdate=true
  }
  }
- return {model:projectile.g,fire,avoid,update,clear(){for(const s of [...shots])drop(s)}}
+ return {model:projectile.g,fire,returnShot,avoid,update,clear(){for(const s of [...shots])drop(s)}}
 }
