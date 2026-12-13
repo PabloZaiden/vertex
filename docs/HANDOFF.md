@@ -18,6 +18,8 @@ Se verificaron el build, la navegación del HTML compilado en Chromium, la inter
 
 ## Qué retomar primero
 
+**Corrección de hover.** Reemplaza el giro en hover descrito abajo. El stick desplaza sobre XZ a altura constante, sin rotación ni recentrado de cámara. Probar en celular con la mirada lateral en `?practice=movement`. La prueba de desplazamiento lateral fallaba antes del cambio. Pasaron build, movement.test.cjs y combat.test.cjs.
+
 **Giro y marcha.** Sin empuje, la inclinación y el stick mantienen el giro del vuelo. En hover la amplitud regula el avance hasta 7 m/s y se conserva la inclinación vertical del vuelo. A pie se puede avanzar, doblar o retroceder. El arrastre sigue siendo mirada libre. Se afinaron las placas del traje, se articularon las botas y se resolvió el apoyo con cinemática inversa de dos segmentos. Pasaron `npm run build`, las nueve pruebas de `npm test` y una segunda ejecución de `movement.test.cjs` con medición de ambas suelas tras ajustar la fase de zancada. Se revisaron capturas de perfil y de espalda. Próxima prueba en celular real con y sin gyro, prestando atención al giro lento y la frenada al volver al neutro.
 
 **Vuelo, calle y despegue.** El usuario dio por bastante buena la dirección en vuelo y priorizó la escala y el movimiento a pie. En esta rama el traje pasó de unos 3,36 a 1,88 m frente a autos de 4,42 m de largo y 1,40 m de alto. La escala también afecta la cámara, los apoyos, los contactos del agarre, los objetivos de calle y azotea y la altura de los impactos. Las casetas de techo forman parte de la colisión. Se conservan los botones.

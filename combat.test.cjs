@@ -126,7 +126,7 @@ function blockedAll(p,q,padding=0,contact=null){
  throw Error('Camera drag affected flight or flipped camera Y '+JSON.stringify(result))
  return
  }
- if(result.focused!==focused||(hover?result.z>99||result.pitch*sign<.4||(result.alt-160)*sign<.5:(result.alt-160)*sign<1||result.pitch*sign<.12))
+ if(result.focused!==focused||(hover?(result.z-100)*(down?1:-1)<1||result.pitch!==0||Math.abs(result.alt-160)>.001:(result.alt-160)*sign<1||result.pitch*sign<.12))
  throw Error('Vertical steering '+JSON.stringify({focused,down,drag,climb,hover,result}))
  return result.pitch
  }

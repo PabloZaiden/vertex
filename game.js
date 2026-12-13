@@ -1189,11 +1189,12 @@ function tick(dt){
  const [lx,ly,rx,ry]=pad.axes
  const onFoot=pilot.ground||!!pilot.jump
  const standing=fine&&(speed<4||onFoot||pilot.landing)
- // Same stick response and heading at every throttle setting.
+ // Hover translates in the horizontal plane without steering the chase camera.
+ const hovering=fine&&!onFoot&&!pilot.landing
  const touchGain=.3+.7*Math.hypot(jx,jy)
  const useTilt=drag==null&&!pad.active
  const inputX=drag!=null?jx*touchGain:(pad.active?lx:useTilt?ax:0)+(keys.KeyD?1:0)-(keys.KeyA?1:0)
- const inputY=drag!=null?jy*touchGain:(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(onFoot&&fine?1:pitchSign())
+ const inputY=drag!=null?jy*touchGain:(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
  const smooth=1-Math.exp(-dt*(fine&&Math.hypot(inputX,inputY)<.04?28:10))
  driveX+=smooth*(clamp(inputX,-1,1)-driveX)
  driveY+=smooth*(clamp(inputY,-1,1)-driveY)
@@ -1201,12 +1202,12 @@ function tick(dt){
  const surgeRoll=envelope(roll)
  const startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
- bank+=(clamp(driveX+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
+ bank+=(clamp((hovering?0:driveX)+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
  if(ops.auto&&(Math.abs(driveX)>.28||Math.abs(driveY)>.28||turn))ops.auto=false
  const guided=ops.nav(dt,yaw,pitch)
  if(grab.active){orbit.release()}
  else if(guided){yaw=guided.yaw;pitch=guided.pitch}
- else{
+ else if(!hovering){
  yaw-=driveX*dt*(1.8+.36*surgeRoll)
  const level=fine&&(onFoot||pilot.landing)
  pitch+=((level?0:driveY*1.04)-pitch)*dt*5
@@ -1311,7 +1312,7 @@ function tick(dt){
  grab.pose()
  if(!grab.active){
  orbit.compensate(yaw-startYaw,pitch-startPitch)
- orbit.update(dt,pos,yaw,pitch,!standing||pilot.move>.3)
+ orbit.update(dt,pos,yaw,pitch,!hovering&&(!standing||pilot.move>.3))
  }
  view(!grab.active)
  grab.draw(cam,time)

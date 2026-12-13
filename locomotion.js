@@ -88,11 +88,14 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  const surface=floor(pos,pos.y+.5)
  const input=Math.min(1,Math.hypot(x,y))
  clock+=dt
- // Stick travel supplies low-speed thrust. Steering never becomes lateral translation.
+ // Hover uses both axes in the suit frame. Free look never rotates these axes.
  const amount=Math.max(0,(input-.055)/.945)
  const reverse=onFoot?T.MathUtils.smoothstep(-y,0,.45*Math.max(input,.01)):0
- const target=slow?amount*(1-2*reverse):0
- pace=T.MathUtils.damp(pace,target,amount<.01?35:18,dt)
+ const hover=low&&!state.landing&&!onFoot
+ const gain=amount/Math.max(input,.001)
+ state.slide=hover?x*gain:0
+ const target=hover?y*gain:slow?amount*(1-2*reverse):0
+ pace=hover?target:T.MathUtils.damp(pace,target,amount<.01?35:18,dt)
  if(Math.abs(pace)>.03)direction=Math.sign(pace)
  if(active){
  pos.addScaledVector(carry,dt)
@@ -114,9 +117,9 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  pos.addScaledVector(forward,dt*pace*6)
  }
  }else if(slow){
- if(!onFoot){forward.multiplyScalar(Math.cos(pitch));forward.y=Math.sin(pitch)}
- const limit=onFoot?(pace<0?3:6.25):7
- pos.addScaledVector(forward,dt*pace*limit)
+ if(hover){
+ pos.addScaledVector(forward,dt*7*pace).addScaledVector(right,dt*7*state.slide)
+ }else pos.addScaledVector(forward,dt*pace*(pace<0?3:6.25))
  if(state.jump){
  // Zero denotes no jump, so keep the ballistic phase alive at the apex.
  state.jump=state.jump-dt*25||-Number.EPSILON
@@ -222,7 +225,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  }
  }else{
  body.rotation.x=-.08+pitch*.23-.21*state.lift-.32*pace
- body.rotation.z=-bank*.22-roll*side*.85
+ body.rotation.z=-bank*.22-state.slide*.18-roll*side*.85
  helmet.rotation.x=pitch*.52
  legs[0].rotation.x+=.24
  knees[0].rotation.x-=.29
