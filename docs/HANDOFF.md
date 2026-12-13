@@ -2,6 +2,8 @@
 
 **Corte del 13 de diciembre de 2026.** La base de desarrollo es [main](https://github.com/PabloZaiden/vertice/tree/main). El último cambio de jugabilidad de este corte es [e39f0af](https://github.com/PabloZaiden/vertice/commit/e39f0af). La integración conserva los nueve commits que estaban en `feature/blackout-grapple`. Si hay commits posteriores, revisar su efecto antes de usar este diagnóstico.
 
+**Cambio de presentación posterior:** se agregó el icono original de Vertex como `logo.svg`, favicon y recurso de inicio para iPhone; `shell.html` enlaza los tres y `index.html` se recompiló. `npm ci` y `npm run build` pasaron. Falta comprobar la apariencia en pestañas y en la pantalla de inicio de un iPhone real. Los controles y la próxima prueba de cámara descritos abajo siguen pendientes.
+
 [Arrancar el entorno](DEVELOPMENT.md) · [Jugar](https://pablozaiden.github.io/vertice/) · [Controles](../README.md) · [Plan de largo plazo](PLAN-AAA.md)
 
 ## Qué retomar primero

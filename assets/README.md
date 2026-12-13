@@ -18,3 +18,7 @@ The baked sound bank combines original wind, engine, servo, debris and HUD synth
 The games and tests use the checked-in 24 kHz mono bank and its cue offsets. To change the source mix, install numpy, scipy and soundfile in a Python environment, then run `python tools/foley.py /path/to/kenney_impact-sounds.zip` followed by `npm run build`. The bank uses signed eight-bit logarithmic companding with μ = 255 and no codec headers. The game applies stereo placement, early reflections and dynamics during playback.
 
 Run `node audio.test.cjs` for offline Web Audio tests. Set `VERTEX_AUDIO_DIR` to an existing directory to export the test mixes as raw interleaved stereo, signed 16-bit PCM at 44.1 kHz.
+
+## Vertex app icon
+
+`../logo.svg` is the original Vertex mark: an angular flight V in ice blue with a warm launch accent, on a dark rounded field. `../favicon.ico` embeds a 256 px PNG for browser tabs, and `../apple-touch-icon.png` is the 180 px iPhone home-screen icon. The HTML links these alongside the SVG favicon and declares Vertex's dark browser theme color. These are original project artwork, with no third-party assets.

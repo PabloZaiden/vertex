@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="field" x1="30" y1="18" x2="222" y2="239" gradientUnits="userSpaceOnUse"><stop stop-color="#102b43"/><stop offset="1" stop-color="#050c18"/></linearGradient>
+    <linearGradient id="metal" x1="58" y1="49" x2="194" y2="207" gradientUnits="userSpaceOnUse"><stop stop-color="#b5fbff"/><stop offset=".48" stop-color="#65eafa"/><stop offset="1" stop-color="#39a9ef"/></linearGradient>
+    <linearGradient id="flare" x1="179" y1="59" x2="143" y2="126" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe0a0"/><stop offset="1" stop-color="#ff9866"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="url(#field)"/>
+  <path d="M128 25 216 75v106l-88 50-88-50V75z" fill="none" stroke="#67eafa" stroke-opacity=".24" stroke-width="2"/>
+  <path d="m55 69 57 120h29l60-120h-35l-39 82-38-82z" fill="url(#metal)"/>
+  <path d="m171 64 26 5-20 35-29 18z" fill="url(#flare)"/>
+  <path d="M63 206h130" stroke="#79f6ff" stroke-opacity=".32" stroke-width="3" stroke-linecap="round"/>
+</svg>
