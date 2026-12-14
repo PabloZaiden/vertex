@@ -8,8 +8,9 @@ const reloadInterval=4/capacity
 const maxSpeed=[270,160,90],turnSpeed=[1.52,2.5,2.04]
 
 // The same swept wings and twin engine housings fold onto the robot's back.
-function airframe({hero,body,helmet,arms,legs,knees,group,part,glow,combinePanels}){
+function airframe({hero,body,helmet,arms,legs,knees,shell,group,part,glow,combinePanels}){
  const root=group(hero),keel=group(root),wings=[],engines=[]
+ const mechanisms=[],box=new T.BoxGeometry(),slate=0x566e87
  const pearl=0xd5e4ef,ink=0x172840,trim=0xff682b,ice=0xb9f6ff
  function panel(parent,points,y,depth,color){
  const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,z)))
@@ -31,14 +32,51 @@ function airframe({hero,body,helmet,arms,legs,knees,group,part,glow,combinePanel
  sheet([[1.05,.54],[2.32,1.08],[1.57,1.06],[.54,1.5]],.12,.05,trim)
  sheet([[3.02,.74],[3.95,1.31],[3.81,1.59],[3.36,1.52]],.13,.15,trim)
  part(wing,ice,s*3.8,.14,1.4,.18,.072,.14)
- part(engine,ink,0,0,.38,.81,.67,3.7)
- part(engine,pearl,0,.17,.32,.84,.45,2.84)
- part(engine,trim,0,.42,.84,.15,.04,1.71)
- const fin=part(engine,ink,s*.13,.73,1.41,.11,1.31,.76)
- fin.rotation.set(.53,0,-s*.32)
- part(engine,trim,s*.31,1.27,1.71,.14,.16,.63).rotation.x=.53
- part(engine,ice,0,0,2.24,.62,.29,.084)
- glow(engine,0,0,2.38,1.61,0x43cbff)
+ part(wing,slate,s*2.45,.019,1.31,1.79,.092,.117,box).rotation.y=-s*.148
+ const flap=group(wing),rotor=group(engine)
+ mechanisms.push({flap,rotor,light:glow(engine,0,0,2.41,1,0x389cff)})
+ flap.position.set(s*1.64,.045,1.187)
+ panel(flap,[[0,0],[s*1.65,.25],[s*1.48,.46],[s*.06,.32]],0,.063,ink)
+ panel(flap,[[s*.08,.05],[s*1.5,.27],[s*1.44,.39],[s*.12,.29]],.025,.02,slate)
+ sheet([[.4,-.76],[3.03,1.09],[1.52,.47],[.42,-.23]],.146,.02,slate)
+ for(let j=0;j<6;j++){
+ const x=1.04+j*.103
+ part(wing,ink,s*x,.151,.36+j*.058,.054,.017,.29,box).rotation.y=s*.32
+ }
+ for(let j=0;j<3;j++)part(wing,j===2?trim:pearl,s*(2.5+j*.13),.157,1.09+j*.05,.065,.018,.28,box).rotation.y=s*.36
+ // Faceted intake, armoured spine and a recessed rotating turbine.
+ const tube=(parent,color,z,a,b,len,open=false)=>{
+ const m=part(parent,color,0,0,z,1,1,1,new T.CylinderGeometry(a,b,len,16,1,open))
+ m.rotation.x=Math.PI/2
+ return m
+ }
+ tube(engine,ink,-1.03,.43,.23,1.32)
+ tube(engine,slate,.6,.39,.435,2.02)
+ tube(engine,ink,1.88,.36,.41,.62)
+ tube(engine,slate,2.23,.37,.35,.24,true)
+ tube(engine,ice,2.21,.303,.303,.025)
+ tube(rotor,ink,2.27,.073,.143,.17)
+ for(let j=0;j<16;j++){
+ const a=j*Math.PI/8,x=Math.cos(a),y=Math.sin(a)
+ part(engine,j%2?slate:0x8794a0,x*.371,y*.371,2.1,.045,.121,.44,box).rotation.set(0,-.12,a,'ZYX')
+ part(rotor,ink,x*.19,y*.19,2.25,.189,.033,.053,box).rotation.set(.5,0,a+.31,'ZXY')
+ }
+ for(const z of [-.61,1.6,1.71])tube(engine,z<0?trim:ink,z,.446,.446,.052)
+ for(const side of [-1,1]){
+ const skin=part(engine,pearl,side*.255,.235,.28,.382,.18,2.55)
+ skin.rotation.set(.035,0,-side*.66)
+ }
+ part(engine,ink,0,.412,.2,.267,.093,2.56)
+ for(let j=0;j<9;j++)part(engine,slate,0,.47,-.92+j*.109,.223,.034,.045,box).rotation.x=.38
+ const fin=group(engine)
+ fin.position.set(.06*s,.35,.32)
+ fin.rotation.set(0,-Math.PI/2,-s*.39,'ZXY')
+ shell(fin,1,ink,[[0,0],[1.11,1.22],[1.67,1.28],[1.41,.36],[1.49,0]],-.061,.122)
+ for(const side of [-1,1]){
+ shell(fin,1,slate,[[.21,.11],[1.09,1.09],[1.45,1.1],[1.18,.22]],side*.071-.008,.016,.005)
+ shell(fin,1,trim,[[1,1.11],[1.11,1.23],[1.68,1.29],[1.65,1.16]],side*.071-.008,.016,.005)
+ }
+ combinePanels(fin);combinePanels(rotor);combinePanels(flap)
  combinePanels(wing);combinePanels(engine)
  }
  combinePanels(keel)
@@ -47,26 +85,39 @@ function airframe({hero,body,helmet,arms,legs,knees,group,part,glow,combinePanel
  function mount(bone){
  const g=group(bone);armor.push(g);return g
  }
- const helm=mount(helmet)
+ const helm=mount(helmet),chest=mount(body)
  part(helm,ink,0,.308,-.14,.51,.32,.44)
  part(helm,ice,0,.313,-.372,.42,.055,.025)
  part(helm,pearl,0,.48,-.04,.41,.163,.54)
  for(let i=0;i<2;i++){
  const s=i?1:-1
  part(helm,trim,s*.24,.42,0,.045,.47,.122).rotation.z=-s*.2
+ shell(helm,s,pearl,[[.02,.49],[.22,.52],[.29,.36],[.176,.35],[.018,.405]],-.415,.35)
+ shell(helm,s,slate,[[.24,.35],[.31,.31],[.19,.1],[.08,.07],[.15,.26]],-.399,.39)
+ shell(helm,s,ink,[[0,.278],[.14,.26],[.08,.08],[0,.055]],-.42,.2)
+ for(let j=0;j<3;j++)part(helm,slate,s*.061,.22-j*.041,-.427,.088,.016,.021,box)
  const pauldron=mount(arms[i])
- part(pauldron,pearl,s*.08,.045,0,.62,.47,.64).rotation.z=-s*.22
- part(pauldron,ink,s*.13,.01,.315,.41,.26,.07)
- part(pauldron,trim,s*.13,.02,.357,.36,.074,.032)
+ shell(pauldron,s,ink,[[-.18,.21],[.23,.23],[.39,-.09],[.18,-.23],[-.18,-.12]],-.302,.614)
+ shell(pauldron,s,pearl,[[-.19,.22],[.08,.34],[.36,.24],[.48,-.035],[.28,-.09],[.04,.097],[-.18,.07]],-.365,.73)
+ for(const face of [-1,1]){
+ for(let j=0;j<4;j++)part(pauldron,slate,s*(.092+j*.057),.197-j*.024,face*.38,.032,.123,.021,box).rotation.z=-s*.31
+ part(pauldron,trim,s*.135,-.061,face*.323,.31,.043,.027,box).rotation.z=-s*.32
+ }
  const thigh=mount(legs[i]),shin=mount(knees[i])
- part(thigh,pearl,0,-.31,0,.365,.56,.42)
- part(shin,ink,0,-.4,0,.378,.69,.444)
- part(shin,pearl,s*.11,-.41,0,.214,.62,.483).rotation.z=s*.09
- part(shin,ice,0,-.54,.24,.16,.055,.022)
+ shell(thigh,s,slate,[[-.13,-.09],[.15,-.06],[.21,-.28],[.129,-.58],[-.11,-.53]],-.214,.424)
+ shell(shin,s,ink,[[-.158,.02],[.16,.045],[.224,-.39],[.15,-.75],[-.137,-.7]],-.21,.45)
+ shell(shin,s,pearl,[[-.14,-.11],[.08,.01],[.207,-.21],[.082,-.65],[-.045,-.52]],-.28,.11)
+ part(shin,slate,s*.18,-.058,0,.205,.094,.205,new T.CylinderGeometry(.5,.5,1,12)).rotation.z=Math.PI/2
+ for(let j=0;j<5;j++)part(shin,j?slate:ice,0,-.25-j*.071,.256,.241,.037,.051,box).rotation.x=.3
+ shell(chest,s,ink,[[0,.53],[.32,.6],[.52,.34],[.27,-.08],[0,.019]],-.341,.19)
+ shell(chest,s,pearl,[[.02,.46],[.28,.56],[.51,.399],[.352,.19],[.06,.12]],-.4,.13)
+ shell(chest,s,slate,[[.058,.38],[.39,.445],[.349,.303],[.128,.227]],-.422,.025)
+ part(chest,ice,s*.207,.301,-.443,.217,.034,.025,box).rotation.z=s*.31
+ for(let j=0;j<4;j++)shell(chest,s,j===3?trim:slate,[[.019,.051],[.316,.137],[.235,-.044],[.019,-.082]].map(([x,y])=>[x,y-j*.133]),-.325+j*.014,.165,.008)
  }
  for(const g of armor)combinePanels(g)
  let form=0
- function pose(dt,mode,pitch,bank,roll){
+ function pose(dt,mode,pitch,bank,roll,speed=0){
  form=T.MathUtils.damp(form,mode,10,dt)
  const legs=T.MathUtils.smoothstep(form,0,1),fold=T.MathUtils.smoothstep(form,1,2)
  body.visible=legs>.035
@@ -78,6 +129,12 @@ function airframe({hero,body,helmet,arms,legs,knees,group,part,glow,combinePanel
  keel.rotation.x=1.45*fold
  for(let i=0;i<2;i++){
  const s=i?1:-1,w=wings[i],e=engines[i]
+ const {flap,rotor,light}=mechanisms[i]
+ const thrust=T.MathUtils.clamp(speed/75,0,1)
+ rotor.rotation.z+=s*dt*(3+19*thrust)
+ light.scale.setScalar(.85+thrust*.91)
+ if(!dt)flap.rotation.x=legs*.31
+ flap.rotation.x=T.MathUtils.damp(flap.rotation.x,T.MathUtils.clamp(pitch*.52+s*bank,-.67,.67)+legs*.31,12,dt)
  w.position.set(s*(.65-.36*fold),.08+.21*legs,.07)
  w.rotation.set(0,-s*(.25*legs+.46*fold),s*(.09+.38*legs+.7*fold))
  w.scale.setScalar(1-.29*legs-.49*fold)
@@ -136,7 +193,7 @@ export function skybreak(api){
  $('throttle').min=mode===0?35:0
  $('throttle').max=maxSpeed[mode]
  api.setCruise(mode===0?175:0)
- cue(mode===0?'boost':'clamp')
+ cue('transform',mode-1)
  api.message(names[mode]+['  /  HIGH SPEED','  /  VECTOR HOVER','  /  GROUND READY'][mode])
  }
  function flare(){
@@ -148,7 +205,7 @@ export function skybreak(api){
  incoming.length=Math.min(incoming.length,state.ammo)
  state.ammo-=incoming.length
  state.locks.length=Math.min(state.ammo,state.locks.length)
- cue('scan')
+ cue('intercept',incoming.length)
  for(const s of incoming)s.flare={start:pos.clone(),elapsed:0,duration:T.MathUtils.clamp(s.t*.25,.16,.52)}
  api.message(incoming.some(s=>s.t<=s.flare.duration)?'TOO CLOSE  /  DODGE':'INTERCEPTING  ×'+incoming.length)
  }
@@ -231,7 +288,7 @@ export function skybreak(api){
  if(missiles.launch(start,freeAim(260),null,0,3)){
  state.ammo--;cue('launch')
  }
- }else if(sent){state.ammo-=sent;cue('salvo');api.message('RIPPLE  /  '+sent+' AWAY')}
+ }else if(sent){state.ammo-=sent;cue('salvo',sent);api.message('RIPPLE  /  '+sent+' AWAY')}
  else api.message(open?'NO CLEAR LOCK':'RACK EMPTY')
  cancel()
  }

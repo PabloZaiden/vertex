@@ -1,3 +1,5 @@
+import combat from './assets/combat.pcm'
+import {hz as combatHz,cues as combatCues} from './assets/combat.json'
 import bytes from './assets/foley.mulaw'
 import {rate,cues} from './assets/foley.json'
 
@@ -14,29 +16,60 @@ for(const [name,[at,length]] of Object.entries(cues)){
  clips[name]=pcm
 }
 
-// Short synthesized cues keep long bursts clear of the impact samples.
-function synth(name,seconds,sample){
- clips[name]=Float32Array.from({length:Math.ceil(rate*seconds)},(_,i)=>{
- const t=i/rate
- return sample(t)*Math.min(1,i/18,(seconds-t)*200)
- })
-}
-const wave=cycles=>Math.sin(2*Math.PI*cycles)
-for(let i=0;i<3;i++){
- let seed=71+i*347,low=0
- synth('burst'+i,.148,t=>{
+// Render at device rate once. Shared low frequencies survive mono downmix,
+// while independent noise and delayed metal reflections widen the image.
+function soundstage(ctx,sounds){
+ const hz=ctx.sampleRate,tau=Math.PI*2
+ let seed=3528
+ function render(name,duration,sample,loop=false){
+ const length=Math.round(duration*hz),fade=loop?Math.round(hz*.12):0
+ const buf=ctx.createBuffer(2,length,hz)
+ for(let ch=0;ch<2;ch++){
+ const data=buf.getChannelData(ch),lead=new Float32Array(fade)
+ let bass=0,body=0,air=0
+ const low=1-Math.exp(-tau*97/hz),mid=1-Math.exp(-tau*680/hz),high=1-Math.exp(-tau*4900/hz)
+ for(let i=0;i<length+fade;i++){
  seed=seed*16807%2147483647
- const noise=seed/1073741824-1
- low+=.34*(noise-low)
- const punch=wave(115*t+2.2*(1-Math.exp(-95*t)))
- const snap=(noise-low)*Math.exp(-185*t)
- const metal=wave(735*t)*Math.exp(-110*Math.abs(t-.026))
- return Math.tanh(1.5*punch*Math.exp(-34*t)+2.1*low*Math.exp(-43*t)+snap+.22*metal)
+ const white=seed/1073741824-1
+ bass+=low*(white-bass);body+=mid*(white-body);air+=high*(white-air)
+ const v=Math.tanh(sample(i/hz,bass,body-bass,air-body,ch))
+ if(i<fade)lead[i]=v
+ else data[i-fade]=loop?v:v*Math.min(1,i/12,(length-i)/(hz*.018))
+ }
+ for(let i=0;i<fade;i++){
+ const k=(1-Math.cos(Math.PI*i/fade))*.5
+ data[length-fade+i]=data[length-fade+i]*(1-k)+lead[i]*k
+ }
+ }
+ sounds[name]=buf
+ }
+ render('core',2.8,(t,b,m,a,ch)=>{
+ const pulse=Math.sin(t*11)+.5*Math.sin(t*17)
+ const shaft=tau*73*t+.32*pulse
+ return 6*b+(.63+.16*pulse)*m+.125*Math.sin(shaft)+.063*Math.sin(shaft*2.03)
+ +.032*Math.sin(shaft*9.98+ch*.41)+.08*a
+ },true)
+ render('wind',3.4,(t,b,m,a,ch)=>
+ (3.6*b+1.05*m+.31*a)*(.92+.19*Math.sin(t*6+ch)+.09*Math.sin(t*13)),true)
+ // Keep recorded combat transients in linear PCM. Avoid the metal latch
+ // samples and synthetic pitched oscillators on rapid, repeated events.
+ const pcm=new DataView(combat.buffer,combat.byteOffset,combat.byteLength)
+ for(const [name,[start,count]] of Object.entries(combatCues)){
+ const buffer=ctx.createBuffer(1,count,combatHz),data=buffer.getChannelData(0)
+ for(let i=0;i<count;i++)data[i]=pcm.getInt16(2*(start+i),true)/32768
+ sounds[name]=buffer
+ }
+ sounds.tick=sounds.mark0
+ render('slide',.58,(t,b,m,a,ch)=>{
+ const u=t-ch*.036
+ const travel=Math.exp(-60*(u-.17)**2)
+ return travel*(4*b+1.45*m+.44*a+.14*Math.sin(tau*(180*u+570*u*u)))+
+ 6*b*Math.exp(-27*Math.abs(u-.32))
  })
+ render('pressure',1.3,(t,b,m,a,ch)=>
+ (11*b+2*m+.3*a)*Math.exp(-4.8*t)+.7*Math.sin(tau*(41*t+2.2*(1-Math.exp(-36*t))))*Math.exp(-9*t)
+ +m*Math.exp(-9*Math.abs(t-.21-ch*.05)))
 }
-synth('mark',.085,t=>(wave(850*t+1.7*(1-Math.exp(-80*t)))+.22*wave(1700*t))*Math.exp(-46*t))
-synth('acquired',.2,t=>(wave(1320*t)+.55*wave(1760*t))*Math.exp(-18*t))
-
 export function turbine(ctx){
  const sounds={}
  for(const [name,pcm] of Object.entries(clips)){
@@ -44,6 +77,7 @@ export function turbine(ctx){
  buffer.copyToChannel(pcm,0)
  sounds[name]=buffer
  }
+ soundstage(ctx,sounds)
  const gain=(value,dest)=>{
  const node=ctx.createGain()
  node.gain.value=value;node.connect(dest);return node
@@ -56,7 +90,7 @@ export function turbine(ctx){
  const events=gain(.94,compressor),ambient=gain(1,compressor)
  // Dark, asymmetric early reflections give metal a sense of open space.
  // No feedback, so bursts during a large encounter cannot build up a drone.
- for(const [delay,volume,pan] of [[.049,.135,-.72],[.086,.097,.72],[.145,.058,-.33]]){
+ for(const [delay,volume,pan] of [[.071,.076,-.72],[.121,.055,.72],[.193,.032,-.33]]){
  const tap=ctx.createDelay(.2),low=ctx.createBiquadFilter()
  tap.delayTime.value=delay;low.frequency.value=2850
  events.connect(tap).connect(low)
@@ -72,10 +106,10 @@ export function turbine(ctx){
  last.set(name,next);return name+next
  }
  function play(name,volume,pitch=1,pan=0,delay=0,cutoff=0,loop=false){
- if(!loop&&(muted||active.size>=32))return
+ if(!loop&&(muted||active.size>=(name==='warning'?36:32)))return
  const source=ctx.createBufferSource(),level=gain(volume,loop?ambient:events)
  source.buffer=sounds[name];source.playbackRate.value=pitch
- let end=source
+ let end=source,panner
  if(cutoff){
  const filter=ctx.createBiquadFilter()
  filter.frequency.value=cutoff;filter.Q.value=-2
@@ -83,7 +117,7 @@ export function turbine(ctx){
  }
  if(pan&&ctx.createStereoPanner){
  const p=ctx.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan))
- end=end.connect(p)
+ panner=p;end=end.connect(p)
  }
  end.connect(level)
  if(loop)source.loop=true
@@ -92,11 +126,11 @@ export function turbine(ctx){
  source.onended=()=>{active.delete(source);source.disconnect();level.disconnect()}
  }
  source.start(ctx.currentTime+delay)
- return {source,level}
+ return {source,level,panner}
  }
  const wind=play('wind',0,1,0,0,0,true),core=play('core',0,1,0,0,0,true)
  const strain=play('strain',0,1,0,0,0,true)
- let gripping=false
+ let gripping=false,lastWarning=-Infinity
  function update(running,speed,turn,grip){
  const now=ctx.currentTime
  if(muted===running){
@@ -119,6 +153,24 @@ export function turbine(ctx){
  layer.source.playbackRate.setTargetAtTime(pitch,now,time)
  }
  }
+ // Each group leaves a short direct transient followed by a receding tail.
+ // With twenty launches the last group still starts in the final 110 ms.
+ function departure(count,anti=false){
+ count=Math.max(1,Math.min(20,count))
+ const stride=Math.max(1,Math.ceil(count/6))
+ const level=(anti?.39:.68)/Math.sqrt(Math.ceil(count/stride))
+ for(let i=0;i<count;i+=stride){
+ const side=i/stride%2?1:-1
+ const delay=i*.036,pan=side*(anti?.47:.26)
+ const pitch=(anti?1.42:1.03)*vary()
+ const voice=play(choose('depart',2),level,pitch,pan,delay)
+ if(!voice)break
+ const t=ctx.currentTime+delay
+ voice.source.playbackRate.setValueAtTime(pitch,t+.045)
+ voice.source.playbackRate.exponentialRampToValueAtTime(pitch*.63,t+.58)
+ voice.panner?.pan.linearRampToValueAtTime(side*.86,t+.49)
+ }
+ }
  const vary=()=>.94+Math.random()*.12
  let lastBlast=-1,lastHit=-1
  function impact(kind,distance,pan){
@@ -135,14 +187,24 @@ export function turbine(ctx){
  if(kind==='ground'||kind==='roof')play('rubble',level*.72,kind==='roof'?1.12:.77,pan,.028,cut)
  if(kind==='enemy'||kind==='roof')play(choose('latch'),level*.55,.77,pan,.044,cut)
  }
- if(heavy)play(choose('blast',2),level*.73,vary(),pan,.011,cut)
- else play(choose('hit'),level*.61,vary(),pan,0,cut)
+ if(heavy){
+ play(choose('blast',2),level*.45,vary(),pan,.011,cut)
+ play('rolloff',level*.7,vary(),pan,0,cut)
+ play('pressure',level*.53,vary(),pan,.024,cut)
+ }
+ else play(choose('burst',4),level*.32,.72*vary(),pan,.012,Math.min(3500,cut))
  }
  function swing(side,duration,index){
  play('swipe',index===3?.58:.4,.9*vary(),side*.46,Math.max(0,duration-.19))
  }
  function cue(event,side=0){
  switch(event){
+ case 'transform':
+ play('mark1',.36,.71,-.35)
+ play('slide',.52,1-side*.08)
+ play('acquired',.55,.72,.38,.24)
+ play('burst2',.32,.65,-.16,.295,1700)
+ break
  case 'reach':play('drive',.46,1.24*vary());break
  case 'clamp':
  play(choose('latch'),.67,vary(),-.16)
@@ -157,26 +219,29 @@ export function turbine(ctx){
  case 'jump':play('swipe',.34,1.32);break
  case 'roll':play('swipe',.52,.72,side*.6);break
  case 'return':play(choose('latch'),.45,1.38);play('drive',.48,1.33,side,.065);break
- case 'launch':play('rush',.44,1.43*vary(),side*.56);break
- case 'salvo':
- for(let i=0;i<4;i++)play('rush',.25,1.42*vary(),i%2?.62:-.62,i*.062)
- break
+ case 'launch':departure(1);break
+ case 'salvo':departure(side||1);break
+ case 'intercept':departure(side,true);break
  case 'collapse':play('rubble',.39,.66);break
  case 'charge':play('drive',.37,.63);break
  case 'alert':
  ambient.gain.cancelScheduledValues(ctx.currentTime)
  ambient.gain.setTargetAtTime(.32,ctx.currentTime,.014)
  ambient.gain.setTargetAtTime(1,ctx.currentTime+.32,.12)
- play('warning',.19);play('warning',.17,1.19,0,.125)
+ play('warning',.42,1.32);play('warning',.39,1.11,0,.115);play('warning',.36,.91,0,.23)
  break
- case 'locked':play('mark',.125,.62,side);play('mark',.115,.51,side,.084);break
+ case 'locked':
+ if(ctx.currentTime-lastWarning<.41)break
+ lastWarning=ctx.currentTime
+ play('warning',.32,.89,side);play('warning',.29,1.22,side,.126)
+ break
  case 'mark':
- play('mark',.107,2**(Math.floor((side-1)/4)*2/12))
- if(side===20)play('acquired',.105,1,0,.045)
+ play(choose('mark',4),side%5===0?.225:.142,(.91+side*.009)*vary())
+ if(side===20)play('acquired',.44,1,0,.026)
  break
- case 'confirm':play('tick',.089,1.09);play('tick',.067,1.63,0,.072);break
+ case 'confirm':play('acquired',.27,1.35);break
  case 'scan':play('vent',.21,.76);play('tick',.11,1.22,0,.061);break
- case 'cannon':play(choose('burst'),.37,vary(),side*.18);break
+ case 'cannon':play(choose('burst',4),.63,vary(),side*.14);break
  case 'tick':play('tick',.085,vary());break
  }
  }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 // Load the same browser modules without creating a WebGL context.
 function load(module){
  const src=buildSync({entryPoints:[module],format:'esm',bundle:true,write:false,
- alias:{three:import.meta.resolve('three')},external:['file:*']}).outputFiles[0].text
+ alias:{'three/addons/utils/BufferGeometryUtils.js':import.meta.resolve('three/addons/utils/BufferGeometryUtils.js'),three:import.meta.resolve('three')},external:['file:*']}).outputFiles[0].text
  return import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))
 }
 const {flyEnemy,attackDirector}=await load('fleet.js')

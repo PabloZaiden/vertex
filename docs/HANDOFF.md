@@ -1,5 +1,15 @@
 # Continuidad de Vertex
 
+## Skybreak · Arte y sonido de combate · 14 de diciembre de 2026
+
+Se mantuvieron escenario, controles, daño y tiempos de juego. Jet tiene turbinas animadas por velocidad y alerones con respuesta a inclinación y giro. Hybrid y Robot comparten blindaje segmentado nuevo. Manta, Wasp y Sentinel mueven las alas durante la carga. Los dos bandos comparten el nuevo modelo visual de proyectil. Las explosiones grandes usan varias capas con profundidad dentro del límite de 64 instancias.
+
+La primera mezcla recibió una devolución de sonido a lata. La segunda usa muestras PCM de 16 bits para marcas, alertas, salvas, defensa y ráfagas. Cuatro variantes de marca y de ráfaga, cierre al llegar a veinte, lanzamientos agrupados por cantidad y separación estéreo. Se redujo la repetición de impactos metálicos. Créditos e instrucciones en assets/README.md. El banco anterior sigue para otros efectos. El motor y el viento se generan en estéreo.
+
+Pasaron npm run build y las nueve pruebas de npm test. Se repitió audio.test.cjs tras el último ajuste de ecualización. Validación visual con capturas de las tres formas, Manta y una explosión. En el cuadro 13 de bench.cjs, de 188 a 200 llamadas de dibujo y de 514.653 a 521.541 triángulos. SwiftShader varió mucho incluso sin cambios. En cuadros alternados las medianas estuvieron a menos de 3 % entre sí. No inferir rendimiento en teléfono de estas mediciones. Audio offline a 32 y 44,1 kHz. La secuencia de veinte marcas con ráfaga, salva, alerta, defensa e impactos llegó a 0,82 de pico y quedó en silencio tras pausar. Falta escucha humana en equipo físico.
+
+Siguiente paso según el plan vigente de docs/PLAN-AAA.md. Revisar los efectos aislados y en combate en el teléfono. Producir un modelo articulado común de alta fidelidad para las tres formas y una Manta de referencia. Las mallas actuales siguen siendo procedurales y durante la transformación todavía se escalan piezas para plegarlas. Medir estabilidad térmica y tiempo por cuadro en el equipo objetivo.
+
 ## Skybreak · 14 de diciembre de 2026
 
 Skybreak es el único juego principal. Practice usa exclusivamente el personaje y los controles de Skybreak. Flight arranca en Jet sin enemigos. Combat arranca en Hybrid con tres blancos móviles que no disparan. Defense arranca en Hybrid con ataques de una, dos y tres amenazas. Las rutas son `?practice=flight`, `?practice=combat` y `?practice=defense`. Se retiraron la campaña, el mapa, el hangar, la progresión y los modos anteriores. Los enlaces antiguos abren Skybreak. No se borra el almacenamiento histórico del navegador.

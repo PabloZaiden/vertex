@@ -314,7 +314,7 @@ function shell(parent,s,c,profile,z,depth,bevel=.012){
  geometry.translate(-center.x,-center.y,-center.z)
  return part(parent,c,center.x,center.y,z+center.z,1,1,1,geometry)
 }
-const lacquer=0xae2020,garnet=0x63151a,brass=0xe2aa68
+const lacquer=0x37536b,garnet=0x17283b,brass=0xf47a35
 for(const color of [lacquer,garnet,brass]){
  materials.set(color,new T.MeshPhysicalMaterial({color,metalness:color===brass?.87:.64,roughness:.244,clearcoat:color===brass?.24:.88,clearcoatRoughness:.145}))
 }
@@ -1278,7 +1278,7 @@ function tick(dt){
  grab.pose()
  {
  const progress=1-Math.max(0,roll)/rollDuration
- sky.pose(dt,sky.mode,pitch,bank,-rollSide*2*Math.PI*progress*progress*(3-2*progress))
+ sky.pose(dt,sky.mode,pitch,bank,-rollSide*2*Math.PI*progress*progress*(3-2*progress),speed)
  }
  if(!grab.active){
  orbit.compensate(yaw-startYaw,pitch-startPitch)
@@ -1460,7 +1460,7 @@ const gripControl=gripInput(grab,()=>{
  return true
 })
 import {skybreak} from './skybreak.js'
-const sky=skybreak({aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash,scene,hero,body,helmet,legs,arms,knees,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash,scene,hero,body,helmet,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 const ops=operations({transform:()=>sky.change(),robot:()=>{if(sky.mode!==2)sky.change(2)},blocked,scene,glass,pos,foes,locomotion:pilot,sun,rim,
  release,restart:reset,
  spawn(routes,level){

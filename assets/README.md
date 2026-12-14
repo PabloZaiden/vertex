@@ -22,3 +22,16 @@ Run `node audio.test.cjs` for offline Web Audio tests. Set `VERTEX_AUDIO_DIR` to
 ## Vertex app icon
 
 `../logo.svg` is the original Vertex mark: an angular flight V in ice blue with a warm launch accent, on a dark rounded field. `../favicon.ico` embeds a 256 px PNG for browser tabs, and `../apple-touch-icon.png` is the 180 px iPhone home-screen icon. The HTML links these alongside the SVG favicon and declares Vertex's dark browser theme color. These are original project artwork, with no third-party assets.
+
+## Skybreak
+
+The articulated airframe, armour, fleet vanes, projectile meshes and combustion shader are original procedural work for Vertex. The game builds their geometry locally. The stereo engine, airflow, transformation, pressure and interface layers in `turbine.js` are generated at the audio device's sample rate and mixed with the bank above. The burst variations reuse its impact and latch samples.
+
+### Combat recordings
+
+`combat.pcm` is a separate signed 16-bit little-endian mono bank at 32 kHz. We cropped, filtered and repitched these recordings and layered them with Kenney Impact Sounds 1.0 (credited above).
+
+- [RHumphries, rbh-thunder-storm](https://commons.wikimedia.org/wiki/File:Rhumphries_-_rbh-thunder-storm.ogg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). SHA-256 `40df6d0abe5fd270fd036091817077076c0b42458b8afb3780b24de4799f12d7`.
+- [Stephan, Fireworks, PDSounds](https://commons.wikimedia.org/wiki/File:Fireworks.ogg), public domain. SHA-256 `57ef5943e3cd0a119b4feb310353f95cdb8708267441cc4140d8102e30be763b`.
+
+To regenerate, put both original Ogg files in the same folder as the extracted Kenney `Audio` directory. With FFmpeg on PATH, run `node tools/combat-sound.cjs /path/to/folder` and `npm run build`. The game uses the checked-in PCM and cue offsets without network access.

@@ -1,8 +1,22 @@
 # VERTEX • Plan de producción y criterios de calidad
 
-Este plan describe el objetivo de producción. El diagnóstico original partió de `843afee` y de la publicación `b8e21e7`. Las cifras son hipótesis de diseño y presupuesto por validar. El estado de la versión jugable, las decisiones posteriores y el orden de trabajo inmediato están en [Continuidad de Vertex](HANDOFF.md).
+## Plan vigente de Skybreak
 
-La dirección acordada es seguir en el navegador, con recursos gratuitos o de producción propia. La alternativa nativa de la sección 02 solo se evaluará si las mediciones muestran un límite importante y se decide revisar la plataforma. Las etapas y el presupuesto de la sección 08 son escenarios de referencia.
+El próximo hito es una pelea reproducible de 60 a 90 segundos en la bahía actual. Grabar la misma secuencia desde la cámara de juego y en primer plano. Incluir una pasada rápida en Jet, transformación a Hybrid, marcado y defensa, agarre con Robot y salida en Jet. Mantener los controles actuales. El escenario queda para más adelante.
+
+| Orden | Trabajo | Cómo evaluarlo |
+|---|---|---|
+| 1 | Construir el protagonista definitivo con un esqueleto mecánico común, bisagras, actuadores y espacio real para replegar cada pieza. Modelar paneles, cabina y juntas. Crear mapas de normales, pintura, rugosidad y desgaste y versiones simplificadas para distancia. | Revisar cada transformación en cámara lenta desde cuatro ángulos. Seguir el recorrido de una pieza de una forma a otra y corregir intersecciones. |
+| 2 | Llevar Manta al mismo acabado. Diferenciar después Reaper, Wasp, Sentinel y Eclipse por silueta, propulsión y anticipación. | Reconocer el rival y cuándo carga el ataque con la interfaz apagada. |
+| 3 | Integrar grabaciones propias o con licencia de turbinas, mecanismos e impactos. Mezclar según distancia, velocidad y dirección. Dar prioridad a la alerta entrante. | Comparar a igual volumen en auriculares y parlante mono durante una salva completa. |
+| 4 | Añadir daño visual por pieza, fragmentos, iluminación transitoria y estelas que se disipen en el espacio. | Seguir al blanco a través del humo y distinguir una intercepción de un impacto. |
+| 5 | Probar oleadas con roles complementarios y un jefe que dé motivos para usar las tres formas. Explorar blancos destruibles después. | Registrar qué decisiones cambian al repetir el encuentro. |
+
+En cada paso medir tiempo por cuadro, memoria y temperatura en teléfono físico durante diez minutos. Conservar una referencia anterior, medir también los peores cuadros durante transformaciones y salvas y revisar la legibilidad en pantalla chica.
+
+## Archivo de la propuesta anterior
+
+Las secciones numeradas conservan referencias técnicas y criterios de evaluación. La campaña Blackout, sus hitos, sus estimaciones de producción y el rescate del viaducto quedaron descartados.
 
 ## 01 • Qué tiene que sentir el jugador
 
@@ -137,5 +151,3 @@ Para presupuestar la primera misión, modelar un equipo de 12–20 personas dura
 - Metas iniciales de revisión. Ocho de diez dominan frenada, hover y aterrizaje sin ayuda. Siete de diez explican la decisión del viaducto y descubren al menos dos tácticas. Seis de diez eligen repetir al terminar. Repetir con otra muestra tras correcciones. Estos números orientan diseño, no predicen ventas.
 - Evaluar del 1 al 5 control, impacto, cámara, animación, materiales, vida urbana, audio, legibilidad, estabilidad y ganas de repetir. Un 3 significa funcional con defectos visibles. Un 4 exige consistencia en una partida completa. Un 5 exige que evaluadores externos lo prefieran frente a referencias comerciales comparables. Exigir al menos 4 por área antes de ampliar producción.
 - Si falla el control, volver al prototipo de movimiento. Si falla la imagen, rehacer recursos, luz o cámara en la calle de referencia. Si falla el presupuesto técnico, decidir plataforma o escala. Si nadie quiere repetir, revisar la mecánica central y la decisión de rescate. Añadir contenido queda en espera hasta corregir la causa.
-
-**Próximo hito de producción.** Después de validar la separación de vuelo y cámara y el agarre en hardware, registrar la base y construir el prototipo gris del viaducto junto con la prueba visual de una calle. La primera revisión debe mostrar al mismo piloto volando, frenando, aterrizando, agarrando, golpeando y despegando en una toma continua, más una comparación de costo y calidad en hardware. Ninguna modificación del juego se publica como gran avance hasta superar esa revisión.

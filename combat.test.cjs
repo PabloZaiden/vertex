@@ -29,7 +29,7 @@ function blockedAll(p,q,padding=0,contact=null){
  window.test={pad,ops,pilot,sky,shots,blockedAll,blocked,release,reset,orbit,foes,pos,cam,setCruise,
  tick(dt){body.position.y=0;tick(dt)},state:()=>({yaw,pitch,speed,hp,kills,roll,playing})}
  `)
- const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
+ const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
  await page.goto('file://'+process.cwd()+'/shell.html?practice=flight')
  await page.addScriptTag({content:js})
  await page.waitForFunction(()=>!!window.test,null,{timeout:60000})

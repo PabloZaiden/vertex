@@ -34,13 +34,14 @@ export function combustion(scene){
  float r=length(q);
  if(r>=1.)discard;
  vec2 p=q*(3.+2.*age)+vec2(seed,-age*2.6);
+ p+=1.18*vec2(noise(p+age),noise(p.yx-2.*age));
  float f=.52*noise(p)+.28*noise(p*2.33)+.14*noise(p*5.4)+.06*noise(p*12.);
  float gas=1.-r+(f-.55)*.93;
  float alpha=smoothstep(.09,.32,gas)*(1.-smoothstep(.61,1.,age))*(1.-smoothstep(.8,1.,r));
- float heat=smoothstep(.15,.87,gas+.26-age*1.67);
+ float heat=smoothstep(.15,.87,gas+.29-age*1.52+(f-.5)*.51);
  vec3 soot=mix(vec3(.018,.021,.028),vec3(.23,.22,.21),f*f);
- vec3 fire=mix(vec3(3.7,.51,.032),vec3(.08,1.9,4.),cold);
- vec3 col=soot+heat*heat*fire+pow(heat,7.)*vec3(3.,2.6,1.8);
+ vec3 fire=mix(vec3(4.1,.79,.062),vec3(.08,1.9,4.),cold);
+ vec3 col=soot+heat*heat*fire+pow(heat,10.)*vec3(3.,2.6,1.8);
  gl_FragColor=vec4(col,alpha*(.73+.27*heat));
  }`})
  const cloud=new T.Mesh(geo,mat)
@@ -51,8 +52,21 @@ export function combustion(scene){
  if(n>=count)break
  const p=e.g.position
  centers.setXYZW(n,p.x,p.y,p.z,e.t/(e.large?1.14:.39))
- params.setXYZ(n,e.large?8.8:2.65,+e.blue,p.x*.29+p.z)
- n++
+ const seed=p.x*.29+p.z
+ params.setXYZ(n++,e.large?8.8:2.65,+e.blue,seed)
+ }
+ // Reserve the first layer for every impact, then fill spare slots with
+ // rising pockets of gas in world space so nearby blasts have parallax.
+ for(const e of effects){
+ if(!e.large||n>=count)continue
+ const p=e.g.position
+ for(let i=0;i<6&&n<count;i++){
+ const age=(e.t-.021*i)/.89
+ if(age<=0||age>=1)continue
+ const a=i*2.4+p.z,r=Math.sqrt(age)*(4.1+i*.35)
+ centers.setXYZW(n,p.x+r*Math.cos(a),p.y+r*(i%3-.52),p.z+r*Math.sin(a),age)
+ params.setXYZ(n++,3.2+i*.37,+e.blue,p.x+a)
+ }
  }
  geo.instanceCount=n
  cloud.visible=n>0

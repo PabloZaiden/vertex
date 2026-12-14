@@ -24,7 +24,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)},
  gap(){return emitters.map(({elbow},i)=>elbow.localToWorld(new V(0,-.69,0)).distanceTo(foes[0].hull.localToWorld(new V(i?.48:-.48,.57,.74))))}}
  `)
- const js=esbuild.buildSync({stdin:{contents:source,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
+ const js=esbuild.buildSync({stdin:{contents:source,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
  await p.goto('file://'+process.cwd()+'/shell.html?practice=combat')
  await p.addScriptTag({content:js})
  await p.waitForFunction(()=>window.api,null,{timeout:60000})

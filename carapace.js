@@ -73,8 +73,12 @@ export function brushed(material){
  vec3 p=panelCoord*vec3(61.,210.,67.);
  float grain=fract(sin(dot(floor(p),vec3(3.1,17.4,53.1)))*3487.);
  float closeUp=1.-smoothstep(.004,.036,length(fwidth(panelCoord)));
- roughnessFactor=clamp(roughnessFactor+closeUp*(grain-.45)*.145,.135,.6);
+ roughnessFactor=clamp(roughnessFactor+.05+closeUp*(grain-.45)*.065,.135,.6);
  diffuseColor.rgb*=1.+closeUp*(grain-.5)*.09;
+ `).replace('#include <metalnessmap_fragment>',`
+ #include <metalnessmap_fragment>
+ float paint=smoothstep(.4,.66,diffuseColor.r)*smoothstep(.52,.75,diffuseColor.g);
+ metalnessFactor=mix(metalnessFactor,.24,paint);
  `).replace('#include <opaque_fragment>',`
  float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
  outgoingLight+=edge*vec3(.16,.201,.252);

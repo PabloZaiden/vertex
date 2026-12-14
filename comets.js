@@ -1,3 +1,4 @@
+import {streak} from './streak.js'
 import * as T from 'three'
 const V=T.Vector3
 export const salvoCapacity=20
@@ -18,18 +19,7 @@ export function firstContact(foes,start,end){
  return first
 }
 export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
- const template=new T.Group()
- const shell=new T.MeshStandardMaterial({color:0xbfcddc,roughness:.28,metalness:.67})
- const bright=new T.MeshBasicMaterial({color:0xffbb56})
- function mesh(geometry,material,z){
- const m=new T.Mesh(geometry,material)
- m.rotation.x=Math.PI/2;m.position.z=z;template.add(m);return m
- }
- mesh(new T.CapsuleGeometry(.145,.81,4,10),shell,0)
- mesh(new T.CylinderGeometry(.165,.165,.18,10),bright,-.32)
- mesh(new T.ConeGeometry(.135,.92,10),bright,-.97).rotation.x=-Math.PI/2
- glow(template,0,0,-.58,1.62,0xff7921)
- glow(template,0,0,-.73,.86,0xfff7df)
+ const template=streak(glow,false)
  const trailMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec2 st; void main(){st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec2 st;void main(){

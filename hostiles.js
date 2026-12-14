@@ -1,28 +1,9 @@
+import {streak} from './streak.js'
 import * as T from 'three'
 const V=T.Vector3
 // Procedural game assets shared by all hostile flights.
-export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,burst,blocked,combinePanels}){
- const prefab=new T.Group()
- const shell=new T.MeshStandardMaterial({color:0x465270,metalness:.72,roughness:.27})
- const hot=new T.MeshBasicMaterial({color:0xff9635})
- const white=new T.MeshStandardMaterial({color:0xe2d6c1})
- function add(shape,material,z){
- const mesh=new T.Mesh(shape,material)
- mesh.position.z=z;mesh.rotation.x=Math.PI/2;prefab.add(mesh);return mesh
- }
- add(new T.CapsuleGeometry(.235,1.58,4,10),white,0)
- add(new T.ConeGeometry(.242,.71,10),shell,1.06)
- add(new T.CylinderGeometry(.26,.26,.25,10),hot,.45)
- add(new T.CylinderGeometry(.29,.29,.57,10),shell,-.83)
- for(let i=0;i<4;i++){
- const a=Math.PI*.5*i+.785
- const blade=add(new T.BoxGeometry(.57,.81,.065),shell,-.81)
- blade.rotation.set(Math.PI/2,0,a,'ZXY')
- blade.position.x=.38*Math.cos(a);blade.position.y=.38*Math.sin(a)
- }
- add(new T.ConeGeometry(.22,1.28,12),hot,-1.67).rotation.x=-Math.PI/2
- glow(prefab,0,0,-1.2,2.8,0xff6122)
- combinePanels(prefab)
+export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,burst,blocked}){
+ const prefab=streak(glow,true)
  const ribbon=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec2 v;void main(){float t=v.y;float w=1.-abs(v.x*2.-1.);gl_FragColor=vec4(mix(vec3(.74,.7,.63),vec3(1.,.39,.06),pow(t,6.)),t*w*.88);}`})

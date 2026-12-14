@@ -121,9 +121,16 @@ function chassis(hull,crawler){
  const length=type===4?4.9:type===1?2.8:3.12
  const angle=(i?2.17:type===1?.43:1.02)*-side
  const pin=group(hull);pin.position.set(side*.79,.88,-.67);pin.rotation.z=angle
- part(pin,armor,0,length*.43,0,1.09,length,.57,blade)
- part(pin,trim,-side*.24,length*.39,.12,.17,length*.86,.16).rotation.z=-side*.09
- part(pin,red,0,length*.71,.12,.045,length*.34,.046)
+ pin.name='vane'
+ pin.userData={angle,side}
+ const vane=(c,points,z,d)=>shell(pin,side,c,points.map(([x,y])=>[x,y*length]),z,d,.016)
+ vane(dark,[[-.42,0],[-.37,.56],[.14,1],[.32,.32],[.56,.15]],-.17,.33)
+ vane(armor,[[-.48,.04],[-.42,.58],[.14,1.01],[-.085,.41],[-.04,.19]],.158,.11)
+ vane(steel,[[.09,.17],[.14,.87],[.46,.43],[.6,.23]],.14,.075)
+ vane(trim,[[.1,.22],[.15,.78],[.246,.53],[.215,.25]],.218,.031)
+ vane(red,[[-.206,.33],[.057,.87],[-.125,.41]],.273,.021)
+ part(pin,steel,0,.29,.22,.81,.81,.85,ring)
+ for(let k=0;k<5;k++)part(pin,steel,-side*.25,.56+.139*k,.301,.277,.056,.073,new T.BoxGeometry()).rotation.z=-side*.43
  combinePanels(pin)
  }
  }
@@ -182,7 +189,9 @@ function chassis(hull,crawler){
  scene.add(g)
  const mark=document.createElement('div')
  mark.className='contact';mark.hidden=true;document.getElementById('contacts').append(mark)
- const f={g,type,id,wave,spec,h:spec.hp,home:new V(x,y,z),length,mark,
+ const vanes=[]
+ g.traverse(node=>{if(node.name==='vane')vanes.push(node)})
+ const f={vanes,g,type,id,wave,spec,h:spec.hp,home:new V(x,y,z),length,mark,
  hull:g.getObjectByName('hull'),rotor:g.getObjectByName('rotor'),eye:g.getObjectByName('eye'),
  legs:[g.getObjectByName('leg-1'),g.getObjectByName('leg1')],
  wings:[g.getObjectByName('wing-1'),g.getObjectByName('wing1')],
@@ -295,6 +304,11 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  f.hull.rotation.z=Math.sin(time*1.8+f.id)*.11+f.stun*1.45+f.velocity.dot(side)*.014
  f.hull.rotation.x=f.stun*1.17
  const power=f.wind>0?1-f.wind/spec.delay:0
+ for(const vane of f.vanes??[]){
+ const {angle,side}=vane.userData
+ vane.rotation.z=angle+side*(.09*Math.sin(phase*2)+power*.42)
+ vane.rotation.x=-.13-.011*Math.min(40,f.velocity.length())+.42*power
+ }
  f.eye.scale.setScalar(1.55+power*4)
  if(f.crest){
  const unfold=f.enraged?1.16:1
