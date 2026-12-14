@@ -73,6 +73,11 @@ function soundstage(ctx,sounds){
  return body*(17*b+2.9*m+.34*a)+crack*(4*m+1.4*a)+wash*(5*b+1.4*m+.28*a)
  +.47*body*Math.sin(tau*(62*t+1.5*(1-Math.exp(-38*t))))
  })
+ render('field',2.5,(t,b,m,a,ch)=>{
+ const phase=tau*54*t+.26*Math.sin(t*12+ch)
+ const beat=.67+.33*Math.sin(t*16+ch*.84)
+ return 7*b+beat*(.51*Math.sin(phase)+.31*Math.sin(phase*2.018)+.17*Math.sin(phase*4.07)+.97*m)+.07*a
+ },true)
  render('pressure',1.3,(t,b,m,a,ch)=>
  (11*b+2*m+.3*a)*Math.exp(-4.8*t)+.7*Math.sin(tau*(41*t+2.2*(1-Math.exp(-36*t))))*Math.exp(-9*t)
  +m*Math.exp(-9*Math.abs(t-.21-ch*.05)))
@@ -136,24 +141,27 @@ export function turbine(ctx){
  return {source,level,panner}
  }
  const wind=play('wind',0,1,0,0,0,true),core=play('core',0,1,0,0,0,true)
+ const field=play('field',0,1,0,0,0,true)
  const strain=play('strain',0,1,0,0,0,true)
  let gripping=false,lastWarning=-Infinity
- function update(running,speed,turn,grip,boost=0){
+ function update(running,speed,turn,grip,boost=0,charge=0){
  const now=ctx.currentTime
  if(muted===running){
  muted=!running
  output.gain.setTargetAtTime(running?.84:0,now,.012)
  if(!running)for(const src of active)src.stop(now+.05)
  }
- if(!running){gripping=false;strain.level.gain.value=0;return}
+ if(!running){gripping=false;field.level.gain.value=0;strain.level.gain.value=0;return}
  const v=Math.min(1,Math.max(0,speed/62))
+ const drag=charge?.56+.44*charge:0
  const held=grip?.phase==='brace'||grip?.phase==='drive'
  const load=held?grip.charge:0
  if(gripping&&!held&&grip?.phase==='idle')play('vent',.14,1.18)
  gripping=held
  for(const [layer,level,pitch,time] of [
- [wind,.012+.147*v+.058*boost+.028*Math.abs(turn),.56+.58*v,.13],
- [core,.033+.16*v+.09*boost,.63+.68*v+.12*boost,.115],
+ [field,charge? .17+.46*charge:0,.68+.68*charge,.048],
+ [wind,(.012+.147*v+.058*boost+.028*Math.abs(turn))*(1-.83*drag),(.56+.58*v)*(1-.77*drag),.066],
+ [core,.033+.16*v+.09*boost,(.63+.68*v+.12*boost)*(1-.76*drag),.085],
  [strain,held?.072+.138*load:0,.69+.62*load,held?.048:.021]
  ]){
  layer.level.gain.setTargetAtTime(level,now,time)
@@ -229,7 +237,21 @@ export function turbine(ctx){
  case 'roll':play('swipe',.52,.72,side*.6);break
  case 'return':play(choose('latch'),.45,1.38);play('drive',.48,1.33,side,.065);break
  case 'novaBlast':play('pressure',.92,.66);play('rubble',.69,.67,.2,.15);play('ignition',.54,.59,-.28,.08);break
- case 'warp':play('pressure',.74,.87);play('rush',.6,.72,-.32,.12);break
+ case 'spool':{
+ const drop=play('slide',.56,1.28,0,0,2400)
+ if(drop){
+ const now=ctx.currentTime
+ drop.source.playbackRate.setValueAtTime(1.28,now)
+ drop.source.playbackRate.exponentialRampToValueAtTime(.24,now+.49)
+ }
+ break
+ }
+ case 'warp':
+ play('pressure',.94,.78)
+ play('ignition',.54,.76,0,.025)
+ play('rush',.58,.85,-.69,.064)
+ play('rush',.48,.67,.71,.108)
+ break
  case 'emp':play('slide',.6,.57);play('pressure',.47,1.1);break
  case 'launch':departure(1);break
  case 'salvo':departure(side||1);break

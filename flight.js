@@ -113,7 +113,7 @@ export function flightCamera(renderer,asphalt){
  const glow=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false})
  const size=new T.Vector2(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const sunlight=new T.Vector3(.29,.16,-1).normalize()
- const uniforms={eyeBasis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},sunScreen:{value:new T.Vector3()},slopeUV:{value:new T.Vector2()},grit:{value:asphalt},frame:{value:target.texture},depthMap:{value:target.depthTexture},halo:{value:glow.texture},rush:{value:0},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2()}}
+ const uniforms={eyeBasis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},sunScreen:{value:new T.Vector3()},slopeUV:{value:new T.Vector2()},grit:{value:asphalt},frame:{value:target.texture},depthMap:{value:target.depthTexture},halo:{value:glow.texture},warp:{value:new T.Vector3()},rush:{value:0},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2()}}
  function pass(fragmentShader,inputs){
  const scene=new T.Scene()
  const mat=new T.ShaderMaterial({uniforms:inputs,depthTest:false,depthWrite:false,
@@ -140,7 +140,7 @@ export function flightCamera(renderer,asphalt){
  uniform vec3 origin,sunScreen;
  uniform vec2 slopeUV;
  uniform sampler2D grit;
- uniform float rush;
+ uniform float rush; uniform vec3 warp;
  uniform vec2 pixel,clip;
  float distanceAt(vec2 uv){
  float depth=texture2D(depthMap,uv).r;
@@ -231,21 +231,46 @@ export function flightCamera(renderer,asphalt){
  vec2 q=vec2(cos(a),sin(a))*pixel*(4.+float(i)*1.75);
  light+=texture2D(halo,st+q).rgb*.09375;
  }
- sum+=light*.22;
+ // Stretch distant geometry along the view rays. Reject foreground taps
+ // so the pilot never smears into the skyline during the launch.
+ float speedup=warp.y*smoothstep(11.,27.,z);
+ if(speedup>.001){
+ vec2 radial=d*vec2(pixel.y/pixel.x,1.);
+ float radius=length(radial);
+ float wave=exp(-17.*abs(radius-warp.z*3.4));
+ float amount=speedup*smoothstep(.08,.72,radius);
+ vec3 smear=vec3(0.);
+ for(int i=0;i<9;i++){
+ float k=(float(i)+.5)/9.;
+ vec2 uv=st-d*amount*(.08+.47*k+.16*wave);
+ vec3 tap=texture2D(frame,uv).rgb;
+ smear+=mix(sum,tap,smoothstep(10.,19.,distanceAt(uv)));
+ }
+ sum=mix(sum,smear/9.,min(.94,amount*1.65));
+ float angle=atan(radial.y,radial.x+.00001);
+ float rayId=floor(angle*195.);
+ float seed=fract(sin(rayId*13.37)*1537.);
+ float trail=fract(radius*.86+seed*9.-warp.z*(1.4+seed));
+ float line=pow(trail,9.)*smoothstep(.65,1.,seed);
+ sum+=amount*(line*vec3(.44,1.,2.2)+vec3(.03,.11,.24)+wave*vec3(.47,.83,1.));
+ }
+ sum+=light*(.22+.19*warp.x);
+ sum*=1.-warp.x*mask*.38;
  // Lens diffusion on the brightest sources.
  vec3 streak=vec3(0.);
  for(int i=1;i<=4;i++){
  vec2 p=vec2(float(i*i)*pixel.x*3.7,0.);
  streak+=texture2D(halo,st+p).rgb+texture2D(halo,st-p).rgb;
  }
- sum+=streak*vec3(.018,.015,.013);
+ sum+=streak*(vec3(.018,.015,.013)+warp.x*vec3(.009,.027,.055));
  sum*=mix(vec3(.91,.985,1.09),vec3(1.08,1.015,.955),smoothstep(.022,.56,dot(luma,sum)));
  sum*=vec3(1.015,1.,.99)*(1.-mask*.23);
  gl_FragColor=vec4(sum,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,uniforms)
- return (world,view,speed)=>{
+ return (world,view,speed,drive)=>{
+ uniforms.warp.value.set(drive?.charge||0,drive?.surge||0,drive?.warp?1.5-drive.warp:0)
  renderer.getDrawingBufferSize(size)
  if(!size.x||!size.y)return
  target.setSize(size.x,size.y)

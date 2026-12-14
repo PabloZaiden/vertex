@@ -1098,13 +1098,14 @@ function view(orient=true){
  // Keep the pilot in the lower third when accelerating. The offset gives
  // the flight path and exhaust parallax even during a straight pass.
  const chase=rush*(1-precision)*(1-.74*shoulder)
- let off=new V(shoulder+cinematic*1.95+1.33*chase,2.64+.61*cinematic-.21*rush,8.18-2.15*Math.abs(shoulder)).applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(new V(0,1,0),angle)
+ const pull=reducedMotion.matches?0:abilitiesFX.zoom
+ let off=new V(shoulder+cinematic*1.95+1.33*chase*(1-.95*pull),2.64-.81*pull+.61*cinematic-.21*rush,8.18-2.15*Math.abs(shoulder)).applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(new V(0,1,0),angle)
  const frameShift=new V((1-shoulder)*(1.29*precision+.58*footCam),-.55*precision-.83*footCam-.51*precision*shoulder,-1.06*precision-.98*footCam-2.6*chase-.89*precision*shoulder)
  frameShift.applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(new V(0,1,0),angle)
  off.add(frameShift)
  // Follow the smaller suit closer at street level, with room to see the road.
  off.multiplyScalar(1-.16*precision-.17*footCam-.09*rush)
- off.multiplyScalar(cameraScale*(reducedMotion.matches?1:1-.26*abilitiesFX.zoom))
+ off.multiplyScalar(cameraScale*(reducedMotion.matches?1:1-.39*abilitiesFX.zoom+.17*abilitiesFX.surge))
  // Swing to a three-quarter view to reveal both hands and the landing point.
  const hold=grab.camera
  if(hold>.001){
@@ -1134,13 +1135,19 @@ function view(orient=true){
  cam.quaternion.copy(base)
  }
  cam.position.x+=Math.sin(time*141)*shake;cam.position.y+=Math.cos(time*193)*shake
+ if(!reducedMotion.matches&&abilitiesFX.charge){
+ const t=abilitiesFX.phase,k=abilitiesFX.charge**1.6
+ cam.translateX(k*(.068*Math.sin(83*t)+.041*Math.sin(117*t)))
+ cam.translateY(k*(.05*Math.cos(97*t)+.039*Math.sin(63*t)))
+ cam.rotateZ(.014*k*Math.sin(69*t))
+ }
  const closeup=reducedMotion.matches?0:T.MathUtils.smoothstep(1-dodgeTime,0,.15)*T.MathUtils.smoothstep(dodgeTime,0,.24)
  if(closeup){
  const base=cam.quaternion.clone()
  cam.lookAt(pos)
  cam.quaternion.slerp(base,1-.64*closeup)
  }
- cam.fov=59+(reducedMotion.matches?0:abilitiesFX.boost*6-12*abilitiesFX.zoom)-10*closeup+5*envelope(roll)*(1-closeup)+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
+ cam.fov=59+(reducedMotion.matches?0:abilitiesFX.boost*5-22*abilitiesFX.zoom+16*abilitiesFX.surge)-10*closeup+5*envelope(roll)*(1-closeup)+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
 }
 const cameraRay=new V(),toEnemy=new V()
@@ -1492,7 +1499,7 @@ const gripControl=gripInput(grab,()=>engage(grabCandidate))
 import {skybreak} from './skybreak.js'
 const sky=skybreak({recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.048)},energy,canRush,rush:(first,second)=>engage(first,true,second),aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash||!!abilitiesFX.warp,cancelSpecial:()=>abilitiesFX.cancel(),aiming:()=>abilitiesFX.aiming,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 const abilitiesFX=abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked,cue,message,hitEnemy,glow,
- shake:n=>shake=Math.max(shake,n),
+ shake:n=>{if(!reducedMotion.matches)shake=Math.max(shake,n)},
  impact(p){
  const d=p.distanceTo(pos)
  burst(p,true)
@@ -1560,11 +1567,11 @@ function frame(now){
  hero.rotation.y=-.68+.07*Math.sin(now*.00031);pose(-.19,.07,0)
  legs[0].rotation.x=-.49;legs[1].rotation.x=.12;arms[0].rotation.x=.33;arms[1].rotation.x=-.42;body.position.y=Math.sin(now*.002)*.075
  }
- engine?.update(playing,speed,driveX,grab,abilitiesFX.boost)
+ engine?.update(playing,speed,driveX,grab,abilitiesFX.boost,abilitiesFX.charge)
  showFire(fx)
  traffic(time,pos)
  trails(dt,dash||grab.reaching?54:speed+31*envelope(roll),cam)
- renderFlight(scene,cam,speed);requestAnimationFrame(frame)
+ renderFlight(scene,cam,speed,reducedMotion.matches?null:abilitiesFX);requestAnimationFrame(frame)
 }
 import {preload} from './preload.js'
 function loadingStatus(label,n){

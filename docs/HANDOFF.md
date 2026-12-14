@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## Skybreak · Carga y salida de Warp · 14 de diciembre de 2026
+
+En Practice → Flight mantener Warp unos 2,5 s y soltar. A los 0,5 s entra el zoom. Durante dos segundos aumenta la vibración con el reloj real mientras la simulación baja hasta el 11%. Las toberas ganan brillo, cae el tono del motor y crece una segunda capa grave. Al salir, el pase de cámara estira la ciudad según profundidad. Con movimiento reducido se omiten el zoom, el temblor y la distorsión de Warp.
+
+Pasaron npm run build, skybreak.test.cjs y audio.test.cjs. Se revisaron capturas de crucero, carga y salida en Chromium y niveles del audio offline. Falta probar fluidez y mezcla en teléfono real, especialmente durante la salida sobre edificios.
+
 ## Skybreak · CORE, cámaras y habilidades · 14 de diciembre de 2026
 
 Auto Focus arranca activo. Mientras sigue a un rival, el gyro deja de pilotear y el stick sigue disponible. Al salir del foco se toma la posición actual del teléfono como neutra. Las cámaras interpolan entre Jet lejos, Hybrid intermedia y Robot cerca. Se quitaron los controles de salto y Punch. Robot conserva el arma a cualquier distancia. El mando usa izquierda y derecha para forma, arriba para aterrizar o despegar, abajo para el próximo objetivo, LB para Anti, Y para EMP, RB para Burn o Gun y A para Warp, Nova o Grab.

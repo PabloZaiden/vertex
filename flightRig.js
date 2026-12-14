@@ -76,7 +76,7 @@ export function wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,
  // Exhaust length responds immediately to throttle, then settles as speed rises.
  const plume=new T.Mesh(new T.CylinderGeometry(.24,.072,1,16,30,true).translate(0,-.5,0),
  new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
- uniforms:{phase:{value:0}},vertexShader:`
+ uniforms:{phase:{value:0},powerUp:{value:0}},vertexShader:`
  uniform float phase;
  varying vec3 flow;
  void main(){
@@ -90,13 +90,14 @@ export function wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,
  gl_Position=projectionMatrix*eye;
  }`,fragmentShader:`
  varying vec3 flow;
- uniform float phase;
+ uniform float phase,powerUp;
  void main(){
  float t=flow.x;
  float cells=pow(max(0.,-flow.y),2.);
  float wave=.73+.21*sin(35.*t-phase)+.58*cells;
  vec3 hot=mix(vec3(1.28,1.76,2.14),vec3(.05,.35,1.28),smoothstep(0.,.29,t));
  hot+=cells*vec3(.29,.49,.39);
+ hot+=powerUp*(.62+cells)*mix(vec3(2.6,4.7,5.),vec3(.12,1.4,4.1),t);
  gl_FragColor=vec4(hot,wave*(1.-t)*smoothstep(.02,.83,flow.z));
  }`}))
  plume.rotation.x=-Math.PI/2
@@ -136,9 +137,10 @@ export function wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,
  plume.visible=flight>.08
  plume.scale.x=plume.scale.z=1+.3*loads.boost
  plume.scale.y=(.68+power*power*2.35)*flight
- plume.material.uniforms.phase.value=clock*21+s*1.6
+ plume.material.uniforms.powerUp.value=loads.boost*loads.boost
+ plume.material.uniforms.phase.value=clock*21+s*1.6+loads.boost*37
  exhaust.position.z=2.45+power*.36
- exhaust.scale.set(.74*power,(.69+.05*Math.sin(clock*39+s))*power,1)
+ exhaust.scale.set(.74*power,(.69+.05*Math.sin(clock*39+s))*power,1).multiplyScalar(1+1.26*loads.boost**2)
  return kick
  }
  return {socket,fire,pose,wakes}

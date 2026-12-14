@@ -6,10 +6,11 @@ const V=T.Vector3,$=id=>document.getElementById(id)
 export function abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked,cue,message,hitEnemy,impact,shake,glow}){
  const fx=coreFX(scene,glow)
  const crossed=new Set(),segment=new T.Line3(),point=new V()
+ let charge=0
  let hold=null,age=0,warp=0,burning=false,empty=false,projectile=null,zoom=0,boost=0,clock=0
  const ready=cost=>energy.value+1e-8>=cost
  function cancel(){
- hold=null;age=0;fx.preview.visible=false
+ hold=null;age=charge=0;fx.preview.visible=false
  }
  function reset(){
  cancel();projectile=null;warp=zoom=boost=clock=0;burning=empty=false
@@ -68,18 +69,21 @@ export function abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked
  if(hold===null)return 1
  const last=age
  age+=dt
- if(hold!==0||age<.5)return 1
- if(last<.5)cue('charge')
- return .24+.76*T.MathUtils.smoothstep(age,2.26,2.5)
+ if(hold!==0||age<.5-1e-8)return 1
+ if(last<.5-1e-8)cue('spool')
+ // Use unscaled time for the lens, vibration and turbine ramp.
+ charge=.12+.88*T.MathUtils.smoothstep(age,.5,2.5)
+ const snap=1-Math.exp(-26*Math.max(0,age-.5))
+ zoom=snap*(.78+.22*charge+.13*Math.sin((age-.5)*23)*Math.exp(-6*(age-.5)))
+ return .11+.89*T.MathUtils.smoothstep(age,2.26,2.5)
  }
  function update(dt,fire){
  clock+=dt
  if(!fire||sky.mode!==0)empty=false
  burning=sky.mode===0&&fire&&!warp&&hold===null&&!empty
  if(burning&&!energy.spend(dt*coreCost.burn)){empty=true;burning=false}
- const charge=hold===0?T.MathUtils.smoothstep(age,.5,2.5):0
- zoom=T.MathUtils.damp(zoom,hold===0&&age>=.5?.5+.5*charge:0,12,dt)
- boost=T.MathUtils.damp(boost,warp?1.4:burning?.72:charge,14,dt)
+ if(!charge)zoom*=Math.exp(-dt*24)
+ boost=charge?1.22*charge:T.MathUtils.damp(boost,warp?1.4:burning?.72:0,warp?40:14,dt)
  const f=hold===1&&target()
  fx.preview.visible=!!f
  if(f){
@@ -119,5 +123,5 @@ export function abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked
  }
  warp=warp<=dt+1e-8?0:warp-dt
  }
- return {reset,cancel,begin,release,emp,scale,update,sweep,get warp(){return warp},get zoom(){return zoom},get boost(){return boost},get burning(){return burning},get aiming(){return hold!==null}}
+ return {reset,cancel,begin,release,emp,scale,update,sweep,get warp(){return warp},get charge(){return charge},get phase(){return age},get surge(){return T.MathUtils.smoothstep(warp,0,.36)},get zoom(){return zoom},get boost(){return boost},get burning(){return burning},get aiming(){return hold!==null}}
 }

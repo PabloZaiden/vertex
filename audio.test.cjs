@@ -11,9 +11,9 @@ const {buildSync}=require('esbuild')
  const script=buildSync({entryPoints:['turbine.js'],bundle:true,globalName:'audioBank',loader:{'.mulaw':'binary','.pcm':'binary'},write:false}).outputFiles[0].text
  await page.addScriptTag({content:script})
  const levels=await page.evaluate(async()=>{
- const ctx=new OfflineAudioContext(1,44100*30,44100)
+ const ctx=new OfflineAudioContext(1,44100*31,44100)
  const engine=audioBank.turbine(ctx)
- const events=['cannon','mark','locked','transform','launch','intercept','salvo','enemy0','enemy1','enemy3','enemy4','enemy5','warp','novaBlast','emp']
+ const events=['cannon','mark','locked','transform','launch','intercept','salvo','enemy0','enemy1','enemy3','enemy4','enemy5','warp','novaBlast','emp','spool']
  const stops=events.map((_,i)=>ctx.suspend(.05+i*1.9))
  const render=ctx.startRendering()
  for(const [i,name] of events.entries()){
@@ -23,6 +23,29 @@ const {buildSync}=require('esbuild')
  return events.map((_,i)=>Math.max(...signal.slice((.05+i*1.9)*44100,(.25+i*1.9)*44100)))
  })
  assert.ok(levels.every(n=>n>.025&&n<.98),'Gun, lock, incoming and enemy audio peaks '+levels)
+ const warp=await page.evaluate(async()=>{
+ const hz=44100,ctx=new OfflineAudioContext(2,hz*4,hz)
+ const engine=audioBank.turbine(ctx)
+ const stops=Array.from({length:21},(_,i)=>ctx.suspend(.5+i*.1))
+ engine.update(true,49,0)
+ const output=ctx.startRendering()
+ for(let i=0;i<=20;i++){
+ await stops[i]
+ const charge=i===20?0:.12+.88*i/20
+ if(!i)engine.cue('spool')
+ if(i===20)engine.cue('warp')
+ engine.update(true,i===20?333:49,0,null,charge*1.22,charge)
+ await ctx.resume()
+ }
+ const signal=(await output).getChannelData(0)
+ function rms(start,end){
+ const samples=signal.subarray(start*hz,end*hz)
+ return Math.sqrt(samples.reduce((n,v)=>n+v*v,0)/samples.length)
+ }
+ return [rms(.2,.48),rms(2,2.48),rms(2.51,2.85),signal.reduce((max,x)=>Math.max(max,Math.abs(x)),0)]
+ })
+ console.log('Warp cruise, charge, launch RMS and peak',warp)
+ assert.ok(warp[1]>warp[0]&&warp[2]>.1&&warp[3]<.98)
  for(const kind of ['wall','ground','roof','enemy','stress']){
  const result=await page.evaluate(async({kind,exportPCM})=>{
  let seed=37

@@ -11,7 +11,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  window.api={get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
- paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
+ paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed,abilitiesFX)}}
  `)
  const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
  await p.goto('file://'+process.cwd()+'/shell.html')
@@ -325,12 +325,22 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  energy.recover(3)
  a.begin();frames(29);a.release()
  if(a.warp||energy.value!==100)throw Error('Warp tap')
- a.begin();frames(30)
- if(a.warp)throw Error('Warp on hold')
+ const normal=api.cam.fov
+ a.begin();frames(39)
+ if(a.warp||api.cam.fov>normal-12)throw Error('Warp snap')
+ const initial=a.boost
+ frames(105)
+ if(a.warp||a.boost<initial*3||a.zoom<.95)throw Error('Warp build-up')
+ })
+ await shot('warp-charge')
+ await p.evaluate(()=>{
+ const {abilitiesFX:a,energy,frames,reset,foes,pos,hostile,shots,step,sky}=api
  a.release()
  if(!a.warp||energy.value!==0)throw Error('Warp release')
  const start=pos.clone()
- frames(91)
+ frames(9)
+ if(!a.surge||api.cam.fov<85)throw Error('Warp surge')
+ frames(82)
  if(start.distanceTo(pos)<470||a.warp)throw Error('Warp distance '+start.distanceTo(pos))
  reset();step(30)
  const f=foes[0]
