@@ -1,5 +1,21 @@
 # Continuidad de Vertex
 
+## Skybreak · Perfect Dodge · 14 de diciembre de 2026
+
+En Practice → Defense con Hybrid, tocar Dodge con unos 0,8 s de margen. Durante el segundo de cámara lenta, la cámara inclina el horizonte y encuadra al primer misil que cruza. La estela ámbar y el sonido panorámico marcan el paso. El giro deja filamentos y distorsión periférica. Con movimiento reducido se omiten estos efectos de cámara y los arcos. Se mantienen las ventanas de evasión y la trayectoria de salida.
+
+Comparadas capturas de Defense antes y después a los 12, 30, 47 y 65 cuadros, a 60 Hz simulados. La pasada completó con 100 de vida. Verificar en celular físico si se distinguen alertas posteriores durante una salva múltiple.
+
+## Skybreak · Efectos de combate · 14 de diciembre de 2026
+
+En Practice → Combat probar Nova, EMP y Warp por separado con CORE lleno. En Defense comparar una evasión en la ventana roja con un impacto recibido. discharge.js agrupa los arcos del Dodge, los frentes de presión, las descargas del EMP y las chispas de impacto en una malla reutilizable. Los misiles tienen cuerpo y escape más visibles sin cambios de daño o colisiones. El golpe de cámara dura 0,34 s y respeta la preferencia de movimiento reducido.
+
+Pasaron build, encounters.test.mjs, skybreak.test.cjs y capital.test.cjs. Se compararon capturas de Chromium a 844 × 390 y el HTML servido localmente coincide con la compilación. Pendiente medir rendimiento en celular físico durante salvas y revisar visibilidad contra el sol.
+
+## Skybreak · Hybrid con 10 misiles · 14 de diciembre de 2026
+
+Hybrid comparte 10 unidades entre Missiles y Anti. Conserva la recarga completa en 4 s, equivalente a 0,4 s por unidad. Jet y Robot siguen con 5 y 6. Se regeneró index.html y se actualizó skybreak.test.cjs para verificar reparto, impactos, recarga y transferencia de carga parcial al transformar. Probar en Practice → Squad si queda suficiente reserva defensiva después de atacar.
+
 ## Skybreak · Alerta de proximidad y estela de Warp · 14 de diciembre de 2026
 
 Probar Practice → Defense. La amenaza más cercana sin cobertura marca el ritmo de un pulso sonoro y un arco direccional. El tono sube y el arco se vuelve rojo al entrar en la ventana de cada forma. DODGE aparece junto a los rombos si la acción está disponible. Anti silencia las amenazas cubiertas. Se conserva el tiempo numérico para comparar. En escritorio se inicia con Play y se conserva la activación automática del mando. En celular se puede elegir el gyro.

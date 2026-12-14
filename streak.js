@@ -17,12 +17,10 @@ export function streak(glow,hostile){
  const [z,r,c]=profile[j],[start,a]=profile[j-1]
  paint(new T.CylinderGeometry(r,a,z-start,10,1,true).rotateX(Math.PI/2).translate(0,0,(start+z)/2),c)
  }
- if(!hostile){
  for(const z of [-.38,-.32,-.08,.08,.33]){
  paint(new T.CylinderGeometry(.14,.14,.014,16).rotateX(Math.PI/2).translate(0,0,z),z<0?ink:0xe29647)
  }
  paint(new T.TorusGeometry(.106,.018,6,16).translate(0,0,-.605),0xa2acb4)
- }
  const bodyVertices=pieces.reduce((n,p)=>n+p.attributes.position.count,0)
  for(let j=0;j<4;j++){
  const shape=new T.Shape([[-.53,.12],[-.58,.287],[-.45,.287],[-.186,.12]].map(([z,y])=>new T.Vector2(-z,y)))
@@ -40,11 +38,29 @@ export function streak(glow,hostile){
  const shell=new T.Mesh(hull,new T.MeshStandardMaterial({vertexColors:true,metalness:.53,roughness:.3}))
  shell.name='shell'
  root.add(shell)
- const jet=new T.ConeGeometry(.105,1.12,10).rotateX(-Math.PI/2).translate(0,0,-1.14)
- const plume=new T.Mesh(jet,new T.MeshBasicMaterial({color:0xffefd4}))
+ const jet=new T.CylinderGeometry(.024,.126,1.62,12,16,true).rotateX(-Math.PI/2).translate(0,0,-1.39)
+ const plume=new T.Mesh(jet,new T.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ uniforms:{hot:{value:hostile?1:0}},
+ vertexShader:`varying vec2 st;
+ void main(){
+ st=uv;
+ vec3 p=position;
+ p.xy*=1.+.16*sin(uv.y*25.);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ }`,
+ fragmentShader:`varying vec2 st;uniform float hot;
+ void main(){
+ float u=st.y;
+ float cells=pow(.5+.5*cos(u*25.),3.);
+ vec3 edge=mix(vec3(.2,.62,1.),vec3(1.,.21,.025),hot);
+ vec3 c=mix(vec3(1.,.91,.67),edge,smoothstep(.04,.72,u));
+ gl_FragColor=vec4(c+.42*cells,(1.-u*u)*(.76+.44*cells));
+ }`
+ }))
  plume.name='plume'
  root.add(plume)
- glow(root,0,0,-.69,1.96,hostile?0xff4011:0xff9636)
- if(hostile)root.scale.set(.83,.83,1.38)
+ glow(root,0,0,-.69,2.55,hostile?0xff4011:0xff9636)
+ if(hostile)root.scale.set(.98,.98,1.72)
  return root
 }

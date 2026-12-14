@@ -21,7 +21,7 @@
 
 **Auto focus** starts on and tracks enemies within 1,200 m in every direction. It keeps tracking behind you and through cover, and finds another enemy if the current one dies or leaves the radius. Tap an enemy directly to concentrate a salvo on it. Missile acquisition still requires a clear view within 220 m.
 
-Release **Missiles** without a lock to fire a single unguided shot at the reticle. Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share a rack. It refills in four seconds from empty. Switching forms preserves the charge percentage, including partial reloads. Spending two of five in Jet leaves twelve of twenty when you switch to Hybrid. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
+Release **Missiles** without a lock to fire a single unguided shot at the reticle. Hold **Missiles** to spread up to 10 missiles in Hybrid or 5 in Jet across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share a rack. It refills in four seconds from empty. Switching forms preserves the charge percentage, including partial reloads. Spending two of five in Jet leaves six of ten when you switch to Hybrid. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
 
 Listen for the accelerating pulse and watch the directional arc. Amber signals an incoming threat. The tone jumps up and the arc turns red when your form can evade. **DODGE** appears beside the diamonds when the move is available. Additional locks add a higher chirp. Anti silences threats it can intercept.
 
@@ -30,7 +30,7 @@ Each diamond above your aircraft counts down a three-second threat. Tap **Anti**
 | Form | Max speed | Shared rack | Dodge window | Recovery |
 | --- | ---: | --- | ---: | ---: |
 | Jet | 270 km/h | 5 | 1.5 s | 0.78 s |
-| Hybrid | 135 km/h | 20 | 1 s | 1.48 s |
+| Hybrid | 135 km/h | 10 | 1 s | 1.48 s |
 | Robot | 90 km/h | 6 Anti only | 1.4 s | 0.94 s |
 
 Approach in **Jet**, switch to **Hybrid** for a full salvo, then switch back to escape. Hybrid turns more slowly and can hover. Hybrid and Robot both carry a gun. Six hits cost one health point. Robot keeps its faster gun even at close range. Its camera sits closest to the pilot, Hybrid uses a medium view and Jet gets the widest chase view.

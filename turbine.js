@@ -242,6 +242,17 @@ export function turbine(ctx){
  case 'boost':play('rush',.54,.86*vary());break
  case 'brake':play('vent',.37,.86);break
  case 'jump':play('swipe',.34,1.32);break
+ case 'flyby':{
+ const pass=play('rush',.49,1.47,side*.86,0,5400)
+ if(pass){
+ const t=ctx.currentTime
+ pass.source.playbackRate.setValueAtTime(1.47,t)
+ pass.source.playbackRate.exponentialRampToValueAtTime(.54,t+.29)
+ pass.panner?.pan.linearRampToValueAtTime(-side*.54,t+.31)
+ }
+ play('pressure',.31,1.36,side*.4,0,480)
+ break
+ }
  case 'roll':play('swipe',.52,.72,side*.6);break
  case 'return':play(choose('latch'),.45,1.38);play('drive',.48,1.33,side,.065);break
  case 'novaBlast':play('pressure',.92,.66);play('rubble',.69,.67,.2,.15);play('ignition',.54,.59,-.28,.08);break

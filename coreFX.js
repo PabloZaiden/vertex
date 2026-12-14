@@ -49,16 +49,21 @@ void main(){
  float n=noise(q)*.57+noise(q*2.13+age)*.29+noise(q*4.31)*.14;
  if(kind<1.5){
  n+=.17*(noise(q*8.)-.5);
- float h=smoothstep(.12,.84,n+.29-age*1.08-.17*rim);
- vec3 c=mix(vec3(.09,.075,.085),vec3(1.24,.23,.012),h*h);
- c+=vec3(.49,.78,.52)*pow(h,8.);
+ float h=smoothstep(.25,.84,n+.20-age*.89-.22*rim);
+ vec3 c=mix(vec3(.055,.039,.053),vec3(1.42,.24,.016),h*h);
+ c+=vec3(.56,.87,.67)*pow(h,8.);
+ c+=vec3(.96,.23,.03)*pow(rim,.64)*smoothstep(.3,.8,n)*(1.-age);
  float a=(1.-smoothstep(.5,.99,age+.58*(.55-n)))*(1.-.4*rim);
  gl_FragColor=vec4(c,a);
  }else{
- float arc=exp(-90.*abs(d.y+.23*(n-.5)));
+ float arc=exp(-105.*abs(d.y+.18*(n-.5)));
+ float fracture=exp(-85.*abs(n-.53))*(1.-smoothstep(.08,.54,abs(d.y)));
  float band=pow(.5+.5*cos(39.*d.y+12.*n-age*24.),10.);
  float opacity=kind>2.5 ? (.15*rim*n+.85*arc+.09*band) : (rim*(.38+n)+arc+.14*band);
- gl_FragColor=vec4(tint+arc*.6,opacity*(1.-age));
+ if(kind<2.5){
+ opacity+=.71*fracture;
+ }
+ gl_FragColor=vec4(tint+arc*.6+vec3(.04,.65,.91)*fracture,opacity*(1.-age));
  }
 }`
 export function coreFX(scene,glow){
@@ -75,7 +80,7 @@ export function coreFX(scene,glow){
  const clouds=new T.InstancedMesh(new T.IcosahedronGeometry(1,3),fire.material,22)
  clouds.frustumCulled=false;scene.add(clouds)
  const bolt=streak(glow,false)
- bolt.scale.set(1.35,1.35,2.2);scene.add(bolt)
+ bolt.scale.set(1.68,1.68,2.7);scene.add(bolt)
  const halo=glow(bolt,0,0,-.7,4,0xff7231)
  const light=new T.PointLight(0xffae62,0,145);scene.add(light)
  const spokes=new T.BufferGeometry(),coords=new T.BufferAttribute(new Float32Array(128*6),3)
@@ -123,7 +128,7 @@ export function coreFX(scene,glow){
  light.intensity=(nova?5400:950)*Math.exp(-age*7)
  if(nova){
  fire.material.uniforms.age.value=v
- const r=3+39*Math.pow(v,.39)
+ const r=3+46*Math.pow(v,.39)
  fire.scale.setScalar(r*.78)
  for(let i=0;i<22;i++){
  const a=i*2.4,l=r*(.56+.48*Math.sin(i*4.2)**2)

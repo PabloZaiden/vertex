@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={buildings,get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={get kick(){return kick},buildings,get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed,abilitiesFX)}}
@@ -101,6 +101,8 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  for(let i=1;i<45;i++)missiles.update(1/60,cam)
  if(shell.morphTargetInfluences[0]!==0)throw Error('Panels failed to deploy')
  if(!(enemy.recoil>0))throw Error('Missing impact response')
+ api.step(2)
+ if(!api.scene.getObjectByName('Combat discharge').visible)throw Error('Missing rocket fragments')
  if(enemy.h!==hp-3)throw Error('Free shot missed crossing target')
  api.step(1)
  if(!document.querySelector('.hitConfirm[data-hit=heavy]:not([hidden])'))throw Error('Missing hit confirmation')
@@ -152,9 +154,9 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  f.visible=true;f.screen.set(0,0,0)
  }
  let frames=0
- while(sky.locks.length<20&&frames<90){sky.update(1/30,false,true,null,false);frames++}
+ while(sky.locks.length<10&&frames<90){sky.update(1/30,false,true,null,false);frames++}
  const counts=foes.map(f=>sky.locks.filter(l=>l===f).length)
- if(sky.locks.length!==[5,20][mode]||Math.max(...counts)-Math.min(...counts)>1)throw Error('30 fps salvo '+mode+' '+counts)
+ if(sky.locks.length!==[5,10][mode]||Math.max(...counts)-Math.min(...counts)>1)throw Error('30 fps salvo '+mode+' '+counts)
  }
  reset();sky.change(1);step(4)
  const agile=foes.find(f=>f.type===4)
@@ -167,7 +169,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  agile.g.position.x+=.7
  api.missiles.update(1/60,api.cam)
  }
- if(agile.h!==40)throw Error('Expected 20 hits on moving target, hp '+agile.h)
+ if(agile.h!==70)throw Error('Expected 10 hits on moving target, hp '+agile.h)
  reset();step(4)
  })
 
@@ -181,19 +183,19 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.evaluate(()=>api.hero.getObjectsByProperty('name','bayDoor').every(m=>Math.abs(m.rotation.z)>1)))
  const count=await p.evaluate(()=>[api.foes.length,api.sky.locks.length,new Set(api.sky.locks).size])
  console.log('Formation and locks',count)
- assert.ok(count[0]>=6&&count[1]===20&&count[2]>1)
+ assert.ok(count[0]>=6&&count[1]===10&&count[2]>1)
  assert.equal(await p.textContent('#hitText'),'MISSILES')
  assert.ok(await p.evaluate(()=>api.orbit.auto&&new Set(api.sky.locks).size===api.foes.length))
  await p.keyboard.up('e');await step(1)
- assert.deepEqual(await p.evaluate(()=>[api.sky.ammo,api.missiles.available()]),[0,0])
+ assert.deepEqual(await p.evaluate(()=>[api.sky.ammo,api.missiles.available()]),[0,10])
  await step(14);await shot('ripple')
  assert.ok(await p.evaluate(()=>api.hero.getObjectsByProperty('name','wingPort').every(m=>m.parent.visible)))
 
- await step(45);assert.equal(await p.evaluate(()=>api.sky.ammo),4)
- await step(1);assert.equal(await p.evaluate(()=>api.sky.ammo),5)
- await step(179);assert.equal(await p.evaluate(()=>api.sky.ammo),19)
+ await step(33);assert.equal(await p.evaluate(()=>api.sky.ammo),1)
+ await step(1);assert.equal(await p.evaluate(()=>api.sky.ammo),2)
+ await step(191);assert.equal(await p.evaluate(()=>api.sky.ammo),9)
  assert.ok(await p.evaluate(()=>api.hero.getObjectsByProperty('name','bayDoor').every(m=>Math.abs(m.rotation.z)<.001)))
- await step(1);assert.equal(await p.evaluate(()=>api.sky.ammo),20)
+ await step(1);assert.equal(await p.evaluate(()=>api.sky.ammo),10)
  await p.evaluate(()=>api.reset())
  await p.tap('#prevForm');await step(2)
  assert.equal(await p.evaluate(()=>api.sky.mode),2)
@@ -224,7 +226,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.keyboard.down('e');await step(60)
  assert.ok(await p.evaluate(()=>api.sky.locks.length>5&&api.sky.locks.every(f=>f===api.orbit.target)))
  await step(14)
- assert.equal(await p.evaluate(()=>api.sky.ammo),20)
+ assert.equal(await p.evaluate(()=>api.sky.ammo),10)
  await p.tap('#pause');await p.keyboard.up('e')
  assert.equal(await p.evaluate(()=>api.sky.locks.length),0)
  await p.tap('#touch')
@@ -250,9 +252,14 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.evaluate(()=>{
  const before=api.cam.fov
  api.frames(30)
- if(api.slow<.49||api.cam.fov>before-6)throw Error('Dodge slow motion / zoom')
+ if(!api.cam.userData.evasion||api.slow<.49||api.cam.fov>before-6)throw Error('Dodge slow motion / zoom')
+ if(!api.scene.getObjectByName('Combat discharge').visible)throw Error('Dodge arcs missing')
+ api.beforeDodge=before
+ })
+ await shot('evade')
+ await p.evaluate(()=>{
  api.frames(31)
- if(api.slow>0||api.cam.fov<before-2)throw Error('Dodge camera recovery')
+ if(api.cam.userData.evasion||api.slow>0||api.cam.fov<api.beforeDodge-2)throw Error('Dodge camera recovery')
  })
  await step(55)
  await p.evaluate(()=>{const {foes,pos,orbit}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=80;orbit.pin(foes[0]);api.step(24)})
@@ -365,9 +372,14 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  a.release()
  if(Math.abs(api.yaw()-Math.atan2(-delta.x,-delta.z))>1e-6)throw Error('Warp heading')
  if(!a.warp||energy.value!==0)throw Error('Warp release')
- const start=pos.clone()
+ api.passStart=pos.clone()
  frames(9)
  if(!a.surge||api.cam.fov<85)throw Error('Warp surge')
+ })
+ await shot('warp-release')
+ await p.evaluate(()=>{
+ const {abilitiesFX:a,energy,frames,reset,foes,pos,hostile,shots,step,sky}=api
+ const start=api.passStart
  frames(82)
  const wake=api.scene.getObjectByName('Warp wake')
  if(!wake.visible||wake.geometry.drawRange.count<1000)throw Error('Missing Warp wake')
@@ -482,13 +494,13 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  if(first.h>0||second.h>0||api.grab.busy||api.missiles.available()!==20)throw Error('Grab failed to hit both targets')
  const {sky,reset,energy,step}=api
  reset()
- sky.ammo=11
+ sky.ammo=5;sky.reload=.2
  sky.change(0)
  if(sky.ammo!==2)throw Error('Jet rack conversion')
  sky.change(2)
  if(sky.ammo!==3)throw Error('Robot rack conversion')
  sky.change(1)
- if(sky.ammo!==11)throw Error('Free ammo from switching forms')
+ if(sky.ammo!==5||Math.abs(sky.reload-.2)>1e-8)throw Error('Free ammo from switching forms')
  if(!energy.spend(30)||!energy.spend(30)||!energy.spend(30)||energy.spend(30))throw Error('CORE limit')
  step(45)
  if(Math.abs(energy.value-10.8333)>.01)throw Error('CORE passive')
@@ -595,6 +607,20 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await touch('touchEnd',[])
  await step(60)
  assert.deepEqual(await p.evaluate(()=>[api.yaw(),api.pitch()]),course,'Touch only handoff')
+ await p.tap('#pause');await p.tap('[data-drill=combat]');await p.tap('#touch')
+ await p.evaluate(()=>{
+ const {hostile,foes,shots,step,pos,reset}=api
+ reset();step(2);hostile.clear()
+ const f=foes[0]
+ f.g.position.copy(pos);f.g.position.z-=36
+ f.stun=10;hostile.fire(f,true)
+ shots[0].t=.18
+ step(14)
+ if(!api.kick||api.hp>=100)throw Error('Missing hit kick')
+ })
+ await shot('rocket-hit')
+ await step(26)
+ assert.equal(await p.evaluate(()=>api.kick),0)
  assert.deepEqual(errors,[])
  console.log('Skybreak OK')
  }finally{await browser.close()}

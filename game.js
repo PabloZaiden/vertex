@@ -497,7 +497,7 @@ throttle.oninput=()=>{setCruise(throttle.value)}
 function reset(){
  throttle.max=270;setCruise(50)
  gyroHeld=false;tiltPitch=null;footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
- shock.visible=false;shockTime=focusTime=dodgeTime=0;debris.clear();fleetFX.clear();fragments.reset();motion.reset()
+ shock.visible=false;flyby=null;shockTime=focusTime=dodgeTime=0;debris.clear();fleetFX.clear();fragments.reset();motion.reset()
  carrier.reset();squad.reset();pulse.reset();director.reset();hostile.clear();pilot.reset();grab.reset()
  for(let a of [foes,fx]){a.forEach(o=>scene.remove(o.g));a.length=0}
  $('contacts').replaceChildren()
@@ -507,7 +507,7 @@ function reset(){
  dash=previous=buildingAim=null
  roll=recovery=shake=freeze=combo=chain=points=armor=streak=notice=0
  $('again').hidden=true
- energy.reset(!!ops.drill);abilitiesFX.reset();trails(0,0);feedback.reset();missiles.clear();smokeFX.clear();city.reset()
+ energy.reset(!!ops.drill);abilitiesFX.reset();trails(0,0);feedback.reset();dischargeFX.reset();kick=0;missiles.clear();smokeFX.clear();city.reset()
  ops.init()
  const training=ops.drill==='combat'||ops.drill==='defense'||ops.drill==='squad'
  sky.reset(training?1:0);cameraScale=training?1.22:1.6
@@ -740,7 +740,10 @@ for(const bone of [body,helmet,...ports,...boots,...knees,...legs,...arms,...emi
 tailorSuit({body,helmet,arms,legs,knees,elbows:emitters.map(e=>e.elbow),ports})
 const up=new V(0,1,0)
 const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,cue})
-const missiles=comets({scene,glow,foes,blocked,hitEnemy,burst,strike:city.strike})
+import {discharge} from './discharge.js'
+const dischargeFX=discharge(scene)
+let kick=0
+const missiles=comets({scene,glow,foes,blocked,hitEnemy,burst,strike:city.strike,impactFX:dischargeFX.impact})
 let buildingAim=null,bank=0
 const pullFocus=$('pullFocus'),pullFree=$('pullFree')
 function pitchSign(){
@@ -856,7 +859,8 @@ import {flightDamage} from './flight-damage.js'
 const wreckFloor=(p,h)=>pilot.floor(p,h)
 const debris=wreckage(scene,wreckFloor)
 const fleetFX=flightDamage({scene,smoke:smokeFX,burst,debris,blocked,floor:wreckFloor})
-let focusTime=0,dodgeTime=0
+let focusTime=0,dodgeTime=0,flyby=null
+const passFocus=new V(),passDirection=new V(),cameraRayRight=new V()
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 // Run on the render clock so the slow motion lasts a real second.
 let cameraDelta=0,warpSide=0
@@ -974,11 +978,19 @@ function receiveHit(amount){
  const impact=new V(0,0,1).applyAxisAngle(new V(0,1,0),yaw)
  const to=pos.clone().addScaledVector(impact,Math.min(7,amount*.36))
  if(!pilot.ground&&!pilot.landing&&!pilot.jump)pos.lerp(to,blocked(pos,to,1.7)*.94)
- shake=.24;chain=0;combo=0;link=0
+ dischargeFX.impact(pos,true)
+ if(!reducedMotion.matches){kick=1;shake=.29}
+ chain=0;combo=0;link=0
  burst(pos)
 }
 function incoming(dt){
+ const timeToPass=flyby?.t
  hostile.update(dt,pos,cam,receiveHit)
+ if(flyby&&(!flyby.flyby||!shots.includes(flyby)))flyby=null
+ if(flyby&&timeToPass>.42&&flyby.t<=.42){
+ const side=passDirection.subVectors(flyby.g.position,cam.position).dot(cameraRayRight.setFromMatrixColumn(cam.matrixWorld,0))
+ cue('flyby',Math.sign(side)||rollSide)
+ }
  const dodgeNow=sky.threats(dt)
  pulse.update(dt,foes,shots.length>0)
  drawRadar(pos,yaw+orbit.x,foes,shots,orbit.target||previous,time,orbit.x,sky.form.dodge)
@@ -1003,7 +1015,10 @@ function dodge(){
  const escaped=hostile.avoid(rollSide,velocity)
  if(escaped||sidestep){
  energy.reward()
- if(escaped)dodgeTime=1
+ if(escaped){
+ dodgeTime=1
+ flyby=shots.filter(s=>s.flyby).sort((a,b)=>a.t-b.t)[0]
+ }
  else focusTime=.31
  recovery=sky.form.recovery;armor=rollDuration+2.7
  cool=0
@@ -1158,7 +1173,15 @@ function view(orient=true){
  base.slerp(cam.quaternion,hold)
  cam.quaternion.copy(base)
  }
+ if(!reducedMotion.matches){
  cam.position.x+=Math.sin(time*141)*shake;cam.position.y+=Math.cos(time*193)*shake
+ if(kick>0){
+ const t=1-kick,envelope=kick*kick
+ cam.translateZ(.56*envelope*Math.sin(12*t))
+ cam.rotateX(.037*envelope*Math.sin(18*t))
+ cam.rotateZ(.025*envelope*Math.sin(26*t))
+ }
+ }
  if(!reducedMotion.matches&&abilitiesFX.charge){
  const t=abilitiesFX.phase,k=abilitiesFX.charge**1.6
  cam.translateX(k*(.068*Math.sin(83*t)+.041*Math.sin(117*t)))
@@ -1166,12 +1189,23 @@ function view(orient=true){
  cam.rotateZ(.014*k*Math.sin(69*t))
  }
  const closeup=reducedMotion.matches?0:T.MathUtils.smoothstep(1-dodgeTime,0,.15)*T.MathUtils.smoothstep(dodgeTime,0,.24)
+ // Frame the closest flyby without moving the aim or the flight controls.
+ const pass=flyby?.flyby&&shots.includes(flyby)?flyby:null
+ const crossing=pass?Math.exp(-((pass.t-.42)**2)/.005):0
+ cam.userData.evasion=reducedMotion.matches?0:dodgeTime*rollSide
  if(closeup){
  const base=cam.quaternion.clone()
- cam.lookAt(pos)
- cam.quaternion.slerp(base,1-.64*closeup)
+ passFocus.copy(pos)
+ if(pass){
+ passDirection.subVectors(pass.g.position,pos)
+ const weight=1-T.MathUtils.smoothstep(passDirection.length(),4,21)
+ passFocus.addScaledVector(passDirection.clampLength(0,4),.37*weight)
  }
- cam.fov=59+(reducedMotion.matches?0:abilitiesFX.boost*5-22*abilitiesFX.zoom+16*abilitiesFX.surge)-10*closeup+5*envelope(roll)*(1-closeup)+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
+ cam.lookAt(passFocus)
+ cam.quaternion.slerp(base,1-.78*closeup)
+ cam.rotateZ(rollSide*closeup*(.095+.057*crossing))
+ }
+ cam.fov=59+(reducedMotion.matches?0:abilitiesFX.boost*5-22*abilitiesFX.zoom+16*abilitiesFX.surge)-(12+3*crossing)*closeup+5*envelope(roll)*(1-closeup)+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
 }
 const cameraRay=new V(),toEnemy=new V()
@@ -1181,6 +1215,7 @@ function tick(dt){
  abilitiesFX.update(dt,keys.fire||keys.KeyF||pad.fire)
  cameraScale=T.MathUtils.damp(cameraScale,[1.6,1.22,.93][sky.mode],6,dt)
  if(freeze>0){freeze-=dt;return}
+ kick=Math.max(0,kick-dt/.34)
  roll-=dt;recovery-=dt;armor-=dt;chain-=dt;streak-=dt;shake*=Math.exp(-dt*12)
  time+=dt;waterClock.value=time
  const coordinated=!ops.drill||ops.drill==='squad'||ops.drill==='capital'
@@ -1472,6 +1507,7 @@ function tick(dt){
  keys.trigger=keys.launch=false
  missiles.update(dt,cam);city.update(dt)
  incoming(dt);particles(dt);feedback.update(dt,cam)
+ dischargeFX.update(dt,cam,pos,foes,reducedMotion.matches?0:dodgeTime,rollSide,flyby)
  $('hud').style.boxShadow=damage>0?'inset 0 0 55px #ff1739':armor>0?'inset 0 0 22px #f99b35aa':''
  $('life').style.width=Math.max(hp,0)+'%'
  $('score').textContent='◆ '+Math.max(0,hp)+'  /  '+kills+(kills===1?' KILL':' KILLS')+'  ·  '+Math.round((cruise===0&&speed<4?pilot.move:speed)*3.6)+' km/h'
@@ -1546,7 +1582,7 @@ function engage(subject,rush=false){
 }
 const gripControl=gripInput(grab,()=>engage(grabCandidate))
 import {skybreak} from './skybreak.js'
-const sky=skybreak({recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.048)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash||!!abilitiesFX.warp,cancelSpecial:()=>abilitiesFX.cancel(),aiming:()=>abilitiesFX.aiming,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.076)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash||!!abilitiesFX.warp,cancelSpecial:()=>abilitiesFX.cancel(),aiming:()=>abilitiesFX.aiming,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 // Test only the nearby lots. Each tower can collapse once per pass.
 const warpContact=new V(),warpSample=new V()
 function hitCity(segment,radius,crossed){
@@ -1568,6 +1604,7 @@ function hitCity(segment,radius,crossed){
  }
 }
 const abilitiesFX=abilities({scene,sky,pos,foes,energy,orbit,hitCity,
+ waveFX(kind,p){dischargeFX.wave(kind,p,kind==='warp'?new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,0,'YXZ')):null)},
  aimWarp(target){
  // Commit once. The camera can keep tracking after the jet passes.
  const dx=target.x-pos.x,dz=target.z-pos.z

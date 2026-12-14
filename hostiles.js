@@ -8,12 +8,15 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  const prefab=streak(glow,true)
  const ribbon=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 v;void main(){float t=v.y;float w=1.-abs(v.x*2.-1.);gl_FragColor=vec4(mix(vec3(.42,.37,.33),vec3(1.,.45,.09),pow(t,4.)),sqrt(t)*w*.97);}`})
+ fragmentShader:`varying vec2 v;void main(){float t=v.y;float w=1.-abs(v.x*2.-1.);
+ vec3 c=mix(vec3(.47,.43,.41),vec3(1.,.32,.035),smoothstep(.28,.86,t));
+ c+=vec3(.54,.6,.53)*pow(w,4.)*t;
+ gl_FragColor=vec4(c,sqrt(t)*w*.97);}`})
  const pool=Array.from({length:3},()=>{
  const g=new T.Group(),model=prefab.clone(),tail=new T.Mesh(new T.PlaneGeometry(1,1,1,19),ribbon)
  tail.frustumCulled=false;g.add(model)
  scene.add(tail);tail.visible=false
- return {g,tail,beacon:glow(g,0,0,-.76,1.4,0xff6326),history:Array.from({length:20},()=>new V())}
+ return {g,tail,plume:model.getObjectByName('plume'),beacon:glow(g,0,0,-.76,1.4,0xff6326),history:Array.from({length:20},()=>new V())}
  })
  const danger=new T.Group();danger.visible=false;scene.add(danger)
  const warning=new T.MeshBasicMaterial({color:0xff561e,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})
@@ -58,7 +61,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  }
  const sign=f.side||1
  const bend=new V(sign*6,6+f.id%3,sign*2).applyQuaternion(f.g.quaternion)
- Object.assign(s,{flare:null,source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:flightTime,airborne:false,evaded:false,warned:false})
+ Object.assign(s,{flare:null,source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:flightTime,airborne:false,evaded:false,flyby:false,warned:false})
  s.g.position.copy(start);s.g.quaternion.copy(f.g.quaternion)
  s.g.visible=s.tail.visible=false;scene.add(s.g)
  f.locking=s
@@ -102,7 +105,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  // at release so a fast Jet doesn't outrun the entire close-up.
  const passTime=T.MathUtils.clamp(s.t*.4,.095,.225)
  s.escape=delta.multiplyScalar(1/passTime).add(velocity)
- s.t=passTime+.42
+ s.t=passTime+.42;s.flyby=true
  s.evaded=escaped=true
  s.flare=null
  danger.visible=false
@@ -159,14 +162,16 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  const distance=point.distanceTo(cam.position)
  const range=T.MathUtils.smoothstep(distance,6,90)
  s.g.scale.setScalar(fade*(1+.38*range)*T.MathUtils.smoothstep(distance,.35,2.5))
- s.beacon?.scale.setScalar(1.2+Math.min(distance,160)*.074)
+ s.plume.scale.z=1.23+.16*Math.sin(83*s.t)
+ s.plume.position.z=.58*(s.plume.scale.z-1)
+ s.beacon?.scale.setScalar(1.55+Math.min(distance,160)*.083)
 
  const attr=s.tail.geometry.attributes.position
  const path=s.history
  for(let i=path.length-1;i>0;i--)path[i].lerp(path[i-1],1-Math.exp(-dt*50))
  path[0].copy(point)
  for(let i=0;i<path.length;i++){
- const v=path[i],w=fade*(.067+.011*i)*(1+2*range)
+ const v=path[i],w=fade*(.098+.016*i)*(1+2*range)
  for(const sign of [-1,1])attr.setXYZ(i*2+(sign+1)/2,v.x+sign*w*right.x,v.y+sign*w*right.y,v.z+sign*w*right.z)
  }
  attr.needsUpdate=true

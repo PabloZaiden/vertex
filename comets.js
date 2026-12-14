@@ -2,7 +2,7 @@ import {streak} from './streak.js'
 import * as T from 'three'
 const V=T.Vector3
 export const salvoCapacity=20
-const steps=7
+const steps=10
 // Test the moving wing sections only after a broad pass near the hull.
 // The optional detail object belongs to this segment, never to the enemy.
 export function firstContact(foes,start,end,detail={}){
@@ -36,7 +36,7 @@ export function firstContact(foes,start,end,detail={}){
  if(first)detail.point=end.clone().sub(start).setLength(nearest).add(start)
  return first
 }
-export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
+export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike,impactFX}){
  const template=streak(glow,false)
  const trailMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec2 st; void main(){st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
@@ -45,7 +45,8 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  float edge=1.-smoothstep(.05,1.,x);
  vec3 c=mix(vec3(.75,.84,.96),vec3(1.,.54,.12),smoothstep(.58,.97,n));
  c+=vec3(.2,.42,.9)*pow(edge,4.)*n;
- gl_FragColor=vec4(c,edge*n*.84);
+ float core=pow(edge,5.)*smoothstep(.32,.96,n);
+ gl_FragColor=vec4(c+vec3(.44,.46,.71)*core,edge*n*.86);
  }`})
  // A shared cloud of fading sprites keeps smoke in world space after impact.
  const smokeGeo=new T.BufferGeometry()
@@ -145,8 +146,8 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  // close range, finish the blend before contact and leave smoke at the bay.
  const separated=T.MathUtils.smoothstep(o.age,0,Math.min(.18,o.duration*.52))
  if(!crossed&&fraction===1){
- p.lerp(o.start,.58*(1-separated)).addScaledVector(o.offset,1-separated)
- p.y+=.56*Math.sin(Math.PI*separated)
+ p.lerp(o.start,.71*(1-separated)).addScaledVector(o.offset,1-separated)
+ p.y+=.69*Math.sin(Math.PI*separated)
  }
  const clouds=Math.ceil(p.distanceTo(model.position)/.88)
  for(let i=0;i<clouds;i++)puff(model.position.clone().lerp(p,i/clouds))
@@ -155,13 +156,14 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  o.shell.morphTargetInfluences[0]=1-T.MathUtils.smoothstep(o.age,.028,.135)
  // Let the casing clear the bay before the exhaust reaches full length.
  const lift=Math.sin(Math.PI*separated)
- model.scale.set(.82+.18*separated,.82+.18*separated,1.32+.42*lift)
+ model.scale.set(.95+.23*separated,.95+.23*separated,1.58+.52*lift)
  const plume=o.plume
  plume.scale.z=.16+1.19*separated+.09*Math.sin(o.age*51)
  plume.position.z=.58*(plume.scale.z-1)
  model.position.copy(p)
  if(crossed||t===1||fraction<1){
  model.visible=false
+ impactFX?.(crossed?impact.point:p)
  if(crossed)hitEnemy(crossed,o.power,false,false,impact)
  else if(fraction===1&&target&&target.h>0&&target.g.position.distanceTo(p)<4.2)hitEnemy(target,o.power)
  else if(contact.building)strike(contact.building,p)
@@ -174,12 +176,12 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  const follow=1-Math.exp(-dt*120)
  for(let i=steps-1;i>0;i--){
  path[i].lerp(path[i-1],follow)
- if(model.position.distanceTo(path[i])>5)path[i].sub(model.position).setLength(5).add(model.position)
+ if(model.position.distanceTo(path[i])>9)path[i].sub(model.position).setLength(9).add(model.position)
  }
  path[0].copy(model.position)
  const buffer=trail.geometry.attributes.position
  for(let i=0;i<steps;i++){
- const v=path[i],w=(.12+i*.022)*Math.max(0,1-o.fade/.28)
+ const v=path[i],w=(.18+i*.042)*Math.max(0,1-o.fade/.28)
  for(const s of [-1,1])buffer.setXYZ(i*2+(s+1)/2,v.x+s*right.x*w,v.y+s*right.y*w,v.z+s*right.z*w)
  }
  buffer.needsUpdate=true

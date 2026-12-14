@@ -113,7 +113,7 @@ export function flightCamera(renderer,asphalt){
  const glow=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false})
  const size=new T.Vector2(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const sunlight=new T.Vector3(.29,.16,-1).normalize()
- const uniforms={eyeBasis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},sunScreen:{value:new T.Vector3()},slopeUV:{value:new T.Vector2()},grit:{value:asphalt},frame:{value:target.texture},depthMap:{value:target.depthTexture},halo:{value:glow.texture},warp:{value:new T.Vector3()},rush:{value:0},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2()}}
+ const uniforms={evasion:{value:0},eyeBasis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},sunScreen:{value:new T.Vector3()},slopeUV:{value:new T.Vector2()},grit:{value:asphalt},frame:{value:target.texture},depthMap:{value:target.depthTexture},halo:{value:glow.texture},warp:{value:new T.Vector3()},rush:{value:0},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2()}}
  function pass(fragmentShader,inputs){
  const scene=new T.Scene()
  const mat=new T.ShaderMaterial({uniforms:inputs,depthTest:false,depthWrite:false,
@@ -140,7 +140,7 @@ export function flightCamera(renderer,asphalt){
  uniform vec3 origin,sunScreen;
  uniform vec2 slopeUV;
  uniform sampler2D grit;
- uniform float rush; uniform vec3 warp;
+ uniform float rush,evasion; uniform vec3 warp;
  uniform vec2 pixel,clip;
  float distanceAt(vec2 uv){
  float depth=texture2D(depthMap,uv).r;
@@ -252,7 +252,26 @@ export function flightCamera(renderer,asphalt){
  float seed=fract(sin(rayId*13.37)*1537.);
  float trail=fract(radius*.86+seed*9.-warp.z*(1.4+seed));
  float line=pow(trail,9.)*smoothstep(.65,1.,seed);
- sum+=amount*(line*vec3(.44,1.,2.2)+vec3(.03,.11,.24)+wave*vec3(.47,.83,1.));
+ // A cool pressure ripple races outwards across the far field only.
+ float front=fract(radius*1.7-warp.z*2.1+.065*sin(angle*6.+warp.z*5.));
+ float rim=exp(-23.*abs(front-.47));
+ sum*=1.-amount*vec3(.57,.41,.21);
+ sum+=amount*(line*vec3(.52,1.15,2.35)+vec3(.02,.07,.18)+wave*vec3(.47,.83,1.)
+ +rim*mix(vec3(.19,.4,1.),vec3(.38,.12,.9),.5+.5*sin(angle*4.)));
+ }
+ // Shear only the distant periphery during a successful break.
+ if(abs(evasion)>.001&&z>9.){
+ float k=1.-abs(evasion);
+ float power=sin(3.14159*k)*smoothstep(9.,26.,z)*mask;
+ vec2 tangent=vec2(-d.y,d.x)*sign(evasion);
+ vec2 bend=(tangent*.105-d*.052)*power;
+ vec3 swept=vec3(0.);
+ for(int i=1;i<=5;i++)swept+=texture2D(frame,st+bend*(float(i)*.2)).rgb;
+ sum=mix(sum,swept*.2,.79*power);
+ sum*=1.-power*vec3(.6,.39,.18);
+ float rim=length(d*vec2(pixel.y/pixel.x,1.));
+ float ring=exp(-27.*abs(rim-.18-k*1.7));
+ sum+=power*(vec3(.015,.105,.21)+ring*vec3(.34,.84,1.));
  }
  sum+=light*(.22+.19*warp.x);
  sum*=1.-warp.x*mask*.38;
@@ -270,6 +289,7 @@ export function flightCamera(renderer,asphalt){
  #include <colorspace_fragment>
  }`,uniforms)
  return (world,view,speed,drive)=>{
+ uniforms.evasion.value=view.userData.evasion||0
  uniforms.warp.value.set(drive?.charge||0,drive?.surge||0,drive?.warp?1.5-drive.warp:0)
  renderer.getDrawingBufferSize(size)
  if(!size.x||!size.y)return

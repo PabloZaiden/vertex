@@ -4,8 +4,9 @@ import {warpRadius,warpWake} from './warpWake.js'
 import {coreFX} from './coreFX.js'
 
 const V=T.Vector3,$=id=>document.getElementById(id)
-export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse,blocked,cue,message,hitEnemy,impact,shake,glow,hitCity}){
+export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse,blocked,cue,message,hitEnemy,impact,shake,glow,hitCity,waveFX}){
  const fx=coreFX(scene,glow),wake=warpWake(scene)
+ function wave(kind,p){fx.wave(kind,p);waveFX(kind,p)}
  const crossed=new Set(),segment=new T.Line3(),point=new V()
  let charge=0,pressedAt
  let hold=null,age=0,warp=0,burning=false,empty=false,projectile=null,zoom=0,boost=0,clock=0
@@ -38,7 +39,7 @@ export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse
  if(!energy.spend(coreCost.warp))return
  if(orbit.auto&&orbit.pinned&&orbit.target?.h>0&&!orbit.target.grabbed&&foes.includes(orbit.target))aimWarp(orbit.target.g.position)
  warp=1.5;wake.reset();crossed.clear();hostile.disrupt()
- fx.wave('warp',pos);cue('warp');shake(.16)
+ wave('warp',pos);cue('warp');shake(.16)
  }else{
  const f=target()
  if(!f){message('NOVA  /  NO CLEAR TARGET');return}
@@ -57,11 +58,11 @@ export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse
  if(pulse.source===f)pulse.reset()
  }
  hostile.disrupt(120)
- fx.wave('emp',pos);cue('emp');shake(.08);message('EMP  /  5 S')
+ wave('emp',pos);cue('emp');shake(.08);message('EMP  /  5 S')
  }
  function detonate(p){
  projectile=null;fx.bolt.visible=false
- fx.wave('nova',p);impact(p);cue('novaBlast')
+ wave('nova',p);impact(p);cue('novaBlast')
  for(const f of [...foes]){
  const d=f.g.position.distanceTo(p)
  if(d<100)hitEnemy(f,26*(1-d/100),false,true)
