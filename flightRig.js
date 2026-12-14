@@ -67,23 +67,37 @@ export function wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,
  part(ready,slate,0,0,-.465,1,1,1,new T.ConeGeometry(.106,.203,10)).rotation.x=-Math.PI/2
  combinePanels(ready)
  const hot=glow(shoe,0,.156,.31,1,0xff8932),cool=glow(shoe,0,.16,.31,1,0x41dbff)
+ const nozzle=group(engine),wingtip=group(tip)
+ nozzle.position.z=2.34
+ wingtip.position.set(s*2,.04,1.48)
+ let heat=0,condensation=0
+ const wakes=[{anchor:nozzle,power:()=>heat},{anchor:wingtip,vapor:true,power:()=>condensation}]
  const exhaust=glow(engine,0,0,2.57,1,0x57baff)
  // Exhaust length responds immediately to throttle, then settles as speed rises.
- const plume=new T.Mesh(new T.CylinderGeometry(.233,.051,1,14,12,true).translate(0,-.5,0),
+ const plume=new T.Mesh(new T.CylinderGeometry(.24,.072,1,16,30,true).translate(0,-.5,0),
  new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
  uniforms:{phase:{value:0}},vertexShader:`
- varying float tail;
+ uniform float phase;
+ varying vec3 flow;
  void main(){
- tail=-position.y;
+ float t=-position.y;
  vec3 p=position;
- p.xz*=1.+.11*sin(28.*tail);
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ float wave=cos(t*23.-.5*sin(phase*.31));
+ p.xz*=.96+.14*wave+.052*sin(34.*t-phase);
+ p.xz+=t*t*vec2(sin(t*17.-phase),cos(t*23.-phase*.8))*.041;
+ vec4 eye=modelViewMatrix*vec4(p,1.);
+ flow=vec3(t,wave,abs(dot(normalMatrix*normal,normalize(eye.xyz))));
+ gl_Position=projectionMatrix*eye;
  }`,fragmentShader:`
- varying float tail;
+ varying vec3 flow;
  uniform float phase;
  void main(){
- float wave=.66+.34*cos(28.*tail-phase);
- gl_FragColor=vec4(mix(vec3(1.5,2.,2.4),vec3(.05,.36,1.),smoothstep(.0,.38,tail)),wave*(1.-tail)*.76);
+ float t=flow.x;
+ float cells=pow(max(0.,-flow.y),2.);
+ float wave=.73+.21*sin(35.*t-phase)+.58*cells;
+ vec3 hot=mix(vec3(1.28,1.76,2.14),vec3(.05,.35,1.28),smoothstep(0.,.29,t));
+ hot+=cells*vec3(.29,.49,.39);
+ gl_FragColor=vec4(hot,wave*(1.-t)*smoothstep(.02,.83,flow.z));
  }`}))
  plume.rotation.x=-Math.PI/2
  plume.position.z=2.34
@@ -117,12 +131,14 @@ export function wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,
  brake.rotation.x=-flight*clamp(1.09*stop+.68*Math.max(0,drive)+.26*Math.max(0,pull),0,1.17)
  rudder.rotation.y=flight*(turn*.47+lag*.31)
  const power=clamp(.25+thrust*.88+accel*.48,.05,1.38)
+ heat=flight*power
+ condensation=flight*(.09+.92*Math.abs(turn)+.47*Math.abs(pull)+.24*thrust)
  plume.visible=flight>.08
- plume.scale.y=(.21+power*power*1.51)*flight
- plume.material.uniforms.phase.value=clock*24
+ plume.scale.y=(.68+power*power*2.35)*flight
+ plume.material.uniforms.phase.value=clock*21+s*1.6
  exhaust.position.z=2.45+power*.36
  exhaust.scale.set(.74*power,(.69+.05*Math.sin(clock*39+s))*power,1)
  return kick
  }
- return {socket,fire,pose}
+ return {socket,fire,pose,wakes}
 }

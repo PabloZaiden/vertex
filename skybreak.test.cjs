@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -55,6 +55,30 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
 
  await p.evaluate(()=>{
  const {hero,sky,reset,step}=api
+ const {scene,trails}=api
+ const wakes=scene.getObjectsByProperty('name','engine wake')
+ const nozzle=sky.wakes.filter(w=>!w.vapor)
+ for(const fps of [30,60,120]){
+ trails(0,0)
+ for(let i=0;i<=fps/2;i++){
+ hero.position.z=140-i*48/fps
+ trails(1/fps,48)
+ }
+ const lit=wakes.filter(w=>w.visible)
+ if(lit.length!==2)throw Error('Jet must emit from exactly two nozzles')
+ for(const [i,wake] of lit.entries()){
+ const geo=wake.geometry,p=geo.attributes.position
+ const a=hero.position.clone(),b=a.clone()
+ const last=p.count-geo.parameters.radialSegments-1
+ const front=a.fromBufferAttribute(p,0)
+ const tail=b.fromBufferAttribute(p,last)
+ if(front.distanceTo(nozzle[i].anchor.getWorldPosition(hero.position.clone()))>.2||
+ Math.abs(tail.z-front.z-48*.245)>.01||!p.array.every(Number.isFinite))throw Error('Detached or unstable wake '+fps)
+ }
+ }
+ trails(0,0)
+ if(wakes.some(w=>w.visible))throw Error('Stale wake after stop')
+ reset()
  const parts=name=>hero.getObjectsByProperty('name',name)
  for(let i=0;i<12;i++)sky.pose(1/60,0,0,.8,0,65,20,0)
  const [l,r]=parts('aileron')

@@ -543,5 +543,5 @@ export function skybreak(api){
  if($('padReadout').textContent!==text)$('padReadout').textContent=text
  }
  }
- return Object.assign(state,{turnRate:()=>turnSpeed[state.mode],reset,change,deploy:flare,cancel,update,threats,pose:frame.pose})
+ return Object.assign(state,{wakes:frame.rigs.flatMap(rig=>rig.wakes),turnRate:()=>turnSpeed[state.mode],reset,change,deploy:flare,cancel,update,threats,pose:frame.pose})
 }

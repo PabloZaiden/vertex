@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## Skybreak · Estela animada del Jet · 14 de diciembre de 2026
+
+Las toberas reales y las puntas articuladas de las alas alimentan la estela. Las botas solo emiten cuando el cuerpo está visible. Cada trayectoria conserva posiciones en el mundo y genera secciones circulares con turbulencia y caída de brillo por edad. El chorro responde al empuje y la condensación al giro. Se usa el tiempo de simulación para acompañar la evasión. Reiniciar o detenerse limpia las posiciones anteriores.
+
+Pasaron npm run build y skybreak.test.cjs con comprobaciones de ambas toberas, longitud y reinicio a pasos de 30, 60 y 120 Hz. Se compararon vistas a 175 km/h, en giro y a máxima velocidad, se capturaron 54 fotogramas con cámara de prueba y se verificó el HTML local. Pendiente medir rendimiento sostenido en Safari físico durante giros y salvas.
+
 ## Skybreak · Lectura del misil y cámara de evasión · 14 de diciembre de 2026
 
 Practice → Defense conserva tres segundos de aviso. Anti se puede reservar desde el lock inicial. El misil sale al segundo, acelera durante dos segundos y admite Dodge en los últimos 1,5 s. El rombo pasa de ámbar punteado a sólido durante el vuelo inicial y a rojo al entrar en la ventana de evasión sin cobertura. Los arcos de seguimiento se desvanecen de cerca. Una evasión efectiva reduce la velocidad de simulación al 24 % y la recupera gradualmente durante el último tramo de un segundo de cámara lenta. El encuadre se acerca al protagonista salvo con movimiento reducido.

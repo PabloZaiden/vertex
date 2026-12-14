@@ -1,47 +1,108 @@
 import * as T from 'three'
 
-// Save the actual path of each exhaust nozzle, so streaks bend behind the suit.
-export function exhaust(scene,jets){
- const count=16
- const texture=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
- vertexShader:`varying vec2 st;
- void main(){st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 st;
+// Each ring samples the actual world-space path at a fixed age. The cross
+// section travels with the path, independent of camera direction and FPS.
+export function exhaust(scene,sources){
+ const V=T.Vector3,segments=26,sides=12,capacity=96
+ const paths=sources.map(({anchor,power,vapor=false},index)=>{
+ const geo=new T.CylinderGeometry(1,1,1,sides,segments,true)
+ const position=geo.attributes.position,normal=geo.attributes.normal
+ position.setUsage(T.DynamicDrawUsage);normal.setUsage(T.DynamicDrawUsage)
+ const material=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+ blending:vapor?T.NormalBlending:T.AdditiveBlending,
+ uniforms:{phase:{value:index*2.37},strength:{value:0},mist:{value:vapor?1:0}},
+ vertexShader:`
+ varying vec2 st;
+ varying float edge,nearFade;
  void main(){
- float age=st.y,w=abs(st.x*2.-1.);
- float a=pow(1.-age,1.9)*(1.-smoothstep(.08,1.,w));
- gl_FragColor=vec4(mix(vec3(.02,.38,1.),vec3(.76,.96,1.),a*a),a);
+ st=vec2(uv.x*6.2831853,1.-uv.y);
+ vec3 toEye=cameraPosition-position;
+ edge=dot(normal,normalize(toEye));
+ nearFade=smoothstep(1.2,3.8,length(toEye));
+ gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`
+ varying vec2 st;
+ varying float edge,nearFade;
+ uniform float phase,strength,mist;
+ void main(){
+ float age=clamp(st.y,0.,1.);
+ float flow=age*36.-phase;
+ float swirl=sin(flow+2.*st.x+sin(phase*.41+age*9.));
+ float layers=sin(flow*1.63-3.*st.x+1.7*swirl);
+ float strands=sin(5.*st.x+swirl+age*12.-phase*.27);
+ float eddy=sin(flow*.73+.9*sin(flow*.51)+.55*strands);
+ float density=max(.0,.54+.21*swirl+.14*layers+.16*strands+.27*eddy);
+ density*=1.-smoothstep(.38,1.,age)*(.5-.5*layers);
+ float fade=pow(1.-age,2.2)*smoothstep(0.,.045,age);
+ float alpha=fade*density*nearFade*strength*smoothstep(.04,.99,abs(edge));
+ vec3 ion=mix(vec3(.38,.78,1.36),vec3(.045,.28,1.),smoothstep(.0,.15,age));
+ vec3 tint=mix(ion,vec3(.86,.94,1.),max(mist,smoothstep(.14,.8,age)));
+ gl_FragColor=vec4(tint,alpha*mix(.41,.29,mist));
  }`})
- const paths=jets.map(jet=>{
- const geo=new T.PlaneGeometry(1,1,1,count-1)
- const mesh=new T.Mesh(geo,texture)
+ const mesh=new T.Mesh(geo,material)
+ mesh.name=vapor?'wing vapor':'engine wake'
  mesh.frustumCulled=false;mesh.visible=false
  scene.add(mesh)
- return {jet,mesh,history:[],pos:geo.attributes.position}
+ const history=Array.from({length:capacity},()=>({point:new V(),age:0}))
+ const rings=Array.from({length:segments+1},()=>new V())
+ return {anchor,power,vapor,mesh,position,normal,history,rings,head:0,size:0}
  })
- const nozzle=new T.Vector3(),right=new T.Vector3()
- return function(dt,speed,cam){
- right.setFromMatrixColumn(cam.matrixWorld,0)
- for(const {jet,mesh,history,pos} of paths){
- jet.getWorldPosition(nozzle)
- if(speed<19||!jet.visible){mesh.visible=false;history.length=0;continue}
- if(history.length&&nozzle.distanceTo(history[0].point)>5)history.length=0
- for(const p of history)p.age+=dt
- history.unshift({point:nozzle.clone(),age:0})
- if(history.length>64)history.pop()
- const lifetime=.205,amount=Math.min(1,(speed-19)/33)
+ const origin=new V(),axis=new V(),across=new V(),up=new V(),offset=new V()
+ const circle=Array.from({length:sides+1},(_,j)=>[Math.cos(j*2*Math.PI/sides),Math.sin(j*2*Math.PI/sides)])
+ function update(dt,speed){
+ for(const path of paths){
+ const {anchor,power,vapor,mesh,position,normal,history,rings}=path
+ const amount=T.MathUtils.smoothstep(speed,15,60)*power()
+ if(amount<.008){mesh.visible=false;path.size=0;continue}
+ const u=mesh.material.uniforms
+ u.phase.value+=dt*(vapor?13:27)
+ u.strength.value=amount
+ anchor.getWorldPosition(origin)
+ if(path.size&&origin.distanceTo(history[path.head].point)>Math.max(7,speed*dt*2.5))path.size=0
+ if(dt>0||!path.size){
+ for(let i=0;i<path.size;i++)history[(path.head+i)%capacity].age+=dt
+ path.head=(path.head+capacity-1)%capacity
+ path.size=Math.min(capacity,path.size+1)
+ }
+ const here=history[path.head]
+ here.point.copy(origin);here.age=0
+ mesh.visible=path.size>1
+ if(!mesh.visible)continue
+ const lifetime=Math.min(vapor?.31:.245,history[(path.head+path.size-1)%capacity].age)
  let k=0
- for(let i=0;i<count;i++){
- const fraction=i/(count-1),age=fraction*lifetime
- while(k<history.length-1&&history[k+1].age<age)k++
- const prev=history[k],next=history[k+1]||prev
- nozzle.copy(prev.point).lerp(next.point,(age-prev.age)/(next.age-prev.age||1))
- const w=(.105+.31*fraction)*amount
- for(const sign of [-1,1])pos.setXYZ(2*i+(sign+1)/2,nozzle.x+right.x*w*sign,nozzle.y+right.y*w*sign,nozzle.z+right.z*w*sign)
+ for(let i=0;i<=segments;i++){
+ const age=i*lifetime/segments
+ while(k<path.size-2&&history[(path.head+k+1)%capacity].age<age)k++
+ const a=history[(path.head+k)%capacity],b=history[(path.head+k+1)%capacity]
+ rings[i].lerpVectors(a.point,b.point,(age-a.age)/(b.age-a.age||1))
  }
- mesh.visible=true;pos.needsUpdate=true
+ // Project the last radial axis onto each successive tangent plane. This
+ // avoids a twist when a banking jet changes direction across the camera.
+ across.setFromMatrixColumn(anchor.matrixWorld,0).normalize()
+ for(let i=0;i<=segments;i++){
+ const center=rings[i],t=i/segments,phase=u.phase.value
+ axis.subVectors(rings[Math.min(segments,i+1)],rings[Math.max(0,i-1)]).normalize()
+ if(Math.abs(axis.dot(across))>.98)across.set(Math.abs(axis.y)>.9?1:0,Math.abs(axis.y)>.9?0:1,0)
+ up.crossVectors(axis,across).normalize()
+ across.crossVectors(up,axis)
+ const radius=(vapor?.019+.125*t:.108+.33*t)*(.73+.27*amount)
+ const drift=t*(.15+t)*(vapor?.28:.58)
+ const x=drift*Math.sin(20*t-phase*.36),y=drift*Math.cos(16*t-phase*.29)
+ for(let j=0;j<=sides;j++){
+ const [c,s]=circle[j],n=i*(sides+1)+j
+ const r=radius*(1+.19*Math.sin(37*t-phase+2*c)+.18*s*Math.sin(22*t-phase*.72))
+ offset.copy(across).multiplyScalar(c).addScaledVector(up,s)
+ normal.setXYZ(n,offset.x,offset.y,offset.z)
+ offset.multiplyScalar(r).addScaledVector(across,x).addScaledVector(up,y).add(center)
+ position.setXYZ(n,offset.x,offset.y,offset.z)
  }
  }
+ position.needsUpdate=normal.needsUpdate=true
+ }
+ }
+ return update
 }
 
 // Linear HDR through the lens pass. Depth stays in camera space so occlusion

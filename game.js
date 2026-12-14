@@ -500,7 +500,7 @@ function reset(){
  dash=previous=buildingAim=null
  roll=recovery=shake=freeze=combo=chain=points=armor=streak=notice=0
  $('again').hidden=true
- feedback.reset();missiles.clear();smokeFX.clear();city.reset()
+ trails(0,0);feedback.reset();missiles.clear();smokeFX.clear();city.reset()
  ops.init()
  const training=ops.drill==='combat'||ops.drill==='defense'||ops.drill==='squad'
  sky.reset(training?1:0)
@@ -1130,7 +1130,7 @@ function blocked(p,q,padding=0,contact=null){
 
 import {flightSurfaces} from './hardware.js'
 const surfaces=flightSurfaces({body,group,shell,part,combinePanels,lacquer,garnet,graphite,steel,brass,cyan,glow})
-const trails=exhaust(scene,[jets[0],jets[2],...surfaces.tips]),renderFlight=flightCamera(r,asphalt)
+const renderFlight=flightCamera(r,asphalt)
 function view(orient=true){
  const angle=yaw+orbit.x,elevation=clamp(pitch+orbit.y,-1.25,1.29)
  if(orient)hero.rotation.y=yaw
@@ -1511,6 +1511,9 @@ const gripControl=gripInput(grab,()=>{
 })
 import {skybreak} from './skybreak.js'
 const sky=skybreak({aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const trails=exhaust(scene,[...sky.wakes,...[jets[0],jets[2]].map(anchor=>({
+ anchor,power:()=>body.visible&&anchor.visible?body.scale.x*.52:0
+}))])
 const ops=operations({transform:()=>sky.change(),robot:()=>{if(sky.mode!==2)sky.change(2)},blocked,scene,glass,pos,foes,locomotion:pilot,sun,rim,
  release,restart:reset,
  spawn(routes,level){
@@ -1545,7 +1548,8 @@ function frame(now){
  pad.poll(dt)
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
  if(playing){
- body.position.y=0;tick(simulationDelta(dt))
+ dt=simulationDelta(dt)
+ body.position.y=0;tick(dt)
  }
  else if(!time){
  const small=app.clientWidth<581
