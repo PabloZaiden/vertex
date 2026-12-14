@@ -42,7 +42,7 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 | Action | CORE cost | Timing and effect |
 | --- | ---: | --- |
 | Jet Afterburner | 10% per second | Hold Burn for up to 400 km/h with wider turns. Release to resume cruise. |
-| Jet Warp | 100% | Hold at least 0.5 seconds. Aim during two seconds of slow motion, then release for a 1.5 second dash at 1,200 km/h. Break locks and damage enemies you pass through. |
+| Jet Warp | 100% | Charging and slow motion start on press. Release before 0.5 seconds to cancel for free. With Auto Focus tracking, tap either side of the view, slide across Warp or flick either stick left or right (A/D on keyboard) to cycle targets. Release to dash toward the selected position at 1,200 km/h for 1.5 seconds. Without a tracked Auto Focus target, steer manually. Break locks and damage enemies you pass through. |
 | Hybrid Nova | 100% | Hold to preview a 100 m blast around a visible target within 220 m. Red means you are in range of your own blast. Release to launch. Damage falls with distance. |
 | Robot Grab / Rush | 12% / 24% | Hold Grab to aim a manual throw or use Rush to mark up to two targets. |
 | EMP in any form | 75% | Within 120 m, silence enemy weapons and slow enemies to one third speed for five seconds. Incoming missiles caught in the pulse lose their lock. |

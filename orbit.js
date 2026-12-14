@@ -3,7 +3,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 // Soft camera assists can follow a mission or a finisher. Explicit focus
 // owns the camera until the pilot releases it or tracking is lost.
-export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enabled,autoMode=()=>false}){
+export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enabled,selecting=()=>false,autoMode=()=>false}){
  let pointer=null,lost=0,lookTime=0
  const button=document.getElementById('focus')
  const state={x:0,y:0,target:null,auto:false,pinned:false,free:false,
@@ -134,6 +134,11 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  sync()
  hud.addEventListener('pointerdown',e=>{
  if(pointer||!enabled()||e.target.closest('button,#pad,input,select'))return
+ if(selecting()){
+ const rect=hud.getBoundingClientRect()
+ state.cycle(e.clientX<rect.left+rect.width/2?-1:1)
+ return
+ }
  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
  hud.setPointerCapture(e.pointerId)
  })

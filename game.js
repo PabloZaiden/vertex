@@ -762,7 +762,7 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
  }
  return closest
 },{
- foes,pos,blocked,autoMode:()=>true,
+ foes,pos,blocked,autoMode:()=>true,selecting:()=>abilitiesFX.selecting,
  enabled:()=>playing&&!ops.paused&&!grab.active&&turnTime<=0,
  view:()=>({yaw:yaw+orbit.x,pitch:pitch+orbit.y}),
  releaseView(){buildingAim=previous=null},
@@ -854,7 +854,9 @@ const fleetFX=flightDamage({scene,smoke:smokeFX,burst,debris,blocked,floor:wreck
 let focusTime=0,dodgeTime=0
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 // Run on the render clock so the slow motion lasts a real second.
+let cameraDelta=0,warpSide=0
 function simulationDelta(dt){
+ cameraDelta=dt
  const normal=1-.6*T.MathUtils.smoothstep(focusTime,0,.19)
  const dodge=1-.76*T.MathUtils.smoothstep(dodgeTime,0,.22)
  focusTime=Math.max(0,focusTime-dt)
@@ -1180,15 +1182,24 @@ function tick(dt){
  if(orbit.pinned)tiltPitch=null
  const inputX=drag!=null?jx*touchGain:(pad.active?lx:useTilt?ax:0)+(keys.KeyD?1:0)-(keys.KeyA?1:0)
  const inputY=drag!=null?jy*touchGain*(fine?1:-1):(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
+ const selecting=abilitiesFX.selecting
+ if(selecting){
+ const side=Math.abs(rx)>Math.abs(inputX)?rx:inputX
+ if(Math.abs(side)<.25)warpSide=0
+ else if(Math.abs(side)>.55&&Math.sign(side)!==warpSide){
+ warpSide=Math.sign(side);orbit.cycle(warpSide)
+ }
+ }else warpSide=0
  const smooth=1-Math.exp(-dt*(fine&&Math.hypot(inputX,inputY)<.04?28:!fine&&sky.mode===1&&!(tilt&&useTilt)?6:10))
  driveX+=smooth*(clamp(inputX,-1,1)-driveX)
  driveY+=smooth*(clamp(inputY,-1,1)-driveY)
+ if(selecting)driveX=driveY=0
  if(rx||ry)orbit.look(-rx*dt*2.9,-ry*dt*1.85,cruise>0)
  const surgeRoll=envelope(roll)
  const startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
  bank+=(clamp((hovering?0:driveX)+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
- if(grab.active){orbit.release()}
+ if(grab.active||selecting){orbit.release()}
  else{
  if(fine)tiltPitch=null
  const touchFlight=!fine&&drag!=null
@@ -1305,7 +1316,7 @@ function tick(dt){
  }
  if(!grab.active){
  orbit.compensate(yaw-startYaw,pitch-startPitch)
- orbit.update(dt,pos,yaw,pitch,!hovering&&(!standing||pilot.move>.3))
+ orbit.update(selecting?Math.max(dt,cameraDelta):dt,pos,yaw,pitch,!hovering&&(!standing||pilot.move>.3))
  }
  view(!grab.active)
  grab.draw(cam,time)
@@ -1498,7 +1509,16 @@ function engage(subject,rush=false,second=null){
 const gripControl=gripInput(grab,()=>engage(grabCandidate))
 import {skybreak} from './skybreak.js'
 const sky=skybreak({recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.048)},energy,canRush,rush:(first,second)=>engage(first,true,second),aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash||!!abilitiesFX.warp,cancelSpecial:()=>abilitiesFX.cancel(),aiming:()=>abilitiesFX.aiming,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
-const abilitiesFX=abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked,cue,message,hitEnemy,glow,
+const abilitiesFX=abilities({scene,sky,pos,foes,energy,orbit,
+ aimWarp(target){
+ // Commit once. The camera can keep tracking after the jet passes.
+ const dx=target.x-pos.x,dz=target.z-pos.z
+ const heading=Math.atan2(-dx,-dz)
+ const elevation=Math.atan2(target.y-pos.y,Math.hypot(dx,dz))
+ orbit.compensate(heading-yaw,elevation-pitch)
+ yaw=heading;pitch=elevation;driveX=driveY=0
+ },
+ hostile,pulse,blocked,cue,message,hitEnemy,glow,
  shake:n=>{if(!reducedMotion.matches)shake=Math.max(shake,n)},
  impact(p){
  const d=p.distanceTo(pos)
@@ -1508,18 +1528,26 @@ const abilitiesFX=abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,block
  }})
 function beginSpecial(){
  if(!playing||ops.paused||grab.active)return false
- if(sky.mode!==2){abilitiesFX.begin();return false}
+ if(sky.mode!==2){abilitiesFX.begin(performance.now());return false}
  if(!$('grab').hidden)gripControl.down()
  return grab.active
 }
-function endSpecial(){gripControl.up();abilitiesFX.release()}
+function endSpecial(){gripControl.up();abilitiesFX.release(performance.now())}
 function emp(){if(playing&&!ops.paused&&!grab.active)abilitiesFX.emp()}
 $('emp').onpointerdown=emp
 $('cycle').onclick=()=>orbit.cycle(1)
 const special=$('special')
+let warpTouchX=0
 special.onpointerdown=e=>{
  if(e.button!==0||pointers.has('special'))return
+ warpTouchX=e.clientX
  pointers.set('special',e.pointerId);special.setPointerCapture(e.pointerId);beginSpecial()
+}
+special.onpointermove=e=>{
+ if(!abilitiesFX.selecting||pointers.get('special')!==e.pointerId)return
+ const travel=e.clientX-warpTouchX
+ if(Math.abs(travel)<42)return
+ orbit.cycle(Math.sign(travel));warpTouchX=e.clientX
 }
 special.onpointerup=special.onpointercancel=special.onlostpointercapture=e=>{
  if(pointers.get('special')!==e.pointerId)return

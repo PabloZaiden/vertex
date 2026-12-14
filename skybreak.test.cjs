@@ -323,19 +323,47 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  energy.reward()
  if(energy.value!==97)throw Error('Reward')
  energy.recover(3)
- a.begin();frames(29);a.release()
- if(a.warp||energy.value!==100)throw Error('Warp tap')
+ a.begin();frames(1)
+ if(!a.charge||a.zoom<.1)throw Error('Warp starts late')
+ frames(28);a.release()
+ if(a.warp||a.charge||energy.value!==100)throw Error('Warp tap')
+ frames(22)
+ for(const [i,f] of foes.entries()){
+ f.g.position.copy(pos);f.g.position.z-=95;f.g.position.x+=[0,-42,42][i];f.stun=12
+ }
+ api.orbit.pin(foes[0])
+ })
+ const warpButton=await point('#special',21)
+ await touch('touchStart',[warpButton])
+ await p.evaluate(()=>api.frames(3))
+ await touch('touchStart',[warpButton,{id:22,x:540,y:136}])
+ assert.ok(await p.evaluate(()=>api.orbit.target===api.foes[2]&&api.orbit.auto),'Right tap cycles Warp')
+ await touch('touchEnd',[])
+ await p.evaluate(()=>{
+ const {abilitiesFX:a,energy,frames,reset,foes,pos,hostile,shots,step,sky,orbit}=api
+ if(a.warp||energy.value!==100)throw Error('Touch cancel')
+ frames(20)
+ orbit.pin(foes[0])
  const normal=api.cam.fov
- a.begin();frames(39)
+ a.begin();frames(9)
  if(a.warp||api.cam.fov>normal-12)throw Error('Warp snap')
  const initial=a.boost
- frames(105)
+ const heading=api.yaw()
+ api.stick(-1,0);frames(35)
+ if(orbit.target!==foes[1]||api.yaw()!==heading)throw Error('Left should select once without steering')
+ api.stick(1,0);frames(35)
+ if(orbit.target!==foes[0])throw Error('Right should select next')
+ api.stick(0,0);frames(2);api.stick(1,0);frames(39)
+ if(orbit.target!==foes[2])throw Error('Warp target')
+ api.stick(0,0)
  if(a.warp||a.boost<initial*3||a.zoom<.95)throw Error('Warp build-up')
  })
  await shot('warp-charge')
  await p.evaluate(()=>{
  const {abilitiesFX:a,energy,frames,reset,foes,pos,hostile,shots,step,sky}=api
+ const delta=api.orbit.target.g.position.clone().sub(pos)
  a.release()
+ if(Math.abs(api.yaw()-Math.atan2(-delta.x,-delta.z))>1e-6)throw Error('Warp heading')
  if(!a.warp||energy.value!==0)throw Error('Warp release')
  const start=pos.clone()
  frames(9)

@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## Skybreak · Selección de destino de Warp · 14 de diciembre de 2026
+
+En Practice → Combat pasar a Jet y mantener Warp. La carga audiovisual empieza al presionar. Soltar antes de 0,5 s cancela sin gastar CORE. Con Auto Focus siguiendo a un rival, tocar a izquierda o derecha sobre la escena, deslizar desde Warp o mover un stick lateralmente cambia de objetivo. Al soltar, el Jet toma el rumbo hacia la posición elegida en ese instante. Sin objetivo automático se conserva la dirección manual.
+
+Pasaron npm run build, skybreak.test.cjs y display.test.cjs. Se verificaron el inicio inmediato, la cancelación, el segundo toque, ambos sentidos del stick y el rumbo de salida en Chromium. Queda evaluar en pantalla táctil y mando físicos el umbral del gesto al alternar objetivos.
+
 ## Skybreak · Carga y salida de Warp · 14 de diciembre de 2026
 
 En Practice → Flight mantener Warp unos 2,5 s y soltar. A los 0,5 s entra el zoom. Durante dos segundos aumenta la vibración con el reloj real mientras la simulación baja hasta el 11%. Las toberas ganan brillo, cae el tono del motor y crece una segunda capa grave. Al salir, el pase de cámara estira la ciudad según profundidad. Con movimiento reducido se omiten el zoom, el temblor y la distorsión de Warp.

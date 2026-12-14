@@ -3,10 +3,10 @@ import {coreCost,grabCost} from './forms.js'
 import {coreFX} from './coreFX.js'
 
 const V=T.Vector3,$=id=>document.getElementById(id)
-export function abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked,cue,message,hitEnemy,impact,shake,glow}){
+export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse,blocked,cue,message,hitEnemy,impact,shake,glow}){
  const fx=coreFX(scene,glow)
  const crossed=new Set(),segment=new T.Line3(),point=new V()
- let charge=0
+ let charge=0,pressedAt
  let hold=null,age=0,warp=0,burning=false,empty=false,projectile=null,zoom=0,boost=0,clock=0
  const ready=cost=>energy.value+1e-8>=cost
  function cancel(){
@@ -20,19 +20,22 @@ export function abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked
  const valid=f=>f&&f.h>0&&f.visible&&!f.grabbed&&pos.distanceTo(f.g.position)<=220&&blocked(pos,f.g.position)===1
  return valid(orbit.target)?orbit.target:foes.filter(valid).sort((a,b)=>a.screen.lengthSq()-b.screen.lengthSq())[0]
  }
- function begin(){
+ function begin(now){
  if(hold!==null||warp||sky.mode===2)return
  if(!ready(100)){message('100 CORE REQUIRED');return}
- hold=sky.mode;age=0
- if(hold===1)cue('charge')
+ hold=sky.mode;age=0;pressedAt=now
+ if(hold===0){charge=.12;cue('spool')}
+ else cue('charge')
  }
- function release(){
- const mode=hold,elapsed=age
+ function release(now){
+ // Input duration is independent of frame-rate limits on slow devices.
+ const mode=hold,elapsed=now!=null&&pressedAt!=null?(now-pressedAt)/1000:age
  cancel()
  if(mode===null||mode!==sky.mode)return
  if(mode===0){
- if(elapsed<.5-1e-8){message('HOLD WARP  /  0.5 S');return}
+ if(elapsed<.5-1e-8)return
  if(!energy.spend(coreCost.warp))return
+ if(orbit.auto&&orbit.pinned&&orbit.target?.h>0&&!orbit.target.grabbed&&foes.includes(orbit.target))aimWarp(orbit.target.g.position)
  warp=1.5;crossed.clear();hostile.disrupt()
  fx.wave('warp',pos);cue('warp');shake(.16)
  }else{
@@ -67,15 +70,13 @@ export function abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked
  function scale(dt){
  if(hold!==null&&hold!==sky.mode)cancel()
  if(hold===null)return 1
- const last=age
  age+=dt
- if(hold!==0||age<.5-1e-8)return 1
- if(last<.5-1e-8)cue('spool')
+ if(hold!==0)return 1
  // Use unscaled time for the lens, vibration and turbine ramp.
- charge=.12+.88*T.MathUtils.smoothstep(age,.5,2.5)
- const snap=1-Math.exp(-26*Math.max(0,age-.5))
- zoom=snap*(.78+.22*charge+.13*Math.sin((age-.5)*23)*Math.exp(-6*(age-.5)))
- return .11+.89*T.MathUtils.smoothstep(age,2.26,2.5)
+ charge=.12+.88*T.MathUtils.smoothstep(age,0,2)
+ const snap=1-Math.exp(-26*age)
+ zoom=snap*(.78+.22*charge+.13*Math.sin(age*23)*Math.exp(-6*age))
+ return .11+.89*T.MathUtils.smoothstep(age,1.76,2)
  }
  function update(dt,fire){
  clock+=dt
@@ -102,7 +103,7 @@ export function abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked
  fx.update(dt,clock,foes)
  const special=$('special')
  if(sky.mode!==2){
- const text=sky.mode===1?(hold===1?(f?pos.distanceTo(f.g.position)<100?'DANGER':'FIRE':'NO LOCK'):'NOVA'):hold===0?(age>=.5?'RELEASE':'HOLD'):'WARP'
+ const text=sky.mode===1?(hold===1?(f?pos.distanceTo(f.g.position)<100?'DANGER':'FIRE':'NO LOCK'):'NOVA'):hold===0?(age>=.5-1e-8?'RELEASE':'HOLD'):'WARP'
  if(special.textContent!==text)special.textContent=text
  }
  for(const [id,cost] of [['emp',coreCost.emp],['special',coreCost.warp],['grab',grabCost]]){
@@ -123,5 +124,5 @@ export function abilities({scene,sky,pos,foes,energy,orbit,hostile,pulse,blocked
  }
  warp=warp<=dt+1e-8?0:warp-dt
  }
- return {reset,cancel,begin,release,emp,scale,update,sweep,get warp(){return warp},get charge(){return charge},get phase(){return age},get surge(){return T.MathUtils.smoothstep(warp,0,.36)},get zoom(){return zoom},get boost(){return boost},get burning(){return burning},get aiming(){return hold!==null}}
+ return {reset,cancel,begin,release,emp,scale,update,sweep,get warp(){return warp},get charge(){return charge},get phase(){return age},get surge(){return T.MathUtils.smoothstep(warp,0,.36)},get zoom(){return zoom},get boost(){return boost},get burning(){return burning},get selecting(){return hold===0&&orbit.auto&&orbit.pinned},get aiming(){return hold!==null}}
 }

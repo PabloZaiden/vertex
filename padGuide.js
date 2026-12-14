@@ -89,7 +89,7 @@ export function padGuide(){
  $('ps').setAttribute('aria-pressed',String(ps))
  const air=[[1,'Dodge'],[5,'Burn / Gun'],[2,'Missiles / Rush'],[3,'EMP'],[12,'Land / launch'],[13,'Next target'],[14,'Prev / next form'],[9,'Pause']]
  $('padMap').innerHTML=list(moves)+diagram(ps)+list(air)
- panel.querySelector('.padTip').textContent='Hold Warp ≥ 0.5 s or aim Nova · Release to fire · Robot holds Grab to throw'
+ panel.querySelector('.padTip').textContent='Warp · Hold ≥ 0.5 s · Flick either stick left or right in Auto Focus · Release to dash'
  buttons=[...panel.querySelectorAll('[data-key]')]
  sticks=[...panel.querySelectorAll('[data-axis]')]
  }
