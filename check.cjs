@@ -1,6 +1,6 @@
 (async()=>{
 let c=(await import('@sparticuz/chromium')).default,b=await require('playwright').chromium.launch({executablePath:await c.executablePath(),args:c.args,headless:true})
-let p=await b.newPage({viewport:{width:844,height:390},hasTouch:true})
+let p=await b.newPage({viewport:{width:844,height:390},hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile Safari/537.36'})
 const errors=[];p.on('pageerror',e=>errors.push(e.message))
 p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
 await p.goto('file://'+process.cwd()+'/index.html')

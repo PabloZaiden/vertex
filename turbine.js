@@ -89,6 +89,14 @@ export function turbine(ctx){
  buffer.copyToChannel(pcm,0)
  sounds[name]=buffer
  }
+ // Short, rounded two-partial cockpit transponder with a soft attack.
+ const pip=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.091),ctx.sampleRate)
+ const samples=pip.getChannelData(0)
+ for(let i=0;i<samples.length;i++){
+ const t=i/ctx.sampleRate,p=2*Math.PI*(884*t+1.6*(1-Math.exp(-38*t)))
+ samples[i]=Math.min(1,t/.006)*(1-i/samples.length)**1.35*(.78*Math.sin(p)+.19*Math.sin(2.01*p))
+ }
+ sounds.proximity=pip
  soundstage(ctx,sounds)
  const gain=(value,dest)=>{
  const node=ctx.createGain()
@@ -118,7 +126,7 @@ export function turbine(ctx){
  last.set(name,next);return name+next
  }
  function play(name,volume,pitch=1,pan=0,delay=0,cutoff=0,loop=false){
- if(!loop&&(muted||active.size>=(name==='warning'?36:32)))return
+ if(!loop&&(muted||active.size>=(name==='warning'||name==='proximity'?36:32)))return
  const source=ctx.createBufferSource(),level=gain(volume,loop?ambient:events)
  source.buffer=sounds[name];source.playbackRate.value=pitch
  let end=source,panner
@@ -258,6 +266,9 @@ export function turbine(ctx){
  case 'intercept':departure(side,true);break
  case 'collapse':play('rubble',.39,.66);break
  case 'charge':play('drive',.37,.63);break
+ case 'trackTone':play('proximity',.28+.1*side,.88);break
+ case 'breakTone':play('proximity',.42+.14*side,1.28);play('proximity',.17,.64);break
+ case 'extraLock':play('proximity',.25,1.62,0,.075);break
  case 'alert':
  ambient.gain.cancelScheduledValues(ctx.currentTime)
  ambient.gain.setTargetAtTime(.32,ctx.currentTime,.014)

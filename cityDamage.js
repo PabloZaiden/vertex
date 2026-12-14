@@ -22,10 +22,10 @@ export function cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,hei
  for(let i=b.wall;i<b.wallEnd;i++)wallMesh.setColorAt(i,new T.Color(facades[i][6]).multiplyScalar(multiplier))
  wallMesh.instanceColor.needsUpdate=true
  }
- function strike(b,point,silent=false){
+ function strike(b,point,silent=false,collapse=false){
  if(!b||b.falling)return
  changed.add(b)
- b.life--
+ b.life=collapse?0:b.life-1
  burst(point,true,false,silent)
  if(b.life>0){darken(b,.23);return}
  b.falling=true;b.age=0;falling.add(b)

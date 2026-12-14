@@ -3,12 +3,12 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const chrome=(await import('@sparticuz/chromium')).default
  const browser=await require('playwright').chromium.launch({executablePath:await chrome.executablePath(),args:chrome.args})
  try{
- const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true})
+ const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile Safari/537.36'})
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={buildings,get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed,abilitiesFX)}}
@@ -369,7 +369,29 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  frames(9)
  if(!a.surge||api.cam.fov<85)throw Error('Warp surge')
  frames(82)
+ const wake=api.scene.getObjectByName('Warp wake')
+ if(!wake.visible||wake.geometry.drawRange.count<1000)throw Error('Missing Warp wake')
  if(start.distanceTo(pos)<470||a.warp)throw Error('Warp distance '+start.distanceTo(pos))
+ reset();step(30)
+ if(wake.visible)throw Error('Wake survived reset')
+ sky.change(0);api.orbit.unlock()
+ a.begin(0);a.release(550)
+ const pass=pos.clone().set(0,205,0)
+ const targets=foes.slice(0,3)
+ for(const [i,t] of targets.entries()){
+ t.g.position.set([-6,7,8][i],205,-15-i*20)
+ t.h=30
+ }
+ pos.copy(pass);pos.z-=75
+ a.sweep(.1,pass);a.sweep(.1,pass)
+ if(targets.some((t,i)=>t.h!==[8,8,30][i]))throw Error('Warp swept radius or repeated damage '+targets.map(t=>t.h))
+ const tower=api.buildings.find(b=>b.parts.length&&b.parts[0].h>20)
+ const part=tower.parts[0]
+ pos.set(part.x,part.h+5,part.z);pass.copy(pos);pass.z+=30
+ a.sweep(.1,pass)
+ if(!tower.falling)throw Error('Warp missed roof')
+ a.update(2.3,false)
+ if(wake.visible)throw Error('Wake did not dissipate')
  reset();step(30)
  const f=foes[0]
  hostile.fire(f,true);step(65);hostile.fire(foes[1],true)

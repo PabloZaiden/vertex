@@ -11,9 +11,9 @@ const {buildSync}=require('esbuild')
  const script=buildSync({entryPoints:['turbine.js'],bundle:true,globalName:'audioBank',loader:{'.mulaw':'binary','.pcm':'binary'},write:false}).outputFiles[0].text
  await page.addScriptTag({content:script})
  const levels=await page.evaluate(async()=>{
- const ctx=new OfflineAudioContext(1,44100*31,44100)
+ const ctx=new OfflineAudioContext(1,44100*37,44100)
  const engine=audioBank.turbine(ctx)
- const events=['cannon','mark','locked','transform','launch','intercept','salvo','enemy0','enemy1','enemy3','enemy4','enemy5','warp','novaBlast','emp','spool']
+ const events=['cannon','mark','locked','transform','launch','intercept','salvo','enemy0','enemy1','enemy3','enemy4','enemy5','warp','novaBlast','emp','spool','trackTone','breakTone','extraLock']
  const stops=events.map((_,i)=>ctx.suspend(.05+i*1.9))
  const render=ctx.startRendering()
  for(const [i,name] of events.entries()){

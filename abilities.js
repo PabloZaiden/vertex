@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {coreCost,grabCost} from './forms.js'
+import {warpRadius,warpWake} from './warpWake.js'
 import {coreFX} from './coreFX.js'
 
 const V=T.Vector3,$=id=>document.getElementById(id)
-export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse,blocked,cue,message,hitEnemy,impact,shake,glow}){
- const fx=coreFX(scene,glow)
+export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse,blocked,cue,message,hitEnemy,impact,shake,glow,hitCity}){
+ const fx=coreFX(scene,glow),wake=warpWake(scene)
  const crossed=new Set(),segment=new T.Line3(),point=new V()
  let charge=0,pressedAt
  let hold=null,age=0,warp=0,burning=false,empty=false,projectile=null,zoom=0,boost=0,clock=0
@@ -14,7 +15,7 @@ export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse
  }
  function reset(){
  cancel();projectile=null;warp=zoom=boost=clock=0;burning=empty=false
- crossed.clear();fx.reset()
+ crossed.clear();fx.reset();wake.reset()
  }
  function target(){
  const valid=f=>f&&f.h>0&&f.visible&&!f.grabbed&&pos.distanceTo(f.g.position)<=220&&blocked(pos,f.g.position)===1
@@ -36,7 +37,7 @@ export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse
  if(elapsed<.5-1e-8)return
  if(!energy.spend(coreCost.warp))return
  if(orbit.auto&&orbit.pinned&&orbit.target?.h>0&&!orbit.target.grabbed&&foes.includes(orbit.target))aimWarp(orbit.target.g.position)
- warp=1.5;crossed.clear();hostile.disrupt()
+ warp=1.5;wake.reset();crossed.clear();hostile.disrupt()
  fx.wave('warp',pos);cue('warp');shake(.16)
  }else{
  const f=target()
@@ -79,7 +80,7 @@ export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse
  return .11+.89*T.MathUtils.smoothstep(age,1.76,2)
  }
  function update(dt,fire){
- clock+=dt
+ clock+=dt;wake.update(clock)
  if(!fire||sky.mode!==0)empty=false
  burning=sky.mode===0&&fire&&!warp&&hold===null&&!empty
  if(burning&&!energy.spend(dt*coreCost.burn)){empty=true;burning=false}
@@ -115,10 +116,12 @@ export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse
  function sweep(dt,from){
  if(!warp)return
  segment.set(from,pos)
+ wake.sweep(from,pos,clock)
+ hitCity(segment,warpRadius,crossed)
  for(const f of [...foes]){
  if(crossed.has(f))continue
  segment.closestPointToPoint(f.g.position,true,point)
- if(point.distanceTo(f.g.position)<6&&blocked(point,f.g.position)===1){
+ if(point.distanceTo(f.g.position)<=warpRadius&&blocked(point,f.g.position)===1){
  crossed.add(f);hitEnemy(f,22,false,true)
  }
  }

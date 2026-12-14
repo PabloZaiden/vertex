@@ -11,6 +11,10 @@ function readStick(raw,i,out){
 // Keep gamepad state separate from keyboard and touch so that unplugging
 // never releases somebody else's input or commits a held throw.
 export function controller(api){
+ const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
+ (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ $('gyroOptions').hidden=$('motion').hidden=!mobile
+ if(!mobile){$('touch').textContent='Play';$('touch').classList.add('primary')}
  const guide=padGuide(),app=$('app')
  const axes=[0,0,0,0]
  let index=null,previous=0,bits=0,moving=false,blocked=0,delta=0
@@ -26,7 +30,7 @@ export function controller(api){
  api.release()
  state.active=on
  app.classList.toggle('usingPad',on)
- $('touch').textContent=on?'Play':'Joystick'
+ $('touch').textContent=on||!mobile?'Play':'Joystick'
  $('gripMeter').querySelector('span').textContent=on?'STICK TO AIM · RELEASE TO THROW':'DRAG TO AIM · RELEASE TO THROW'
  }
  function manual(){

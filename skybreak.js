@@ -1,4 +1,5 @@
 import {forms,rushRange,rushRecovery} from './forms.js'
+import {threatPulse} from './threatPulse.js'
 import {airLoads,wingRig} from './flightRig.js'
 import {streak} from './streak.js'
 import {bearing,fairing,stencil} from './plating.js'
@@ -374,7 +375,7 @@ export function skybreak(api){
  for(const o of outlets){o.age=0;o.flash.visible=false}
  for(const line of tracers){line.visible=false;line.life=0}
  for(const {g} of sparks)g.visible=false
- warning.hidden=true
+ warning.hidden=true; pulseLocks([],null,0)
  for(const mark of tracersHUD)mark.hidden=true
  frame.reset(mode)
  document.body.classList.add('sky')
@@ -435,10 +436,12 @@ export function skybreak(api){
  $('hud').append(mark)
  return mark
  })
- function threats(){
+ const pulseLocks=threatPulse(cue,warning,$('incoming'))
+ function threats(dt){
  const active=shots.filter(s=>!s.evaded)
  const dodgeWindow=state.form.dodge
  const urgent=s=>s.t<=(s.flare?s.flare.duration-s.flare.elapsed:dodgeWindow)
+ pulseLocks(active,urgent,dt)
  tracersHUD.forEach((mark,i)=>{
  const shot=shots[i]
  mark.hidden=true

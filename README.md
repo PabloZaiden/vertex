@@ -23,6 +23,8 @@
 
 Release **Missiles** without a lock to fire a single unguided shot at the reticle. Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share a rack. It refills in four seconds from empty. Switching forms preserves the charge percentage, including partial reloads. Spending two of five in Jet leaves twelve of twenty when you switch to Hybrid. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
 
+Listen for the accelerating pulse and watch the directional arc. Amber signals an incoming threat. The tone jumps up and the arc turns red when your form can evade. **DODGE** appears beside the diamonds when the move is available. Additional locks add a higher chirp. Anti silences threats it can intercept.
+
 Each diamond above your aircraft counts down a three-second threat. Tap **Anti** as soon as the dashed amber diamond appears. It reserves an interceptor that fires at launch, one second after lock. The missile accelerates over the next two seconds. Small brackets track it in view. Cyan means covered. Red marks the dodge window for your current form. **Dodge** during that window to break its lock. A successful dodge slows time for one second and briefly zooms in unless reduced motion is enabled. An early roll leaves the lock active. Each threat has its own timer. Hold the stick with one thumb and Missiles with the other. Release Missiles to fire while you continue steering.
 
 | Form | Max speed | Shared rack | Dodge window | Recovery |
@@ -44,7 +46,7 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 | Action | CORE cost | Timing and effect |
 | --- | ---: | --- |
 | Jet Afterburner | 10% per second | Hold Burn for up to 400 km/h with wider turns. Release to resume cruise. |
-| Jet Warp | 100% | Charging and slow motion start on press. Release before 0.5 seconds to cancel for free. With Auto Focus tracking, tap either side of the view, slide across Warp or flick either stick left or right (A/D on keyboard) to cycle targets. Release to dash toward the selected position at 1,200 km/h for 1.5 seconds. Without a tracked Auto Focus target, steer manually. Break locks and damage enemies you pass through. |
+| Jet Warp | 100% | Charging and slow motion start on press. Release before 0.5 seconds to cancel for free. With Auto Focus tracking, tap either side of the view, slide across Warp or flick either stick left or right (A/D on keyboard) to cycle targets. Release to dash toward the selected position at 1,200 km/h for 1.5 seconds. Without a tracked Auto Focus target, steer manually. Break locks and sweep a 7.3 m radius around the flight path. The blue-violet wake marks the pass. Each enemy or module can take one hit per pass. Destructible towers caught by the wake collapse. |
 | Hybrid Nova | 100% | Hold to preview a 100 m blast around a visible target within 220 m. Red means you are in range of your own blast. Release to launch. Damage falls with distance. |
 | Robot Rush | 0% | Close in and hit one rival. |
 | Robot Grab | 24% | Slam, throw manually or hold for an assisted throw. |
@@ -60,7 +62,7 @@ The standalone `index.html` includes the game and its textures. After installing
 
 Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold speed. Jet has a minimum of 35 km/h. Hybrid and Robot can brake to zero. On a keyboard, use ↑ and ↓ for 5 km/h steps, Space for full throttle and Left Shift to brake.
 
-Tilt steering pauses while Focus tracks a rival. The left stick still works. Releasing focus uses the current phone position as neutral. Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to hold your new heading and nose angle. Tilt steering resumes from the phone position at release.
+Desktop browsers show **Play** for controller and keyboard. Phones and tablets offer **Tilt controls** or **Joystick**. Tilt steering pauses while Focus tracks a rival. The left stick still works. Releasing focus uses the current phone position as neutral. Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to hold your new heading and nose angle. Tilt steering resumes from the phone position at release.
 
 In Flight, tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
 

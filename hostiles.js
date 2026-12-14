@@ -63,7 +63,6 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  s.g.visible=s.tail.visible=false;scene.add(s.g)
  f.locking=s
  shots.push(s)
- cue('locked')
  return true
  }
  function drop(s){
@@ -125,7 +124,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  if(!s.evaded&&!s.warned&&s.t<=dodgeWindow+1e-8){
  s.warned=true
  s.t=Math.min(s.t,dodgeWindow)
- if(!s.flare)cue('alert')
+
  }
  const prev=s.g.position.clone()
  if(s.flare&&!s.evaded){

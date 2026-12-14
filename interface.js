@@ -35,8 +35,15 @@ export function mount(){
  #skyLocks .live{color:#ffab36}
  #skyLocks .pending{color:#ffc44d;border-style:dashed}
  #skyLocks .cover{color:#56faff}
- #skyLocks .urgent{background:#ff3329;animation:skyUrgent .16s infinite alternate}
- @keyframes skyUrgent{to{scale:1.35;color:white}}
+ #skyLocks i:not(.cover){scale:calc(1 + .22 * var(--beat,0))}
+ #skyLocks .urgent{background:#ff3021;color:#fff4df;box-shadow:0 0 7px 2px #ff2418}
+ #hud #incoming{color:#ffae48}
+ #hud #incoming.breakNow{color:#ff3926}
+ #hud #incoming.covered{color:#64fcff}
+ #hud #incoming:before{background:currentColor}
+ #incoming:not(.covered):after{content:'';position:absolute;inset:-12px;border-radius:50%;border:3px solid transparent;border-top-color:currentColor;clip-path:polygon(50% 50%,15% 0,85% 0);opacity:calc(.36 + .64 * var(--beat,0));transform:scale(calc(1.06 - .08 * var(--beat,0)))}
+ #incoming.breakNow:not(.covered):after{border-width:5px;box-shadow:inset 0 4px 7px #ff231991}
+ #skyLocks.available:has(.urgent):after{content:'DODGE';position:absolute;top:-2px;right:calc(100% + 9px);font:900 11px monospace;letter-spacing:1px;color:white;background:#ae180eef;padding:1px 5px;border-radius:3px}
  #skyStatus{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font:bold 11px monospace;letter-spacing:.7px;color:#ffdfa0;background:#031429ca;padding:6px 9px;white-space:pre;pointer-events:none}
  #skyStatus:before{content:'';position:absolute;top:0;left:0;height:2px;background:#ffbd5e;width:var(--charge)}
  #skyStatus:after{content:'';position:absolute;bottom:0;left:0;height:2px;background:var(--ice);width:var(--reload)}

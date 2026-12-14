@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## Skybreak · Alerta de proximidad y estela de Warp · 14 de diciembre de 2026
+
+Probar Practice → Defense. La amenaza más cercana sin cobertura marca el ritmo de un pulso sonoro y un arco direccional. El tono sube y el arco se vuelve rojo al entrar en la ventana de cada forma. DODGE aparece junto a los rombos si la acción está disponible. Anti silencia las amenazas cubiertas. Se conserva el tiempo numérico para comparar. En escritorio se inicia con Play y se conserva la activación automática del mando. En celular se puede elegir el gyro.
+
+En Practice → Combat pasar a Jet, alinear rivales y mantener Warp al menos medio segundo. La cámara se abre para mostrar una estela helicoidal que sigue la trayectoria y se disipa en 2,15 s. El barrido de 7,3 m de radio aplica 22 de daño por rival o módulo una sola vez durante el paso y derriba las torres destructibles alcanzadas. La luz residual no causa daño adicional.
+
+Pruebas de cadencia, audio, límites del barrido, colapso de torre, disipación y reinicio en encounters.test.mjs, audio.test.cjs y skybreak.test.cjs. Revisadas capturas de la pasada y de dos amenazas en 844 × 390 y menú de escritorio. Falta probar con altavoces de celular físico y medir si se puede esquivar sin leer el contador antes de retirarlo.
+
 ## Skybreak · Escuadrones y Vesper · 14 de diciembre de 2026
 
 En Practice → Squad los cinco rivales se separan, cierran una pinza y cubren al líder o a un compañero dañado. La fase aparece en el HUD. Derribar a Eclipse interrumpe los nuevos ataques del grupo durante 3,6 s. Otra baja da 1,8 s. Los proyectiles que ya salieron siguen en vuelo.

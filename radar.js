@@ -35,7 +35,8 @@ export function radar(canvas,alert,warning){
  for(const s of shots){
  if(s.evaded)continue
  count++
- if(!lead||s.t<lead.t)lead=s
+ const covered=s=>s.flare&&s.t>s.flare.duration-s.flare.elapsed?1:0
+ if(!lead||covered(s)<covered(lead)||covered(s)===covered(lead)&&s.t<lead.t)lead=s
  const a=direction(s.g.position,pos,yaw)
  ctx.strokeStyle='#ff3729';ctx.lineWidth=3.6
  path(0,0,49,a-1.77,a-1.37);ctx.stroke()
@@ -47,7 +48,7 @@ export function radar(canvas,alert,warning){
  const name=labels[(Math.round(a*8/tau)%8+8)%8]
  warning.style.transform='rotate('+a+'rad)'
  alert.textContent=(lead.zone?'BLAST ZONE':lead.airborne?'MISSILE':'LOCK')+(count>1?' ×'+count:'')+'  ·  '+name+'  '+Math.max(.1,lead.t).toFixed(1)+' s'
- alert.classList.toggle('urgent',lead.t<=dodgeWindow&&!lead.flare)
+ alert.classList.toggle('urgent',lead.t<=(lead.flare?lead.flare.duration-lead.flare.elapsed:dodgeWindow))
  }else alert.textContent=''
  return count>0
  }

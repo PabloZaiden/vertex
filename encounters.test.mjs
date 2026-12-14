@@ -113,3 +113,29 @@ console.log('OK — throw swept through enemy, facade and street')
  }
  console.log('OK — delayed launch, 1.5-second dodge, silent flyby, independent locks and cancellation')
 }
+
+// The nearest uncovered threat owns one accelerating cadence for the salvo.
+{
+ const {threatPulse}=await load('threatPulse.js')
+ globalThis.matchMedia=()=>({matches:false})
+ const tag={style:{setProperty(){}},classList:{toggle(){},remove(){}}}
+ const tones=[]
+ let frame=0
+ const beat=threatPulse(name=>tones.push([name,frame]),tag,tag)
+ const urgent=s=>s.t<=1
+ const a={t:3},b={t:3},safe={t:.7,flare:{}}
+ for(;frame<180;frame++){
+ a.t=b.t=(180-frame)/60
+ beat(frame<30?[a]:[a,b],urgent,1/60)
+ }
+ const red=tones.filter(t=>t[0]==='breakTone')
+ assert.equal(red[0][1],120)
+ assert.ok(red.length>=4)
+ assert.ok(red.at(-1)[1]-red.at(-2)[1]<tones.find(t=>t[1]>0&&t[0]==='trackTone')[1])
+ assert.equal(tones.filter(t=>t[0]==='extraLock').length,1)
+ tones.length=0
+ for(let i=0;i<90;i++)beat([safe],()=>false,1/60)
+ assert.equal(tones.length,0)
+ delete globalThis.matchMedia
+ console.log('OK — accelerating lock pulse, Dodge transition, shared cadence and intercept silence')
+}

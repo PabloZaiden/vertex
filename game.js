@@ -979,13 +979,14 @@ function receiveHit(amount){
 }
 function incoming(dt){
  hostile.update(dt,pos,cam,receiveHit)
- const dodgeNow=sky.threats()
+ const dodgeNow=sky.threats(dt)
  pulse.update(dt,foes,shots.length>0)
  drawRadar(pos,yaw+orbit.x,foes,shots,orbit.target||previous,time,orbit.x,sky.form.dodge)
  if(pulse.eta>0){
  $('alert').textContent='PULSE  /  '+(pulse.eta<.68?'DODGE NOW':pulse.eta.toFixed(1)+' s')
  $('alert').classList.toggle('urgent',pulse.eta<.68)
  }
+ $('skyLocks').classList.toggle('available',recovery<=0&&roll<=0&&!abilitiesFX.warp)
  $('dodge').classList.toggle('ready',(dodgeNow||pulse.eta>0&&pulse.eta<.68)&&recovery<=0)
 }
 
@@ -1121,6 +1122,9 @@ function view(orient=true){
  // Follow the smaller suit closer at street level, with room to see the road.
  off.multiplyScalar(1-.16*precision-.17*footCam-.09*rush)
  off.multiplyScalar(cameraScale*(reducedMotion.matches?1:1-.39*abilitiesFX.zoom+.17*abilitiesFX.surge))
+ // Ease outside the wake during the pass, keeping the nose in view.
+ const reveal=reducedMotion.matches?0:abilitiesFX.surge*T.MathUtils.smoothstep(1.5-abilitiesFX.warp,0,.36)
+ if(reveal)off.add(new V(10.5,3,4).applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(up,angle).multiplyScalar(reveal))
  // Swing to a three-quarter view to reveal both hands and the landing point.
  const hold=grab.camera
  if(hold>.001){
@@ -1137,6 +1141,11 @@ function view(orient=true){
  const distance=blocked(pos,cam.position,.25)
  if(distance<1)cam.position.copy(pos).addScaledVector(off,Math.max(.18,distance-.04))
  cam.rotation.set(elevation-.109+.016*footCam-rush*.058,angle,-bank*(.076+rush*.19-.061*precision)-rollSide*.054*envelope(roll),'YXZ')
+ if(reveal){
+ const normal=cam.quaternion.clone()
+ cam.lookAt(pos)
+ cam.quaternion.slerp(normal,1-.89*reveal)
+ }
  if(hold>.001){
  const base=cam.quaternion.clone()
  const focus=new V(0,.17,-1.53).applyAxisAngle(up,angle).add(pos)
@@ -1538,7 +1547,27 @@ function engage(subject,rush=false){
 const gripControl=gripInput(grab,()=>engage(grabCandidate))
 import {skybreak} from './skybreak.js'
 const sky=skybreak({recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.048)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash||!!abilitiesFX.warp,cancelSpecial:()=>abilitiesFX.cancel(),aiming:()=>abilitiesFX.aiming,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
-const abilitiesFX=abilities({scene,sky,pos,foes,energy,orbit,
+// Test only the nearby lots. Each tower can collapse once per pass.
+const warpContact=new V(),warpSample=new V()
+function hitCity(segment,radius,crossed){
+ const {start:a,end:b}=segment
+ const x0=Math.max(-36,Math.floor((Math.min(a.x,b.x)-radius)/44))
+ const x1=Math.min(35,Math.floor((Math.max(a.x,b.x)+radius)/44))
+ const z0=Math.max(-50,Math.floor((Math.min(a.z,b.z)-radius)/44))
+ const z1=Math.min(49,Math.floor((Math.max(a.z,b.z)+radius)/44))
+ for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(const part of lots[lotIndex(x,z)]){
+ const tower=part.owner
+ if(!tower||tower.falling||crossed.has(tower)||Math.min(a.y,b.y)>part.h+radius)continue
+ const steps=Math.max(1,Math.ceil(segment.distance()/2))
+ for(let i=0;i<=steps;i++){
+ const p=segment.at(i/steps,warpSample)
+ warpContact.set(clamp(p.x,part.x-part.w/2,part.x+part.w/2),Math.min(p.y,part.h),clamp(p.z,part.z-part.d/2,part.z+part.d/2))
+ if(p.distanceToSquared(warpContact)>radius*radius)continue
+ crossed.add(tower);city.strike(tower,warpContact,false,true);break
+ }
+ }
+}
+const abilitiesFX=abilities({scene,sky,pos,foes,energy,orbit,hitCity,
  aimWarp(target){
  // Commit once. The camera can keep tracking after the jet passes.
  const dx=target.x-pos.x,dz=target.z-pos.z
