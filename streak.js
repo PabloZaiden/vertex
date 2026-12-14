@@ -17,13 +17,27 @@ export function streak(glow,hostile){
  const [z,r,c]=profile[j],[start,a]=profile[j-1]
  paint(new T.CylinderGeometry(r,a,z-start,10,1,true).rotateX(Math.PI/2).translate(0,0,(start+z)/2),c)
  }
+ const bodyVertices=pieces.reduce((n,p)=>n+p.attributes.position.count,0)
  for(let j=0;j<4;j++){
  const shape=new T.Shape([[-.53,.12],[-.58,.287],[-.45,.287],[-.186,.12]].map(([z,y])=>new T.Vector2(-z,y)))
  paint(new T.ExtrudeGeometry(shape,{depth:.023,bevelEnabled:false}).rotateY(Math.PI/2).rotateZ(j*Math.PI/2+.785),ink)
  }
- root.add(new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,metalness:.53,roughness:.3})))
+ const hull=mergeGeometries(pieces)
+ // A shared morph target folds just the four outer panels at departure.
+ // Each pooled copy has its own weight, with no extra draw per panel.
+ const folded=hull.attributes.position.clone()
+ for(let i=bodyVertices;i<folded.count;i++){
+ const x=folded.getX(i),y=folded.getY(i)
+ if(Math.hypot(x,y)>.17)folded.setXYZ(i,x*.51,y*.51,folded.getZ(i)+.144)
+ }
+ hull.morphAttributes.position=[folded]
+ const shell=new T.Mesh(hull,new T.MeshStandardMaterial({vertexColors:true,metalness:.53,roughness:.3}))
+ shell.name='shell'
+ root.add(shell)
  const jet=new T.ConeGeometry(.105,1.12,10).rotateX(-Math.PI/2).translate(0,0,-1.14)
- root.add(new T.Mesh(jet,new T.MeshBasicMaterial({color:0xffefd4})))
+ const plume=new T.Mesh(jet,new T.MeshBasicMaterial({color:0xffefd4}))
+ plume.name='plume'
+ root.add(plume)
  glow(root,0,0,-.69,1.96,hostile?0xff4011:0xff9636)
  if(hostile)root.scale.setScalar(1.93)
  return root

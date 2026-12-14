@@ -500,7 +500,7 @@ function reset(){
  dash=previous=buildingAim=null
  roll=recovery=shake=freeze=combo=chain=points=armor=streak=notice=0
  $('again').hidden=true
- missiles.clear();smokeFX.clear();city.reset()
+ feedback.reset();missiles.clear();smokeFX.clear();city.reset()
  ops.init()
  const training=ops.drill==='combat'||ops.drill==='defense'
  sky.reset(training?1:0)
@@ -840,6 +840,8 @@ function openGuard(f){
  if(notice<=0){message('GUARD DOWN  /  RUSH');notice=.64}
  }
 }
+import {hitFeedback} from './hitFeedback.js'
+const feedback=hitFeedback($('hud'))
 function hitEnemy(f,amount,close=false,special=false){
  if(f.h<=0)return
  const vulnerable=f.open>0
@@ -868,7 +870,7 @@ function hitEnemy(f,amount,close=false,special=false){
  freeze=.064;shake=.23
  }else{
  f.velocity.addScaledVector(force,1.22)
- shake=Math.max(shake,.028)
+ shake=Math.max(shake,feedback.hit(f,damage>=1))
  }
  if(f.h>0){
  if(f.type===3&&!f.enraged&&f.h<=f.spec.hp/2){
@@ -1280,7 +1282,7 @@ function tick(dt){
  grab.pose()
  {
  const progress=1-Math.max(0,roll)/rollDuration
- sky.pose(dt,sky.mode,pitch,bank,-rollSide*2*Math.PI*progress*progress*(3-2*progress),speed)
+ sky.pose(dt,sky.mode,pitch,bank,-rollSide*2*Math.PI*progress*progress*(3-2*progress),speed,cruise,driveY)
  }
  if(!grab.active){
  orbit.compensate(yaw-startYaw,pitch-startPitch)
@@ -1395,7 +1397,7 @@ function tick(dt){
  sky.update(dt,firing&&!close&&!dash&&melee<=0,!grab.active&&launching,lock,close)
  keys.trigger=keys.punch=false
  missiles.update(dt,cam);city.update(dt)
- incoming(dt);particles(dt)
+ incoming(dt);particles(dt);feedback.update(dt,cam)
  $('hud').style.boxShadow=damage>0?'inset 0 0 55px #ff1739':armor>0?'inset 0 0 22px #f99b35aa':''
  $('life').style.width=Math.max(hp,0)+'%'
  $('score').textContent='◆ '+Math.max(0,hp)+'  /  '+kills+(kills===1?' KILL':' KILLS')+'  ·  '+Math.round((cruise===0&&speed<4?pilot.move:speed)*3.6)+' km/h'

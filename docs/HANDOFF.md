@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## Skybreak · Maniobras y confirmación de impacto · 14 de diciembre de 2026
+
+Jet tiene alerones diferenciales, aerofrenos, timones, flexión amortiguada y escape que responde al empuje. En Jet e Hybrid las compuertas se abren al marcar. Cada salida visual usa el ala correspondiente al momento del disparo. Robot usa los hombros. Los antimisiles muestran destellos celestes y los misiles ámbar. La salida visual converge con el recorrido de colisión en hasta 180 ms. Se conservaron la puntería, el daño y los tiempos. Los impactos a distancia sacuden levemente la cámara, inclinan al rival y muestran una marca breve sobre él. La respuesta nueva respeta la preferencia de movimiento reducido.
+
+Pasó la suite de nueve pruebas durante el desarrollo. Tras ajustar el movimiento diferencial, el despliegue de los misiles y el brillo cercano se repitieron el build y skybreak.test.cjs con verificaciones de alerones, apertura y cierre, despliegue e impacto. Se revisaron 54 cuadros con cámara cercana, cambio de rumbo, frenada, salva y defensa. El servidor local entregó el mismo index.html generado. Próximo paso en teléfono físico, revisar legibilidad desde la cámara de juego y rendimiento de las salvas completas. Comprobar salidas muy cerca de fachadas porque el tramo visual inicial y la colisión siguen recorridos distintos.
+
 ## Skybreak · Superficies y ópticas · 14 de diciembre de 2026
 
 La cabina ahora muestra asiento, arnés, laterales y tablero a través del cristal ahumado. Robot y Hybrid comparten un visor curvo con ópticas que acompañan la inclinación, conductos en las articulaciones y ventilación de pecho nueva. Manta combina blindaje de acero con detalles de bronce, cables y una lente central. La chapa de Poly Haven se proyecta en el espacio local de cada pieza para que el desgaste siga el movimiento. Fuente y empaquetado en assets/README.md. Las transferencias y el cristal quedan fuera del mapa de sombras opacas.

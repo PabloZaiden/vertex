@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -27,6 +27,14 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.tap('#touch');await step(5)
  await shot('jet')
  await p.evaluate(()=>{
+ const {hero,sky,reset,step}=api
+ const parts=name=>hero.getObjectsByProperty('name',name)
+ for(let i=0;i<12;i++)sky.pose(1/60,0,0,.8,0,65,20,0)
+ const [l,r]=parts('aileron')
+ if(!(l.rotation.x>.4&&r.rotation.x<-.4&&parts('airbrake').every(m=>m.rotation.x<-.7)))throw Error('Jet surfaces did not respond')
+ reset();step(5)
+ })
+ await p.evaluate(()=>{
  const {reset,foes,sky,cam,ports,pos,missiles}=api
  const enemy=foes[0]
  const hp=enemy.h
@@ -36,8 +44,17 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  if(sky.ammo!==19)throw Error('Expected a single free shot')
  const end=pos.clone().set(0,.18,.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(260).add(cam.position)
  ports[0].getWorldPosition(enemy.g.position).lerp(end,.35)
- for(let i=0;i<45;i++)missiles.update(1/60,cam)
+ missiles.update(1/60,cam)
+ const shell=api.scene.getObjectsByProperty('name','shell').find(m=>m.parent.visible&&m.parent.parent===api.scene)
+ if(!shell||shell.morphTargetInfluences[0]<.99)throw Error('Expected folded panels at departure')
+ for(let i=1;i<45;i++)missiles.update(1/60,cam)
+ if(shell.morphTargetInfluences[0]!==0)throw Error('Panels failed to deploy')
+ if(!(enemy.recoil>0))throw Error('Missing impact response')
  if(enemy.h!==hp-3)throw Error('Free shot missed crossing target')
+ api.step(1)
+ if(!document.querySelector('.hitConfirm[data-hit=heavy]:not([hidden])'))throw Error('Missing hit confirmation')
+ api.step(18)
+ if(document.querySelector('.hitConfirm:not([hidden])'))throw Error('Stale hit confirmation')
  reset();api.step(5)
  })
  await p.evaluate(()=>{
@@ -111,6 +128,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.evaluate(()=>{api.release();api.reset();api.step(4);api.orbit.toggle()})
  await p.keyboard.down('e');await step(131)
  await shot('lock')
+ assert.ok(await p.evaluate(()=>api.hero.getObjectsByProperty('name','bayDoor').every(m=>Math.abs(m.rotation.z)>1)))
  const count=await p.evaluate(()=>[api.foes.length,api.sky.locks.length,new Set(api.sky.locks).size])
  console.log('Formation and locks',count)
  assert.ok(count[0]>=6&&count[1]===20&&count[2]>1)
@@ -119,9 +137,12 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.keyboard.up('e');await step(1)
  assert.deepEqual(await p.evaluate(()=>[api.sky.ammo,api.missiles.available()]),[0,0])
  await step(14);await shot('ripple')
+ assert.ok(await p.evaluate(()=>api.hero.getObjectsByProperty('name','wingPort').every(m=>m.parent.visible)))
+
  await step(45);assert.equal(await p.evaluate(()=>api.sky.ammo),4)
  await step(1);assert.equal(await p.evaluate(()=>api.sky.ammo),5)
  await step(179);assert.equal(await p.evaluate(()=>api.sky.ammo),19)
+ assert.ok(await p.evaluate(()=>api.hero.getObjectsByProperty('name','bayDoor').every(m=>Math.abs(m.rotation.z)<.001)))
  await step(1);assert.equal(await p.evaluate(()=>api.sky.ammo),20)
  await p.evaluate(()=>api.reset())
  await p.tap('#scan');await step(48);await shot('hybrid')

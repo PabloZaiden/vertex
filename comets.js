@@ -62,9 +62,9 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  const model=template.clone(),trail=new T.Mesh(new T.PlaneGeometry(1,1,1,steps-1),trailMat)
  trail.frustumCulled=false;model.visible=trail.visible=false
  scene.add(model,trail)
- return {model,trail,path:Array.from({length:steps},()=>new V()),active:false}
+ return {model,shell:model.getObjectByName('shell'),plume:model.getObjectByName('plume'),trail,probe:new V(),offset:new V(),path:Array.from({length:steps},()=>new V()),active:false}
  })
- function launch(start,finish,target,side,power,delay=0,socket=null,marked=0){
+ function launch(start,finish,target,side,power,delay=0,socket=null,marked=0,outlet=null){
  const item=pool.find(o=>!o.active)
  if(!item)return false
  const span=start.distanceTo(finish)
@@ -79,9 +79,8 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  if(!target)arc.setScalar(0)
  const mid=start.clone().lerp(finish,.5).add(arc)
  if(blocked(start,mid)<1||blocked(mid,finish)<1)arc.multiplyScalar(.12)
- Object.assign(item,{active:true,marked,delay,socket,start,finish,target,arc,power,lost:false,age:0,fade:0,duration:T.MathUtils.clamp(span/112,.19,1.12)})
- item.model.position.copy(start);item.model.visible=item.trail.visible=delay===0
- item.path.forEach(v=>v.copy(start))
+ Object.assign(item,{active:true,marked,delay,socket,outlet,start,finish,target,arc,power,lost:false,age:0,fade:0,duration:T.MathUtils.clamp(span/112,.19,1.12)})
+ item.model.visible=item.trail.visible=false
  return true
  }
  function update(dt,cam){
@@ -101,10 +100,14 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  if(o.delay>0){
  o.delay-=dt
  if(o.delay>0)continue
- if(o.socket){
- o.socket.getWorldPosition(o.start)
- model.position.copy(o.start);path.forEach(p=>p.copy(o.start))
  }
+ if(o.age===0){
+ if(o.socket)o.socket.getWorldPosition(o.start)
+ o.probe.copy(o.start)
+ model.position.copy(o.start)
+ o.outlet?.emit(model.position)
+ o.offset.subVectors(model.position,o.start)
+ path.forEach(v=>v.copy(model.position))
  model.visible=trail.visible=true
  }
  if(model.visible){
@@ -115,12 +118,25 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  }else if(target&&t>=.69)o.lost=true
  const p=o.start.clone().lerp(o.finish,t).addScaledVector(o.arc,4*t*(1-t))
  const contact={}
- const fraction=blocked(model.position,p,0,contact)
- if(fraction<1)p.lerp(model.position,1-fraction+.001)
- const crossed=!target&&firstContact(foes,model.position,p)
+ const fraction=blocked(o.probe,p,0,contact)
+ if(fraction<1)p.lerp(o.probe,1-fraction+.001)
+ const crossed=!target&&firstContact(foes,o.probe,p)
+ o.probe.copy(p)
+ // Blend from the moving wing to the unchanged collision path. Even at
+ // close range, finish the blend before contact and leave smoke at the bay.
+ const separated=T.MathUtils.smoothstep(o.age,0,Math.min(.18,o.duration*.52))
+ if(!crossed&&fraction===1){
+ p.lerp(o.start,.36*(1-separated)).addScaledVector(o.offset,1-separated)
+ }
  const clouds=Math.ceil(p.distanceTo(model.position)/.88)
  for(let i=0;i<clouds;i++)puff(model.position.clone().lerp(p,i/clouds))
  model.lookAt(p)
+ model.rotateZ((o.arc.x<0?-1:1)*(o.age*5+.42*Math.sin(8*t)))
+ o.shell.morphTargetInfluences[0]=1-T.MathUtils.smoothstep(o.age,.028,.135)
+ model.scale.setScalar(.55+.45*separated)
+ const plume=o.plume
+ plume.scale.z=.26+.84*separated+.09*Math.sin(o.age*51)
+ plume.position.z=.58*(plume.scale.z-1)
  model.position.copy(p)
  if(crossed||t===1||fraction<1){
  model.visible=false

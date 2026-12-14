@@ -370,6 +370,11 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  f.legs[i].rotation.set(.38+.35*sweep+Math.min(.73,f.velocity.length()*.012),0,sign*.15)
  })
  f.hull.rotation.x+=Math.min(.72,f.velocity.length()*.014)*(1-power)
+ if(f.recoil>0){
+ f.hull.rotation.x-=f.recoil
+ f.hull.rotation.z+=f.side*f.recoil*.55
+ f.recoil=Math.max(0,f.recoil-dt*1.12)
+ }
  f.hull.position.y=.19*Math.sin(phase*2)
  if(f.sentry){
  f.hull.rotation.x=0;f.hull.rotation.z*=.2

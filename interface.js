@@ -23,6 +23,11 @@ export function mount(){
  const style=document.createElement('style')
  style.textContent=`
  #menu #modes [data-mode=sky][aria-pressed=false]{color:#ffd18e}
+ .hitConfirm{position:absolute;pointer-events:none;z-index:4;width:23px;height:23px;color:#e7fcff;filter:drop-shadow(0 1px 2px #051123)}
+ .hitConfirm:before,.hitConfirm:after{content:"";position:absolute;inset:0;background:linear-gradient(currentColor,currentColor) left center/27% 2px no-repeat,linear-gradient(currentColor,currentColor) right center/27% 2px no-repeat}
+ .hitConfirm:after{transform:rotate(90deg)}
+ .hitConfirm[data-hit=heavy]{width:37px;height:37px;color:#ffdc98}
+ .hitConfirm[data-hit=kill]{width:42px;height:42px;color:#ff7551;border:1px solid currentColor;border-radius:50%}
  #skyLocks{position:absolute;transform:translate(-50%,-46px);display:flex;gap:6px;pointer-events:none;z-index:3}
  #skyLocks i{width:10px;height:10px;transform:rotate(45deg);border:2px solid currentColor;color:#ff463d;background:#220815af;box-shadow:0 0 3px #14070a,inset 0 0 0 1px #280c10}
  #skyLocks .pending{color:#ffc44d;border-style:dashed}
