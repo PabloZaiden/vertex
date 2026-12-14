@@ -1,5 +1,15 @@
 # Continuidad de Vertex
 
+## Skybreak · Escuadrones y Vesper · 14 de diciembre de 2026
+
+En Practice → Squad los cinco rivales se separan, cierran una pinza y cubren al líder o a un compañero dañado. La fase aparece en el HUD. Derribar a Eclipse interrumpe los nuevos ataques del grupo durante 3,6 s. Otra baja da 1,8 s. Los proyectiles que ya salieron siguen en vuelo.
+
+En Practice → Vesper o cada cuarta oleada, romper los dos generadores celestes para exponer el reactor. Los hangares lanzan refuerzos, las torretas alternan ataques y cada propulsor aporta movimiento. En Robot usar Land sobre las franjas para viajar en cubierta. Al caer la nave, el piloto en cubierta despega. En Practice la escolta se retira y se puede repetir el encuentro. En Skybreak los rivales supervivientes siguen peleando.
+
+Pasaron npm test y la prueba ampliada de Vesper. Se compiló el HTML y se revisaron capturas a 844 × 390. La prueba capital.test.cjs recorre ambos entrenamientos y fuerza la cuarta oleada. Comprueba la cobertura del casco central, el aterrizaje, la deriva, los propulsores, el orden de los escudos, la caída, el reinicio y la pérdida de mando. Aplica daño directo a los módulos para aislar las fases.
+
+Pendiente probar en celular físico una partida completa, en especial selección de módulos en vuelo y rendimiento al caer Vesper. El volumen de colisión aproxima la quilla y la cubierta central. Las aletas y las superestructuras son decorativas. Próximo paso sugerido medir cuánto tarda en caer el primer escudo con Jet e Hybrid antes de cambiar resistencias o frecuencia de refuerzos.
+
 ## Skybreak · Ataque principal y especial de Robot · 14 de diciembre de 2026
 
 RB/R1 activa Missiles o Rush. A/✕ activa Burn o Gun. X/□ activa Warp, Nova o Grab. La pantalla táctil conserva las ubicaciones y el teclado conserva E, F y H. En los menús se confirma con A/✕.

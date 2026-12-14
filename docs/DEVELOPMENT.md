@@ -47,6 +47,7 @@ El orden está en [package.json](../package.json). Para aislar un fallo, ejecuta
 | `node movement.test.cjs` | Escala humana, descenso a calle y azotea, carrera, frenada, salto, dirección respecto de la cámara, despegue y cancelación. |
 | `node combat.test.cjs` | Flight, Combat y Defense en paso fijo, salvas de una a tres amenazas, mando, colisiones y multitouch. |
 
+| `node capital.test.cjs` | Formación, pérdida del líder, cubierta móvil, escudos, reactor, reinicio y cuarta oleada. |
 | `node grapple.test.cjs` | Contacto de manos, puntería, impacto, cancelación, pausa y desconexión con un rival sujeto. |
 | `node check.cjs` | Abre el `index.html` compilado, verifica Skybreak y el cambio a Hybrid, juega, recarga, comprueba preferencias, centrado automático, combate y palanca. |
 
@@ -67,7 +68,7 @@ Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `fram
 | Movimiento y vista | `locomotion.js` mueve al piloto. `orbit.js` mantiene los ángulos relativos, objetivo y cámara libre. `maneuver.js` anima la evasión. `radar.js` dibuja rumbo y amenazas. |
 | Combate y agarres | `game.js`, `action.js`, `comets.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
 | Habilidades y energía | `forms.js`, `abilities.js` y `coreFX.js`. |
-| Modos y rivales | `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `reaper.js`. |
+| Modos y rivales | `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `squadron.js`, `capital.js`, `vesper.js`, `reaper.js`. |
 | Presentación | `carapace.js`, `hardware.js`, `flight.js`, `preload.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `scenery.js`, `cityDamage.js` y `fracture.js`. |
 
 Los controles se guardan en `localStorage` bajo `pullFocus`, `pullFree`, `invX`, `invY`, `swap` y `sense`. Skybreak y las prácticas ignoran el perfil histórico de campaña.

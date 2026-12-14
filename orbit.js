@@ -124,7 +124,7 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  const p=f.g.position,d=pos.distanceTo(p)
  const dx=p.x-pos.x,dz=p.z-pos.z
  const angle=Math.hypot(wrap(Math.atan2(-dx,-dz)-yaw),Math.atan2(p.y-pos.y,Math.hypot(dx,dz))-pitch)
- const score=angle+d*.005+(d>115?.44:0)-(f.raid?.3:0)
+ const score=angle+d*.005+(d>115?.44:0)-(f.raid?.3:0)-(f.module==='relay'||f.module==='core'?1.1:0)
  if(score<best){best=score;pick=f}
  }
  return pick

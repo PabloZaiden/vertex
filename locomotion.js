@@ -2,7 +2,7 @@ import * as T from 'three'
 const V=T.Vector3
 // The neutral mesh spans 3.36 model units from soles to helmet.
 export const suitScale=.56,feet=2.14*suitScale,streetHeight=.055+feet
-export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,landFX,notify}){
+export function locomotion({pos,deck:deckHeight=()=>-Infinity,separateHull,lot,separateCars,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,landFX,notify}){
  const state={ground:false,landing:false,jump:0,lift:0,impact:0,step:0,move:0,aim:null}
  let pace=0,descent=0,peak=0,weight=0,clock=0,direction=1
  const carry=new V(),velocity=new V()
@@ -48,7 +48,8 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  for(const t of lot(point)){
  if(t.h+.28<=limit&&Math.abs(point.x-t.x)<t.w/2+.1&&Math.abs(point.z-t.z)<t.d/2+.1)h=Math.max(t.h+.28,h)
  }
- return h
+ const deck=deckHeight(point)
+ return deck<=limit?Math.max(h,deck):h
  }
  function reset(){
  Object.assign(state,{ground:false,landing:false,lift:0,jump:0,impact:0,step:0,move:0,aim:null})
@@ -66,7 +67,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  function land(aim){
  if(state.ground||state.jump){launch();return}
  if(state.landing){liftOff(.28);return}
- if(Math.abs(pos.x)>410||Math.abs(pos.z)>625){notify('Move over solid ground');return}
+ if((Math.abs(pos.x)>410||Math.abs(pos.z)>625)&&!Number.isFinite(deckHeight(pos))){notify('Move over solid ground');return}
  carry.copy(velocity).clampLength(0,13);descent=peak=0;state.landing=true;state.lift=0;state.aim=aim?.clone()||null
  setCruise(0);cue('brake')
  }
@@ -142,6 +143,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  if(a<b)pos.x+=Math.sign(dx||1)*a
  else pos.z+=Math.sign(dz||1)*b
  }
+ separateHull?.(pos,was)
  if(pos.y<feet+1.33)separateCars(pos)
  const deck=floor(pos,Math.max(was.y,pos.y)+.15)
  if(state.ground&&pos.y-deck-feet>.8){

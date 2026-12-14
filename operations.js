@@ -1,7 +1,8 @@
 import {scenery} from './scenery.js'
 const $=id=>document.getElementById(id)
 const drills={
- squad:'Face all five enemy types. Watch their wings before they strike. Eclipse shifts gears at half health.',
+ capital:'Break both blue shields, then the core. Land on the striped deck in Robot.',
+ squad:'Break the pincer. Hunt Eclipse to disrupt command and strike while the survivors regroup.',
  flight:'Explore without enemies. Cycle through Jet, Hybrid and Robot. Land on a street or rooftop and launch again.',
  combat:'Robot uses Rush to close in for free. Hold Grab to target a second rival, drag to aim manually and release to throw.',
  defense:'Face waves of one, two and three missiles. Tap Anti on amber or Dodge when the diamond turns red.'
@@ -22,9 +23,13 @@ export function operations(api){
  $('tip').textContent='G Form · F Burn/Gun · H Warp/Nova/Grab · V EMP · E Missiles/Rush · R Anti · Q Dodge'
  }
  function init(){
+ $('objective').classList.toggle('command',data.drill==='capital')
  $('objective').hidden=!data.drill
  $('objective').textContent='Restart drill'
  round=0;nextAttack=2
+ if(data.drill==='capital'){
+ api.spawn([[4,-57,186,25,0,12],[5,58,191,13,0,13],[0,45,183,-24,0,14]],1)
+ }
  if(data.drill==='squad'){
  api.spawn([[0,-17,160,95],[5,34,170,80],[4,-48,175,68],[1,60,176,48],[3,0,179,39]].map((row,i)=>[...row,0,i+1]),1)
  }
@@ -40,8 +45,15 @@ export function operations(api){
  if(!data.drill)return
  $('mission').textContent='PRACTICE  /  '+data.drill.toUpperCase()
  if(data.drill==='flight')return
+ if(data.drill==='capital'){
+ $('mission').textContent=api.carrier.won?'VESPER DOWN':pilot.ground&&Number.isFinite(api.carrier.deck(pos))?'ON DECK':'CAPITAL ASSAULT'
+ $('objective').textContent=api.carrier.won?'Victory · Replay':'↻ VESPER · '+api.carrier.status
+ $('objective').style.setProperty('--life',api.carrier.won?'0%':100*api.carrier.health+'%')
+ return
+ }
  if(!foes.length){$('objective').textContent='Repeat drill';return}
  if(data.drill==='squad'){
+ $('mission').textContent=(api.squad.commanded?'ECLIPSE':'WING')+'  /  '+api.squad.phase
  $('objective').textContent=foes.length+' / 5  ·  Restart'
  return
  }

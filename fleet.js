@@ -358,6 +358,11 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  else desired.set(f.raid.x-p.x,0,f.raid.z-p.z).clampLength(0,40)
  }
  }
+ if(f.order&&f.breakTime<=0&&!f.locking&&!(f.rig?.pass>0)){
+ const blend=f.role==='COVER'?.86:f.type===4?.72:.64
+ desired.lerp(f.order,blend)
+ if(f.rig?.stage)desired.multiplyScalar(f.rig.stage===2?.64:.89)
+ }
  // Limit pursuit along the line to the pilot, preserving lateral dodges.
  const approach=desired.dot(direction)
  if(approach>pursuit)desired.addScaledVector(direction,pursuit-approach)
@@ -472,8 +477,8 @@ export function attackDirector(){
  if(time<next||foes.some(f=>f.wind>0))return null
  let chosen=null,best=-Infinity
  for(const f of foes){
- if(!f.ready||f.h<=0)continue
- const score=Math.min(5,-f.wait)+(f.type===3?2:0)-(f===last?5:0)-f.g.position.distanceTo(pos)*.007
+ if(!f.ready||f.disabled>0||f.h<=0)continue
+ const score=(f.priority||0)+Math.min(5,-f.wait)+(f.type===3?2:0)-(f===last?5:0)-f.g.position.distanceTo(pos)*.007
  if(score>best){best=score;chosen=f}
  }
  if(chosen)chosen.wind=chosen.spec.delay

@@ -498,7 +498,7 @@ export function skybreak(api){
  if(locking){
  interval-=dt
  if(!locks.length&&api.canRush()){
- const options=foes.filter(f=>f.visible&&canReach(f)&&f.type!==3&&!f.sentry)
+ const options=foes.filter(f=>f.visible&&canReach(f)&&!f.module&&f.type!==3&&!f.sentry)
  const rank=f=>Math.hypot(f.screen.x,f.screen.y-.18)-(f===orbit.target?3:0)
  options.sort((a,b)=>rank(a)-rank(b))
  if(options.length){

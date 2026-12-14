@@ -80,12 +80,13 @@ Open **Controller** from the title or pause screen to see the live Xbox or PlayS
 
 ## Practice
 
-All four drills support Jet, Hybrid and Robot. Tap one of the two other forms to switch directly. The button at the top restarts the current drill.
+All five drills support Jet, Hybrid and Robot. Tap one of the two other forms to switch directly. The button at the top restarts the current drill.
 
 - [Flight](https://pablozaiden.github.io/vertex/?practice=flight) starts in Jet with no enemies. Try a high-speed pass, transform into Hybrid to hover, then land in Robot.
 - [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Choose Robot, tap Rush, then hold Grab until the second target appears and release.
 - [Defense](https://pablozaiden.github.io/vertex/?practice=defense) starts in Hybrid. Nearby attackers take turns firing volleys of one, two and three missiles. Stay within range, watch the diamonds and practice Anti and Dodge.
-- **Squad** starts in Hybrid against Reaper, Wasp, Sentinel, Manta and Eclipse together. Open Practice and select Squad to replay the same formation without reinforcements.
+- **Squad** starts in Hybrid against Reaper, Wasp, Sentinel, Manta and Eclipse together. Watch for a split, pincer and cover. Take out Eclipse for a 3.6-second regroup window. Losing another wingmate disrupts the formation for 1.8 seconds.
+- **Vesper** takes you straight to the carrier encounter that appears every fourth wave in Skybreak. Break both cyan shield relays to expose the core. Knock out the drives to stop the carrier, the bays to stop launches or the turrets to silence their attacks. Switch to Robot above the marked deck and tap Land to ride it. Launch before the reactor fails or the game will lift you off.
 
 ## Reading the enemy
 

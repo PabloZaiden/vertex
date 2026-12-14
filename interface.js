@@ -5,7 +5,7 @@ export function mount(){
  <div id="playType" role="group" aria-label="Play type">
  <button id="fullGame" data-mode="sky">Skybreak</button><button id="practice" aria-controls="drills">Practice</button></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
- <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button><button data-drill="squad">Squad</button></div></div>`)
+ <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button><button data-drill="squad">Squad</button><button data-drill="capital">Vesper</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
  <div id="skyLocks" hidden aria-label="Incoming locks"></div><div id="skyStatus" hidden></div>
  <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>
@@ -62,12 +62,17 @@ export function mount(){
  #pitchOptions label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 7px;margin:0;cursor:pointer;font-size:11px}
  #pitchOptions input{margin:0;width:15px;height:15px}
  #pitchOptions label:has(:checked){color:var(--ice)}
- #modes{width:min(100%,326px);flex:none}
+ #modes{width:min(100%,376px);flex:none}
  #modes>div{display:flex;gap:3px;border-radius:10px;background:#050f1eca;border:1px solid #c1e3fa38;padding:3px}
  #modes #playType{margin-bottom:4px;background:transparent;border:0;padding:0}
  #menu #modes #playType button{flex:1;text-transform:uppercase;letter-spacing:1.3px;font-size:11px;border-radius:6px 6px 0 0;border-bottom:2px solid #c1e3fa40;background:#071525ad}
  #menu #modes #playType button[aria-pressed=true]{background:#103443ed;color:var(--ice);border-color:currentColor}
  #menu #modes button{flex:auto;font-size:12px;padding:9px 5px;white-space:nowrap;border:0;background:none;color:#c4dbea}
+ #menu #drills{flex-wrap:wrap}
+ #menu #drills button{font-size:11px;padding-inline:4px}
+ #objective.command:after{content:'';position:absolute;bottom:0;left:0;width:var(--life);height:2px;background:#78f5ff;transition:width .18s}
+ .contact.system:before{width:4px;height:4px;border-color:#ffd299}
+ .contact.relay:before{border-color:#70ffff;background:#13cfff44;box-shadow:0 0 7px #33dcff}
  #menu #modes button[aria-pressed=true]{color:#0a1b29;background:var(--ice)}
  #hud #atlas,#prevForm,#scan,#stance,#cycle,#grab,#special{position:absolute;z-index:2;padding:0;display:grid;place-items:center;background:#03182bd9;border:1px solid #93eafa99;border-radius:15px;font:bold 10px monospace;letter-spacing:.7px;width:62px;height:40px}
  #hud #atlas{top:78px;left:var(--edge);width:clamp(68px,21dvh,106px);height:clamp(68px,21dvh,106px);border:0;border-radius:50%;background:none;align-content:end;padding-bottom:1px;font-size:9px;text-shadow:0 1px 3px #000}
