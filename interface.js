@@ -5,7 +5,7 @@ export function mount(){
  <div id="playType" role="group" aria-label="Play type">
  <button id="fullGame" data-mode="sky">Skybreak</button><button id="practice" aria-controls="drills">Practice</button></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
- <button data-drill="movement">Movement</button><button data-drill="focus">Target Focus</button><button data-drill="grip">Air Grab</button></div></div>`)
+ <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
  <div id="skyLocks" hidden aria-label="Incoming locks"></div><div id="skyStatus" hidden></div>
  <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>
@@ -72,7 +72,7 @@ export function mount(){
  #radio,#escapeHint{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);text-align:center;bottom:7%;width:max-content;max-width:min(33%,calc(100% - 525px));font:600 11px/1.45 system-ui;border-radius:5px;padding:7px 11px;color:#dcfaff;background:#031424e6;border-bottom:2px solid var(--ice)}
  #radio:before{content:'IRIS  /  ';font:bold 10px monospace;color:var(--ice)}
  #escapeHint{bottom:19%;font:700 10px monospace;color:#ffcd7e}
- #hud.ops #nav{display:none}
+ #hud:has(#objective:not([hidden])) #nav{display:none}
  #hud.ops #alert{top:17%}
  #hud.ops #msg{top:29%;max-width:54%;font-size:10px}
  #hud.ops #bossBar{top:64px}
@@ -154,7 +154,7 @@ export function mount(){
  }
  #hud #grab{min-height:44px;color:#ffe1a1;border-color:#ffca67bc;background:#19160f99}
  #hud.gripping #grab{opacity:.63;color:#19170d;background:#ffcc7a;text-shadow:none;font-size:8px}
- #hud.gripping :is(#target,#waypoint,#radio,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#scan,#atlas,#pad,#lever,#bossBar,#fire,#hit,#nova,#reverse),.drill #hud :is(#atlas,#scan){visibility:hidden;pointer-events:none}
+ #hud.gripping :is(#target,#waypoint,#radio,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#scan,#atlas,#pad,#lever,#bossBar,#fire,#hit,#nova,#reverse){visibility:hidden;pointer-events:none}
  #gripMeter{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:#fff;pointer-events:none;text-align:center;font:700 11px monospace;letter-spacing:1.1px;white-space:nowrap;text-shadow:0 1px 4px #000;background:linear-gradient(90deg,transparent,#051523c9 17% 83%,transparent);padding:9px 32px}
  #gripMeter span{display:block;font-size:9px;letter-spacing:.4px;color:#dbf5ff}
  #gripMeter i{display:block;margin:6px auto;width:145px;height:5px;background:linear-gradient(90deg,#91feff var(--charge),#b4f9ff30 0) top/100% 2px,linear-gradient(90deg,#ffc970 var(--hold),transparent 0) bottom/100% 1px;background-repeat:no-repeat}

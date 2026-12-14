@@ -8,32 +8,32 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={sky,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
  `)
  const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
- await p.goto('file://'+process.cwd()+'/shell.html?practice=movement')
+ await p.goto('file://'+process.cwd()+'/shell.html?practice=flight')
  await p.evaluate(()=>localStorage.setItem('vertex.pilot.v1',JSON.stringify({chapter:1,step:0,credits:75,parts:[0,0,0,0,0,0]})))
  await p.addScriptTag({content:js})
  await p.waitForFunction(()=>window.api!=null,null,{timeout:60000})
  // Direct practice links and in-menu changes share the same simulation.
  const selected=async selector=>assert.equal(await p.getAttribute(selector,'aria-pressed'),'true',selector)
  await selected('#practice')
- await selected('[data-drill=movement]')
+ await selected('[data-drill=flight]')
  const saved=await p.evaluate(()=>localStorage.getItem('vertex.pilot.v1'))
  await p.tap('#fullGame')
  await selected('[data-mode=sky]')
  assert.equal(await p.locator('[data-mode]').count(),1)
  await p.tap('#practice')
- for(const [drill,count] of [['focus',3],['grip',1],['movement',0]]){
+ for(const [drill,count] of [['combat',3],['defense',3],['flight',0]]){
  await p.tap('[data-drill='+drill+']')
  await selected('[data-drill='+drill+']')
- assert.deepEqual(await p.evaluate(()=>[api.ops.mode,api.ops.drill,api.foes.length]),['practice',drill,count])
+ assert.deepEqual(await p.evaluate(()=>[api.sky.mode,api.ops.drill,api.foes.length]),[drill==='flight'?0:1,drill,count])
  }
  await p.tap('#touch')
- await p.evaluate(()=>api.step(20))
+ await p.evaluate(()=>{api.sky.change(2);api.pos.set(0,17,144);api.step(40)})
  await p.tap('#stance')
  async function shot(name){
  await p.evaluate(()=>api.paint())
@@ -41,7 +41,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  }
  const height=await p.evaluate(()=>{
  const {pilot,pos,step,ops,foes,hero}=api
- if(ops.mode!=='practice'||foes.length)throw Error('Unexpected enemies')
+ if(ops.drill!=='flight'||foes.length)throw Error('Unexpected enemies')
  step(125)
  if(!pilot.ground||Math.abs(pos.y-1.2534)>.02)throw Error('Street height '+pos.y)
  return hero.scale.y*3.36
@@ -83,7 +83,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  if(pos.y<5)throw Error('Flight failed')
  pilot.land();step(4);pilot.land();step(40)
  if(pilot.ground||pilot.landing)throw Error('Abort failed')
- api.reset();pos.set(22,155,110);pilot.land();step(300)
+ api.reset();api.sky.change(2);pos.set(22,155,110);pilot.land();step(300)
  if(!pilot.ground||pos.y<6||Math.abs(pos.y-pilot.floor(pos)-feet)>.02||cam.position.distanceTo(pos)<3)throw Error('Roof landing '+pos.y)
  })
  await shot('roof')
@@ -93,7 +93,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const h=pos.y
  step(50)
  if(pilot.ground||pilot.landing||pos.y-h<3||pos.y-h>5)throw Error('Launch to hover')
- api.reset();pos.set(0,100,100);step(120)
+ api.reset();api.sky.change(2);pos.set(0,100,100);step(120)
  api.orbit.look(.65,-.24);step(2)
  const initial=pos.clone(),view=api.cam.quaternion.clone()
  const offset=api.cam.position.clone().sub(pos)
@@ -117,7 +117,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.tap('#pause')
  await p.tap('#fullGame')
  await selected('[data-mode=sky]')
- assert.equal(await p.evaluate(()=>api.ops.sky),true)
+ assert.equal(await p.evaluate(()=>api.ops.drill),null)
  assert.equal(await p.evaluate(()=>localStorage.getItem('vertex.pilot.v1')),saved)
  assert.deepEqual(errors,[])
  console.log('OK — practice menu, saved chapter, human scale, street, foot contact, run, jump, turn, running launch, abort, rooftop, hover')

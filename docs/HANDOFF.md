@@ -2,7 +2,7 @@
 
 ## Skybreak · 14 de diciembre de 2026
 
-Skybreak es el único juego principal. Practice conserva Movement, Target Focus y Air Grab. Se retiraron la campaña, el mapa, el hangar, la progresión y los modos anteriores. Los enlaces antiguos abren Skybreak. No se borra el almacenamiento histórico del navegador.
+Skybreak es el único juego principal. Practice usa exclusivamente el personaje y los controles de Skybreak. Flight arranca en Jet sin enemigos. Combat arranca en Hybrid con tres blancos móviles que no disparan. Defense arranca en Hybrid con ataques de una, dos y tres amenazas. Las rutas son `?practice=flight`, `?practice=combat` y `?practice=defense`. Se retiraron la campaña, el mapa, el hangar, la progresión y los modos anteriores. Los enlaces antiguos abren Skybreak. No se borra el almacenamiento histórico del navegador.
 
 Jet llega a 270 km/h y marca más rápido. A 205 km/h puede cortar la persecución. Hybrid llega a 160, se mueve en hover a 14 m/s y recupera el esquive en 0,85 s. Robot llega a 90 y a corta distancia cambia Gun por Punch. En vuelo permite agarrar con Grab, H o A / ✕ y lanzar al soltar. Los tres tienen giro evasivo completo, un cargador compartido de veinte misiles y recarga continua de uno cada 0,2 s. Anti consume una unidad por amenaza y prioriza las más urgentes. Al defenderse durante un marcado se recortan las marcas que exceden el saldo.
 
@@ -14,7 +14,9 @@ La zona de vuelo triplica cada dimensión horizontal. La bahía incorpora distri
 
 Tilt inicia el vuelo directamente y centra el gyro con la primera lectura. Recenter ajusta el centro durante el vuelo. Tilt settings permite configurar los ejes y la sensibilidad. Pasaron `npm run build` y las nueve pruebas de `npm test`, incluido el HTML compilado. Se verificó el gyro simulado, el foco a 960 m detrás del jugador, la inversión táctil en las dos formas y la recarga de 0 a 20 en 4 s.
 
-Las prácticas conservan sus controles de prueba. Validar en teléfono el cambio de modo con el stick inclinado y el gasto simultáneo de munición al lanzar antimisiles durante un marcado.
+Se verificaron el build, movimiento, Skybreak, combate, agarre, controles, pantalla y audio. Defense sincroniza cada tanda. Falta probar los tres entrenamientos en teléfono físico.
+
+Se retiraron la selección de trajes, Nova y la ruta anterior de combate. Las pruebas de agarre usan el Robot de Skybreak. Validar en teléfono el cambio de modo con el stick inclinado y el gasto simultáneo de munición al lanzar antimisiles durante un marcado.
 
 ## Historial anterior
 

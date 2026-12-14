@@ -86,11 +86,9 @@ function airframe({hero,body,helmet,arms,legs,knees,group,part,glow,combinePanel
  e.scale.setScalar(1-.32*legs-.42*fold)
  }
  }
- function reset(on){
- root.visible=on;form=0
- for(const g of armor)g.visible=on
- body.visible=true;body.scale.setScalar(1)
- if(on)pose(0,0,0,0,0)
+ function reset(mode){
+ form=mode
+ pose(0,mode,0,0,0)
  }
  return {pose,reset}
 }
@@ -113,21 +111,21 @@ export function skybreak(api){
  const state={mode:0,ammo:capacity,reload:0,locks:[]}
  let held=false,interval=0,gun=0,round=0
  function cancel(){held=false;interval=0;state.locks.length=0}
- function reset(on){
- $('throttle').max=maxSpeed[0]
- cancel();Object.assign(state,{mode:0,ammo:capacity,reload:0})
+ function reset(mode){
+ $('throttle').max=maxSpeed[mode]
+ cancel();Object.assign(state,{mode,ammo:capacity,reload:0})
  gun=round=0
  for(const line of tracers){line.visible=false;line.life=0}
  for(const {g} of sparks)g.visible=false
  warning.hidden=true
- frame.reset(on)
- document.body.classList.toggle('sky',on)
- $('fire').hidden=on
- $('fire').lastChild.textContent=on?'GUN':'MISSILES'
- $('scan').textContent=on?'FORM':'SCAN'
- $('nova').firstElementChild.textContent=on?'ANTI':'NOVA'
- $('nova').setAttribute('aria-label',on?'Launch anti-missiles':'Activate Nova')
- $('skyStatus').hidden=!on
+ frame.reset(mode)
+ document.body.classList.add('sky')
+ $('fire').hidden=mode===0
+ $('fire').lastChild.textContent='GUN'
+ $('scan').textContent='FORM'
+ $('nova').firstElementChild.textContent='ANTI'
+ $('nova').setAttribute('aria-label','Launch anti-missiles')
+ $('skyStatus').hidden=false
  }
  function change(mode=(state.mode+1)%3){
  if(api.busy())return
@@ -156,14 +154,14 @@ export function skybreak(api){
  function threats(){
  const active=shots.filter(s=>!s.evaded)
  const urgent=s=>s.t<=(s.flare?s.flare.duration-s.flare.elapsed:.65)||!s.flare&&!state.ammo&&s.t<=reloadInterval-state.reload+.16
- const pending=foes.some(f=>f.wind>0&&f.h>0)
+ const pending=foes.filter(f=>f.wind>0&&f.h>0).length
  warning.hidden=!active.length&&!pending
  if(!warning.hidden){
  marker.copy(pos).project(cam)
  warning.style.left=(50+marker.x*50)+'%'
  warning.style.top=(50-marker.y*50)+'%'
  const states=active.map(s=>urgent(s)?'urgent':s.flare?'cover':'live')
- if(pending)states.push('pending')
+ for(let i=0;i<pending;i++)states.push('pending')
  const key=states.join(' ')
  if(warning.dataset.states!==key){
  warning.dataset.states=key

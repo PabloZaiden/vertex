@@ -45,7 +45,7 @@ El orden está en [package.json](../package.json). Para aislar un fallo, ejecuta
 | `node audio.test.cjs` | Render de audio offline, niveles de impactos y colas, estrés y silencio al pausar. |
 | `node skybreak.test.cjs` | Transformaciones, distribución y concentración de objetivos, recarga, ráfagas, antimisiles y mando simulado. |
 | `node movement.test.cjs` | Escala humana, descenso a calle y azotea, carrera, frenada, salto, dirección respecto de la cámara, despegue y cancelación. |
-| `node combat.test.cjs` | Juego con paso fijo, foco, vuelo y cámara simultáneos, mando simulado, supervivencia, colisiones y combate. |
+| `node combat.test.cjs` | Flight, Combat y Defense en paso fijo, salvas de una a tres amenazas, mando, colisiones y multitouch. |
 
 | `node grapple.test.cjs` | Contacto de manos, puntería, impacto, cancelación, pausa y desconexión con un rival sujeto. |
 | `node check.cjs` | Abre el `index.html` compilado, verifica Skybreak y el cambio a Hybrid, juega, recarga, comprueba preferencias, centrado automático, combate y palanca. |
@@ -65,9 +65,9 @@ Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `fram
 | Empaquetado y HUD | `build.cjs` inserta el bundle de `game.js` en `shell.html`. `interface.js` completa controles y estilos. `display.js` gestiona gestos y pantalla completa. |
 | Bucle y entradas | `game.js` integra `frame`, `tick`, `view` y la palanca. `motion.mjs` calibra el gyro. `controller.js` lee el mando y `padGuide.js` dibuja la guía. |
 | Movimiento y vista | `locomotion.js` mueve al piloto. `orbit.js` mantiene los ángulos relativos, objetivo y cámara libre. `maneuver.js` anima la evasión. `radar.js` dibuja rumbo y amenazas. |
-| Combate y agarres | `game.js`, `action.js`, `comets.js`, `nova.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
+| Combate y agarres | `game.js`, `action.js`, `comets.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
 | Modos y rivales | `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `reaper.js`. |
-| Presentación | `suit.js`, `carapace.js`, `hardware.js`, `flight.js`, `preload.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `scenery.js`, `cityDamage.js` y `fracture.js`. |
+| Presentación | `carapace.js`, `hardware.js`, `flight.js`, `preload.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `scenery.js`, `cityDamage.js` y `fracture.js`. |
 
 Los controles se guardan en `localStorage` bajo `pullFocus`, `pullFree`, `invX`, `invY`, `swap` y `sense`. Skybreak y las prácticas ignoran el perfil histórico de campaña.
 

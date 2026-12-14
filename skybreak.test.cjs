@@ -195,7 +195,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.keyboard.up('h');await step(45)
  await p.keyboard.press('Escape')
  await p.tap('#practice')
- assert.equal(await p.evaluate(()=>api.body.visible&&!api.ops.sky),true)
+ assert.equal(await p.evaluate(()=>!api.body.visible&&api.ops.drill==="flight"&&api.sky.mode===0),true)
  await p.evaluate(async()=>{
  Object.defineProperty(window,'DeviceOrientationEvent',{value:{requestPermission:async()=>'granted'}})
  document.getElementById('motion').click()

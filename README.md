@@ -28,7 +28,7 @@ Small diamonds above your aircraft show incoming locks. Amber means an enemy is 
 
 [Play Vertex in your browser](https://pablozaiden.github.io/vertex/)
 
-Choose **Skybreak** or **Practice** from the main or pause menu. Practice includes Movement, Target Focus and Air Grab. Switching modes ends the current run. Choose Tilt controls, Joystick or Play on a gamepad.
+Choose **Skybreak** or **Practice** from the main or pause menu. Practice uses the same transforming aircraft, flight controls and shared missile rack as Skybreak. Switching modes ends the current run. Choose Tilt controls, Joystick or Play on a gamepad.
 
 The standalone `index.html` includes the game and its textures. After installing dependencies, run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
@@ -36,15 +36,13 @@ Movement controls and Focus are on the left. Form and combat actions are on the 
 
 Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to resume tilt steering.
 
-Try the [movement drill](http://localhost:8080/?practice=movement) or append `?practice=movement` to the game URL. You start above an avenue without enemies. Tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
+In Flight, Tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
 
 Tap the speed readout to brake into hover. In hover, push forward to move where you look, including up or down. Pull back to reverse and move sideways relative to the camera. Stick travel controls hover speed up to 7 m/s (14 m/s in Hybrid). Return the stick or calibrated phone to neutral to stop. Use the throttle to leave hover and steer into a climb or dive. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
 
-**Outside Skybreak**, fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.
-
 In Jet and Hybrid, pull the touch stick down to climb and push up to dive. Robot reverses the vertical axis only while tracking a target. Dragging the camera keeps its normal axes. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. In hover, the touch stick follows the same inversion rule. With a gamepad, push up to move forward. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** under **Tilt settings** in the menu.
 
-Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on. Outside Skybreak, hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
+Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on.
 
 ## Controller
 
@@ -53,21 +51,14 @@ Open **Controller** from the title or pause screen to see the live Xbox or PlayS
 - Use the D-pad to move through menus and A / ✕ to select. Menu / Options starts, pauses or resumes play.
 - The left stick steers in flight, in hover and on foot. The right stick controls the camera. Push it up to look up. Pull the left stick down to climb by default. In flight, releasing the right stick holds your view. Releasing the left stick holds your course. Click the left stick to reverse, the right stick to focus. Switch targets with D-pad left and right.
 - Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or grabs in airborne Robot. LB / L1 lands or launches.
-- Outside Skybreak, B / ○ dodges and RB / R1 fires missiles. X / □ punches or returns a missile. Hold Y / △ to grab, aim with either stick and release to throw. D-pad up activates Nova and down scans.
 
-## Focus drill
+## Practice
 
-Open [the three-target drill](http://localhost:8080/?practice=focus) or append `?practice=focus` to the game URL. Press **Focus**, **T** or **R3** on a standard gamepad. Tap a specific enemy to switch. Tap **Free**, tap the same enemy again or toggle with T or R3 to release the camera. Focus tracks the enemy with the camera. The cyan radar arrow shows where your suit points. Steering, accelerating, dodging and turning 180° keep the camera on your target. Releasing focus returns the camera behind you without changing course. The camera holds through brief obstructions, then switches to another clear target after 1.1 seconds out of sight, on a kill or beyond 245 m. If none is available, it returns to free look. The practice targets move without attacking and do not award campaign progress.
+All three drills support Jet, Hybrid and Robot. Tap **Form** to cycle forms. The button at the top restarts the current drill.
 
-## Air grab drill
-
-Open [the local drill](http://localhost:8080/?practice=grip) with the local server running, or append `?practice=grip` to this build’s URL. Choose touch or motion controls. A single Reaper moves above the avenue without firing. Tap the top objective to repeat. The drill does not award progression or change your campaign checkpoint.
-
-- Get within 42 m in flight or hover. Tap **Grab** for a downward slam. Hold the button and drag that same finger left or right to turn, up or down to change the arc. On a keyboard hold **G**, steer with **WASD** and release **G**.
-- Incoming speed gives you more starting power. The cyan bar fills as you hold. Release to commit the throw or tap **Dodge** to disengage before release. The amber timer limits the hold to 3.2 seconds. Pausing cancels the grip.
-- The marked point predicts the first surface or enemy along the arc. Moving enemies can get out of the way. A direct collision hits both units. You regain flight control as soon as you throw.
-
-Run `node grapple.test.cjs` for the simulated touch and keyboard sequence, including hand placement, impact prediction, cancellation and screenshots at two landscape sizes.
+- [Flight](https://pablozaiden.github.io/vertex/?practice=flight) starts in Jet with no enemies. Try a high-speed pass, transform into Hybrid to hover, then land in Robot.
+- [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Try a missile spread or switch to Robot and grab the nearest target.
+- [Defense](https://pablozaiden.github.io/vertex/?practice=defense) starts in Hybrid. Nearby attackers take turns firing volleys of one, two and three missiles. Stay within range, watch the diamonds and practice Anti and Dodge.
 
 ## Development
 
