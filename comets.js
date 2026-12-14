@@ -53,7 +53,7 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  ages.setX(cursor,0)
  cursor=(cursor+1)%ages.count
  }
- const pool=Array.from({length:8},()=>{
+ const pool=Array.from({length:10},()=>{
  const model=template.clone(),trail=new T.Mesh(new T.PlaneGeometry(1,1,1,steps-1),trailMat)
  trail.frustumCulled=false;model.visible=trail.visible=false
  scene.add(model,trail)
@@ -61,7 +61,7 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  })
  function launch(start,finish,target,side,power,delay=0,socket=null){
  const item=pool.find(o=>!o.active)
- if(!item)return
+ if(!item)return false
  const span=start.distanceTo(finish)
  if(target&&target.slip<=0&&target.stun<=0&&span>20){
  target.side*=-1
@@ -76,6 +76,7 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  Object.assign(item,{active:true,delay,socket,start,finish,target,arc,power,lost:false,age:0,fade:0,duration:T.MathUtils.clamp(span/112,.19,1.12)})
  item.model.position.copy(start);item.model.visible=item.trail.visible=delay===0
  item.path.forEach(v=>v.copy(start))
+ return true
  }
  function update(dt,cam){
  smoke.material.uniforms.height.value=scene.userData.viewportHeight||500
@@ -138,5 +139,5 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  buffer.needsUpdate=true
  }
  }
- return {launch,update,clear(){ages.array.fill(1);ages.needsUpdate=true;for(const o of pool)o.active=o.trail.visible=o.model.visible=false}}
+ return {launch,update,available:()=>pool.reduce((n,o)=>n+Number(!o.active),0),clear(){ages.array.fill(1);ages.needsUpdate=true;for(const o of pool)o.active=o.trail.visible=o.model.visible=false}}
 }

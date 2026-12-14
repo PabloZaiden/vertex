@@ -75,7 +75,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  state.jump=8;state.ground=false;state.landing=true
  cue('jump')
  }
- function move(dt,{yaw,pitch,viewYaw,viewPitch,x,y,speed,cruise,roll,side,active}){
+ function move(dt,{hoverSpeed=7,yaw,pitch,viewYaw,viewPitch,x,y,speed,cruise,roll,side,active}){
  state.impact=Math.max(0,state.impact-dt)
  if(cruise>0&&(state.ground||state.landing)){
  liftOff(.56)
@@ -121,7 +121,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  const horizontal=Math.cos(viewPitch)
  forward.set(-Math.sin(viewYaw)*horizontal,Math.sin(viewPitch),-Math.cos(viewYaw)*horizontal)
  right.set(Math.cos(viewYaw),0,-Math.sin(viewYaw))
- pos.addScaledVector(forward,dt*7*pace).addScaledVector(right,dt*7*state.slide)
+ pos.addScaledVector(forward,dt*hoverSpeed*pace).addScaledVector(right,dt*hoverSpeed*state.slide)
  }else pos.addScaledVector(forward,dt*pace*(pace<0?3:6.25))
  if(state.jump){
  // Zero denotes no jump, so keep the ballistic phase alive at the apex.

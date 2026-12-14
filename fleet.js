@@ -346,10 +346,10 @@ export function attackDirector(){
  let next=0,last=null,sequence=0
  return {
  reset(){next=0;last=null;sequence=0},
- fired(time,wave,attacker){
+ fired(time,wave,attacker,swarm=false){
  const pace=Math.min(1,(wave-1)/9)
  const variation=[.45,1.05,.08,.74][sequence++%4]
- next=time+3.25+.65*(1-pace)+variation+(attacker.enraged?-.32:0)
+ next=time+(swarm?.25:3.25+.65*(1-pace)+variation+(attacker.enraged?-.32:0))
  last=attacker
  },
  rest(until){next=Math.max(next,until)},

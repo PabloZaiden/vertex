@@ -26,12 +26,12 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  const ribbon=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec2 v;void main(){float t=v.y;float w=1.-abs(v.x*2.-1.);gl_FragColor=vec4(mix(vec3(.74,.7,.63),vec3(1.,.39,.06),pow(t,6.)),t*w*.88);}`})
- const projectile=(()=>{
+ const pool=Array.from({length:3},()=>{
  const g=new T.Group(),model=prefab.clone(),tail=new T.Mesh(new T.PlaneGeometry(1,1,1,19),ribbon)
  tail.frustumCulled=false;g.add(model)
  scene.add(tail);tail.visible=false
  return {g,tail,history:Array.from({length:20},()=>new V())}
- })()
+ })
  const danger=new T.Group();danger.visible=false;scene.add(danger)
  const warning=new T.MeshBasicMaterial({color:0xff561e,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})
  const disk=new T.Mesh(new T.RingGeometry(5.84,6,64),warning)
@@ -43,12 +43,13 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  tick.rotation.z=angle;tick.position.set(-Math.sin(angle)*5.07,Math.cos(angle)*5.07,0)
  danger.add(tick)
  }
- function fire(f){
- if(shots.length)return false
- const s=projectile
+ function fire(f,swarm=false){
+ if(shots.length>=(swarm?3:1))return false
+ const s=pool.find(item=>!shots.includes(item))
+ if(!s)return false
  const start=f.g.position.clone()
  s.zone=null
- if(f.type===6||f.type===2||f.commander===3){
+ if(!swarm&&(f.type===6||f.type===2||f.commander===3)){
  const floor=deck(pilotPosition,pilotPosition.y)
  if(pilotPosition.y-floor<9){
  s.zone=pilotPosition.clone().setY(floor+.17)
@@ -120,5 +121,5 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  attr.needsUpdate=true
  }
  }
- return {model:projectile.g,fire,returnShot,avoid,update,clear(){for(const s of [...shots])drop(s)}}
+ return {model:pool[0].g,fire,returnShot,avoid,update,clear(){for(const s of [...shots])drop(s)}}
 }

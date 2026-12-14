@@ -33,7 +33,7 @@ export function padGuide(){
  $('app').insertAdjacentHTML('beforeend',`<div id="padGuide" hidden role="dialog" aria-modal="true" aria-label="Controller layout">
  <div class="padBar"><strong id="padState"></strong><button id="xbox">Xbox</button><button id="ps">PlayStation</button><button id="padBack">Back</button></div>
  <div id="padMap"></div>
- <div class="padTip">In hover, push forward to follow your view · Release right stick to hold view in flight · Aim Grab with either stick</div></div>`)
+ <div class="padTip">Hover follows view · Release right stick to hold view · Aim Grab with either stick</div></div>`)
  const style=document.createElement('style')
  style.textContent=`
  #menu #padHelp{position:absolute;top:max(14px,env(safe-area-inset-top));right:calc(var(--edge) + 48px);display:flex;gap:7px;align-items:center;padding:0 10px;height:40px;background:#071725d9}
@@ -47,7 +47,7 @@ export function padGuide(){
  #padBack{margin-left:8px}
  @media(max-width:525px) and (max-height:360px){#menu>small{font-size:8px;letter-spacing:.7px}}
  #padMap{display:grid;grid-template-columns:1fr 1.72fr 1fr;align-items:center;gap:2%;flex:1;padding:5px 0}
- #padArt{width:100%;max-height:calc(100dvh - 100px);overflow:visible;fill:#e2f4ff;font:700 17px system-ui}
+ #padArt{width:100%;max-height:calc(100dvh - 112px);overflow:visible;fill:#e2f4ff;font:700 17px system-ui}
  #padArt rect{stroke:#7894ae;stroke-width:1.6;fill:#09192b}
  #padArt .lit rect,#padArt [data-axis].lit circle:last-of-type{fill:#1ec5da;stroke:#d3ffff}
  #padArt .lit text{fill:#041320}
@@ -87,7 +87,10 @@ export function padGuide(){
  }).join('')}</div>`
  $('xbox').setAttribute('aria-pressed',String(!ps))
  $('ps').setAttribute('aria-pressed',String(ps))
- $('padMap').innerHTML=list(moves)+diagram(ps)+list(actions)
+ const sky=document.body.classList.contains('sky')
+ const air=[[1,'Dodge'],[5,'Gun'],[2,'Hold lock'],[3,'Transform'],[12,'Flares'],[13,'Transform'],[14,'Switch target'],[9,'Pause']]
+ $('padMap').innerHTML=list(moves)+diagram(ps)+list(sky?air:actions)
+ panel.querySelector('.padTip').textContent=sky?'Hold Lock to spread missiles · Focus to stack · Release to launch':'Hover follows view · Release right stick to hold view · Aim Grab with either stick'
  buttons=[...panel.querySelectorAll('[data-key]')]
  sticks=[...panel.querySelectorAll('[data-axis]')]
  }

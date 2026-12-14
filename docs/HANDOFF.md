@@ -1,5 +1,17 @@
 # Continuidad de Vertex
 
+## Skybreak · 14 de diciembre de 2026
+
+Skybreak abre por defecto. La prioridad es el combate por oleadas con transformación. La campaña anterior queda en Legacy con sus partidas guardadas. Las notas anteriores sobre progresión y campaña pasan a segundo plano.
+
+El modelo procedural original pliega las alas y reutiliza las piernas articuladas. Jet prioriza velocidad, Hybrid duplica la velocidad de hover y Robot permite aterrizar. Gun es independiente de los diez misiles. Mantener Lock reparte las marcas, Focus las concentra y soltar dispara en secuencia. Se recupera uno por segundo. Flares desvía las amenazas activas y tarda seis segundos en volver.
+
+**Próxima prueba** en celular y mando físicos. Comparar una oleada repartiendo marcas con otra usando Focus. Medir cuánto tiempo queda vacío el cargador y si se leen las alertas al transformar. Ajustar el balance después de esa prueba.
+
+Pasaron `npm run build` y las diez pruebas de `npm test`, incluido el HTML compilado en Chromium. Se verificaron diez marcas sobre ocho enemigos, foco individual, recarga, flares y mando simulado. Se corrigió el recorte del diagrama a 640 × 320.
+
+## Historial anterior
+
 **Corte del 13 de diciembre de 2026.** La base de desarrollo es [main](https://github.com/PabloZaiden/vertex/tree/main). El último cambio de jugabilidad de este corte es [e39f0af](https://github.com/PabloZaiden/vertex/commit/e39f0af). La integración conserva los nueve commits que estaban en `feature/blackout-grapple`. Si hay commits posteriores, revisar su efecto antes de usar este diagnóstico.
 
 **Cambio de presentación posterior:** se agregó el icono original de Vertex como `logo.svg`, favicon y recurso de inicio para iPhone; `shell.html` enlaza los tres y `index.html` se recompiló. `npm ci` y `npm run build` pasaron. Falta comprobar la apariencia en pestañas y en la pantalla de inicio de un iPhone real. Los controles y la próxima prueba de cámara descritos abajo siguen pendientes.
@@ -16,7 +28,7 @@ Se actualizaron las referencias al repositorio y a GitHub Pages tras el cambio d
 
 Se verificaron el build, la navegación del HTML compilado en Chromium, la interfaz móvil y el cambio de práctica con un capítulo guardado. La prueba de combate falló en el giro con sensor simulado mientras corría otro Chromium y pasó al repetirla sola. Falta validar la navegación en un celular real.
 
-## Qué retomar primero
+## Pruebas previas de movimiento
 
 **Hover y mando.** En hover el avance sigue la orientación de la cámara, incluida la altura. Retroceso y laterales usan la misma referencia. En vuelo con mando, soltar el derecho conserva la mirada y soltar el izquierdo conserva el rumbo y la inclinación. El arrastre táctil mantiene el retorno anterior. Pasaron build, movement.test.cjs y combat.test.cjs con mando simulado. Probar en mando real con y sin foco.
 

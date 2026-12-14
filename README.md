@@ -2,29 +2,40 @@
 
 **Continuing development?** Start with [the agent guide](AGENTS.md), [current state and next playtest](docs/HANDOFF.md) and [environment setup](docs/DEVELOPMENT.md). The [long-term production plan](docs/PLAN-AAA.md) describes the target experience.
 
-Explore six districts in Free Roam, complete the Campaign or fight waves in Survival. Tap the radar for the map and hangar. Tap the gold objective to navigate. At zero throttle, steer at hover speed or land on rooftops and streets. Campaign and Free Roam share upgrades saved in this browser.
+**Skybreak** opens by default. Fight waves of moving enemies in a transforming aircraft. Switch from Jet for speed to Hybrid for camera-relative hover or Robot for close combat and landing.
+
+| Action | Touch | Xbox / PlayStation | Keyboard |
+| --- | --- | --- | --- |
+| Cycle forms | Form | Y / △ or D-pad down | G |
+| Continuous fire | Gun | RB / R1 | F |
+| Hold to lock, release to launch | Lock | X / □ | E |
+| Focus one enemy | Focus | Right stick click | T |
+| Dodge | Dodge | B / ○ | Q |
+| Divert incoming missiles | Flares | D-pad up | R |
+
+Hold Lock to spread up to **10 missiles** across visible enemies. Focus first to stack multiple locks on one enemy. The number beside each target shows how many missiles will follow it. Release to fire in sequence. One missile reloads per second. The gun uses no missiles. Flares take six seconds to recharge and only activate when a missile is tracking you.
 
 ## Play
 
 [Play Vertex in your browser](https://pablozaiden.github.io/vertex/)
 
-In the main or pause menu, choose **Full Game** for Campaign, Free Roam or Survival, or **Practice** for Movement, Target Focus or Air Grab. Pick a mode, then start with Tilt controls, Joystick or Play on a gamepad. Switching modes ends the current run and keeps saved campaign checkpoints. Each section remembers your last choice until you reload.
+In the main or pause menu, choose **Full Game** for Skybreak, Free Roam, Survival or Legacy (the previous campaign), or **Practice** for Movement, Target Focus or Air Grab. Pick a mode, then start with Tilt controls, Joystick or Play on a gamepad. Switching modes ends the current run and keeps saved campaign checkpoints. Each section remembers your last choice until you reload.
 
 The standalone `index.html` includes the game and its textures. After installing dependencies, run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
-Movement controls and Focus are on the left. Scan and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
+Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
 
 In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to resume tilt steering.
 
 Try the [movement drill](http://localhost:8080/?practice=movement) or append `?practice=movement` to the game URL. You start above an avenue without enemies. Tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
 
-Tap the speed readout to brake into hover. In hover, push forward to move where you look, including up or down. Pull back to reverse and move sideways relative to the camera. Stick travel controls hover speed up to 7 m/s. Return the stick or calibrated phone to neutral to stop. Use the throttle to leave hover and steer into a climb or dive. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
+Tap the speed readout to brake into hover. In hover, push forward to move where you look, including up or down. Pull back to reverse and move sideways relative to the camera. Stick travel controls hover speed up to 7 m/s (14 m/s in Hybrid). Return the stick or calibrated phone to neutral to stop. Use the throttle to leave hover and steer into a climb or dive. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
 
-Fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.
+**Outside Skybreak**, fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.
 
 On the touch stick, push up to climb and down to dive. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. In hover, push up to move forward and pull down to back up. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** in calibration.
 
-Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on. Hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
+Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on. Outside Skybreak, hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
 
 ## Controller
 
@@ -33,9 +44,9 @@ Open **Controller** from the title or pause screen to see the live Xbox or PlayS
 - Use the D-pad to move through menus and A / ✕ to select. Menu / Options starts, pauses or resumes play. View / Create opens the map outside practice. Use the right stick to scroll the map and pilot handbook.
 - The left stick steers in flight, in hover and on foot. The right stick controls the camera. Push it up to look up. Pull the left stick down to climb by default. In flight, releasing the right stick holds your view. Releasing the left stick holds your course. Click the left stick to reverse, the right stick to focus. Switch targets with D-pad left and right.
 - Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or navigates to your objective in the air. LB / L1 lands or launches.
-- B / ○ dodges and RB / R1 fires missiles. X / □ punches or returns a missile. Hold Y / △ to grab, aim with either stick and release to throw. D-pad up activates Nova and down scans.
+- Outside Skybreak, B / ○ dodges and RB / R1 fires missiles. X / □ punches or returns a missile. Hold Y / △ to grab, aim with either stick and release to throw. D-pad up activates Nova and down scans.
 
-## Combat routes
+## Legacy combat routes
 
 - Land two missiles on the same fighter in quick succession (four against a commander). Tap **Rush** while its guard is open to cross up to 91 m and land a heavier strike. Breaking guard also interrupts an escort raid.
 - Hold **Punch** to follow a straight punch with a hook and a spinning kick. After a melee kill in hover, tap **Chain** within 1.55 seconds to continue against the next visible target within 82 m. **Grab** captures a nearby airborne opponent. Tap for a quick slam or drag to direct a throw.

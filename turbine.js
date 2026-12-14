@@ -149,6 +149,7 @@ export function turbine(ctx){
  case 'locked':play('warning',.092,.86,side);break
  case 'confirm':play('tick',.089,1.09);play('tick',.067,1.63,0,.072);break
  case 'scan':play('vent',.21,.76);play('tick',.11,1.22,0,.061);break
+ case 'cannon':play('tick',.18,1.6,side*.23);play(choose('hit'),.11,1.9,side*.23);break
  case 'tick':play('tick',.085,vary());break
  }
  }

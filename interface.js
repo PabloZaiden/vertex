@@ -6,10 +6,11 @@ export function mount(){
  <div id="playType" role="group" aria-label="Play type">
  <button id="fullGame" aria-controls="gameModes">Full Game</button><button id="practice" aria-controls="drills">Practice</button></div>
  <div id="gameModes" role="group" aria-label="Game mode">
- <button data-mode="campaign">Campaign</button><button data-mode="roam">Free Roam</button><button data-mode="rush">Survival</button></div>
+ <button data-mode="sky">Skybreak</button><button data-mode="roam">Free Roam</button><button data-mode="rush">Survival</button><button data-mode="campaign">Legacy</button></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
  <button data-drill="movement">Movement</button><button data-drill="focus">Target Focus</button><button data-drill="grip">Air Grab</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
+ <div id="skyStatus" hidden></div>
  <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>
  <button id="objective" hidden></button>
  <button id="atlas" aria-label="Open map and hangar">MAP</button>
@@ -28,6 +29,19 @@ export function mount(){
  <path d="M3 10V4h6m10 0h6v6M3 18v6h6m10 0h6v-6"/><circle cx="14" cy="14" r="6"/><circle cx="14" cy="14" r="1.4" fill="currentColor"/></svg><span>FOCUS</span></button>`)
  const style=document.createElement('style')
  style.textContent=`
+ #menu #modes #gameModes button{font-size:clamp(10px,2.95vw,12px);padding-inline:3px}
+ #menu #modes [data-mode=sky][aria-pressed=false]{color:#ffd18e}
+ #skyStatus{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font:bold 11px monospace;letter-spacing:.7px;color:#ffdfa0;background:#031429ca;padding:6px 9px;white-space:pre;pointer-events:none}
+ #skyStatus:after{content:'';position:absolute;bottom:0;left:0;height:2px;background:var(--ice);width:var(--reload)}
+ .sky #hud .contact.painted{color:#ffea95;font:bold 14px monospace;text-shadow:0 1px 3px black}
+ .sky #hud .contact.painted:before{width:24px;height:24px;border:2px solid #ffcf59;border-radius:50%;background:#ffb52633;box-shadow:0 0 9px #ffaa44}
+ .sky #atlas,.sky #hit svg,.sky #counter{display:none!important}
+ .sky #hud #hit{color:#ffe3a3;background:#352510cc;border:2px solid #ffc56e;font-size:12px}
+ .sky #hud #scan{color:#9ff7ff;border-color:var(--ice)}
+ @media(max-width:800px){#skyStatus{bottom:22%;font-size:9px}}
+ @media(max-width:600px){#skyStatus{bottom:32%}}
+ .sky .usingPad #skyStatus{bottom:80px}
+ .sky #hud #msg{top:29%}
  #menu{background:linear-gradient(90deg,#04101cf7,#081523cc 32%,transparent 74%);overflow:auto;touch-action:pan-y}
  #menu h1{margin:5px 0 10px;letter-spacing:-.075em}
  #menu #record{margin:11px 0 0;color:#ffca86;font:700 10px monospace;letter-spacing:1px}

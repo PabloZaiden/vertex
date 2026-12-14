@@ -22,7 +22,8 @@ export function operations(api){
  const env=scenery(api),profile=loadPilot()
  const drill=new URLSearchParams(location.search).get('practice')
  const practice=drill==='movement'||drill==='grip'||drill==='focus'
- const data={protection,drill:practice?drill:null,mode:practice?'practice':'campaign',kind:'',index:0,stage:0,scan:0,target:null,auto:false,ready:false,profile,paused:false}
+ const sky=!practice&&new URLSearchParams(location.search).get('mode')!=='campaign'
+ const data={sky,protection,drill:practice?drill:null,mode:practice?'practice':sky?'rush':'campaign',kind:'',index:0,stage:0,scan:0,target:null,auto:false,ready:false,profile,paused:false}
  let chosen=0,route=[],progress=0,phaseTime=0,clock=0,group=[],started=false,gate=0,radioTime=0,incident=0,incidentAt=0,active=false,story=false,storage=true
  const anchors=districts.map(d=>{
  const candidates=api.buildings.filter(b=>!b.landmark&&b.height>34&&sector(b)===districts.indexOf(d))
@@ -76,7 +77,7 @@ export function operations(api){
  $('gameModes').hidden=training
  $('drills').hidden=!training
  for(const button of document.querySelectorAll('#modes [data-mode],#modes [data-drill]')){
- button.setAttribute('aria-pressed',training?button.dataset.drill===data.drill:button.dataset.mode===data.mode)
+ button.setAttribute('aria-pressed',training?button.dataset.drill===data.drill:button.dataset.mode===(data.sky?'sky':data.mode))
  }
  if(data.mode==='practice'){
  if(data.drill==='movement'){
@@ -94,6 +95,12 @@ export function operations(api){
  $('record').textContent='BLACKOUT   /   AIR GRAB'
  $('info').textContent='Hold Grab, drag to aim, then release to throw. Tap for a quick slam. Dodge to break away.'
  $('tip').textContent='Practice · No progress saved · G + WASD on keyboard'
+ return
+ }
+ if(data.sky){
+ $('record').textContent='SKYBREAK   /   TRANSFORM'
+ $('info').textContent='Switch forms. Hold Lock to mark several targets or Focus to stack missiles. Release to fire. One missile reloads per second.'
+ $('tip').textContent='G Form · F Gun · E Lock · R Flares · Q Dodge'
  return
  }
  const d=districts[profile.chapter]
@@ -215,6 +222,7 @@ export function operations(api){
  if(data.kind==='cache'&&i===data.index)complete()
  }
  function scan(){
+ if(data.sky){api.transform();return}
  if(data.mode==='practice')return
  data.scan=4;cue('scan')
  for(let i=0;i<6;i++)if(data.mode!=='rush'&&pos.distanceTo(cachePoints[i])<65)collect(i)
@@ -471,6 +479,7 @@ export function operations(api){
  }
  }
  function open(){
+ if(data.sky)return
  if(data.mode==='practice')return
  if(!api.playing()||data.paused)return
  api.release();data.paused=true;chosen=active?data.index:incident?incident-1:sector(pos)
@@ -500,15 +509,18 @@ export function operations(api){
  for(const id of ['chart','bay','guide'])$(id).onclick=()=>{consoleTab(id);$('opsBody').scrollTop=0}
  $('scan').onclick=scan
  const landTarget=()=>active&&['street','ground','breach'].includes(data.kind)&&Math.hypot(pos.x-selected().x,pos.z-selected().z)<39?new V(selected().x,streetHeight,selected().z):null
- $('stance').onclick=()=>{data.auto=false;api.unlock();pilot.land(landTarget())}
+ $('stance').onclick=()=>{if(data.sky)api.robot();data.auto=false;api.unlock();pilot.land(landTarget())}
  $('jump').onclick=pilot.jumpUp
- let lastGame='campaign',lastDrill=data.drill||'movement'
+ let lastGame=data.mode==='campaign'?'campaign':'sky',lastDrill=data.drill||'movement'
  function selectMode(mode,drill=null){
- if(data.mode===mode&&data.drill===drill)return
+ if((data.sky?'sky':data.mode)===mode&&data.drill===drill)return
  if(drill)lastDrill=drill
  else lastGame=mode
- data.mode=mode;data.drill=drill
+ data.sky=mode==='sky'
+ data.mode=data.sky?'rush':mode;data.drill=drill
  const url=new URL(location.href)
+ if(mode==='campaign')url.searchParams.set('mode','campaign')
+ else url.searchParams.delete('mode')
  if(drill)url.searchParams.set('practice',drill)
  else url.searchParams.delete('practice')
  // Local files and embedded previews may restrict history changes.

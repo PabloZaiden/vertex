@@ -43,11 +43,12 @@ El orden está en [package.json](../package.json). Para aislar un fallo, ejecuta
 | `node display.test.cjs` | Pantalla completa y gestos simulados, distribución táctil, proximidad de Focus y ambos diagramas. |
 | `node encounters.test.mjs` | Ataques y trayectoria de lanzamientos contra enemigo, fachada y calle. |
 | `node audio.test.cjs` | Render de audio offline, niveles de impactos y colas, estrés y silencio al pausar. |
+| `node skybreak.test.cjs` | Transformaciones, distribución y concentración de objetivos, recarga, ráfagas, flares y mando simulado. |
 | `node movement.test.cjs` | Escala humana, descenso a calle y azotea, carrera, frenada, salto, dirección respecto de la cámara, despegue y cancelación. |
 | `node combat.test.cjs` | Juego con paso fijo, foco, vuelo y cámara simultáneos, mando simulado, supervivencia, colisiones y combate. |
 | `node campaign.test.cjs` | Recorrido de los seis capítulos, controles a pie, contratos, patrullas y progreso local. |
 | `node grapple.test.cjs` | Contacto de manos, puntería, impacto, cancelación, pausa y desconexión con un rival sujeto. |
-| `node check.cjs` | Abre el `index.html` compilado, juega, recarga, comprueba preferencias, calibración, combate y palanca. |
+| `node check.cjs` | Abre el `index.html` compilado, verifica Skybreak y el cambio a Hybrid, juega, recarga, comprueba preferencias, calibración, combate y palanca. |
 
 Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `frame(last)` de `game.js`. Si se mueve el arranque, actualizar esos tests juntos. `check.cjs` prueba la salida de distribución. Los tests escriben capturas en `/tmp` y pueden tardar varios minutos con render por software. Ejecutarlos en serie. Si aparece un timeout, mirar primero el error de página, la captura y la carga de la máquina.
 

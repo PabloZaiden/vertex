@@ -13,7 +13,7 @@ const fs=require('fs'),esbuild=require('esbuild')
  paint:()=>{showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)},state:()=>({yaw,speed,playing,hp,energy})}
  `)
  const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary'},bundle:true,write:false}).outputFiles[0].text
- await p.goto('file://'+process.cwd()+'/shell.html')
+ await p.goto('file://'+process.cwd()+'/shell.html?mode=campaign')
  await p.addScriptTag({content:js})
  await p.waitForFunction(()=>window.api!=null,null,{timeout:60000})
  async function shot(name){

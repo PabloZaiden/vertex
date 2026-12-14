@@ -24,6 +24,8 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await selected('[data-drill=movement]')
  const saved=await p.evaluate(()=>localStorage.getItem('vertex.pilot.v1'))
  await p.tap('#fullGame')
+ await selected('[data-mode=sky]')
+ await p.tap('[data-mode=campaign]')
  await selected('[data-mode=campaign]')
  assert.equal(await p.evaluate(()=>api.ops.profile.chapter),1)
  await p.tap('[data-mode=roam]')
