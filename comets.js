@@ -145,16 +145,19 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  // close range, finish the blend before contact and leave smoke at the bay.
  const separated=T.MathUtils.smoothstep(o.age,0,Math.min(.18,o.duration*.52))
  if(!crossed&&fraction===1){
- p.lerp(o.start,.36*(1-separated)).addScaledVector(o.offset,1-separated)
+ p.lerp(o.start,.58*(1-separated)).addScaledVector(o.offset,1-separated)
+ p.y+=.56*Math.sin(Math.PI*separated)
  }
  const clouds=Math.ceil(p.distanceTo(model.position)/.88)
  for(let i=0;i<clouds;i++)puff(model.position.clone().lerp(p,i/clouds))
  model.lookAt(p)
  model.rotateZ((o.arc.x<0?-1:1)*(o.age*5+.42*Math.sin(8*t)))
  o.shell.morphTargetInfluences[0]=1-T.MathUtils.smoothstep(o.age,.028,.135)
- model.scale.setScalar(.55+.45*separated)
+ // Let the casing clear the bay before the exhaust reaches full length.
+ const lift=Math.sin(Math.PI*separated)
+ model.scale.set(.82+.18*separated,.82+.18*separated,1.32+.42*lift)
  const plume=o.plume
- plume.scale.z=.26+.84*separated+.09*Math.sin(o.age*51)
+ plume.scale.z=.16+1.19*separated+.09*Math.sin(o.age*51)
  plume.position.z=.58*(plume.scale.z-1)
  model.position.copy(p)
  if(crossed||t===1||fraction<1){

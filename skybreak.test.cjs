@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -111,7 +111,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.evaluate(()=>{
  const {reset,step,sky,stick,release,hostile,shots,foes,orbit,setCruise}=api
  for(const mode of [0,1,2]){
- reset();sky.change(mode);setCruise(130);stick(0,1);step(8)
+ reset();orbit.unlock();sky.change(mode);setCruise(130);stick(0,1);step(8)
  if(api.pitch()>=0||orbit.pinned)throw Error('Inverted flight stick '+mode)
  release()
  const held=api.pitch()
@@ -160,7 +160,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const agile=foes.find(f=>f.type===4)
  agile.h=100;agile.visible=true;agile.breakTime=5
  agile.g.position.copy(pos);agile.g.position.z-=90
- api.orbit.pin(agile)
+ api.orbit.unlock();api.orbit.pin(agile)
  for(let i=0;i<90;i++)sky.update(1/30,false,true,null,false)
  sky.update(1/30,false,false,null,false)
  for(let i=0;i<110;i++){
@@ -171,12 +171,11 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  reset();step(4)
  })
 
- assert.equal(await p.isVisible('#fire'),false)
- await p.tap('#focus');await step(2)
+ assert.equal((await p.textContent('#fire')).trim(),'BURN')
  assert.ok(await p.evaluate(()=>api.orbit.auto&&api.orbit.pinned))
  await p.evaluate(()=>{api.stick(0,1);api.step(5)})
  assert.ok(await p.evaluate(()=>api.pitch()<0))
- await p.evaluate(()=>{api.release();api.reset();api.sky.change(1);api.setCruise(110);api.step(4);api.orbit.toggle()})
+ await p.evaluate(()=>{api.release();api.reset();api.sky.change(1);api.setCruise(110);api.step(4)})
  await p.keyboard.down('e');await step(175)
  await shot('lock')
  assert.ok(await p.evaluate(()=>api.hero.getObjectsByProperty('name','bayDoor').every(m=>Math.abs(m.rotation.z)>1)))
@@ -221,7 +220,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await shot('intercept')
  await step(22)
  assert.ok(await p.evaluate(()=>!api.shots.some(s=>s.flare)))
- await p.evaluate(()=>{api.sky.change(1);api.step(90);api.orbit.pin(api.foes[0])})
+ await p.evaluate(()=>{api.sky.change(1);api.step(90);api.orbit.unlock();api.orbit.pin(api.foes[0])})
  await p.keyboard.down('e');await step(60)
  assert.ok(await p.evaluate(()=>api.sky.locks.length>5&&api.sky.locks.every(f=>f===api.orbit.target)))
  await step(14)
@@ -268,6 +267,8 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  while(n--){pad.poll(1/60);step(1)}
  }
  run(-1,1);run(3,2);run(-1,2)
+ if(sky.mode!==2)throw Error('EMP transformed Robot')
+ run(15,2);run(-1,2)
  if(sky.mode!==0)throw Error('Gamepad transform')
  run(2,20);run(-1,1)
  if(sky.ammo>=5)throw Error('Gamepad salvo')
@@ -277,7 +278,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const {reset,foes,pos,step,orbit,sky,setCruise}=api
  reset();setCruise(205)
  for(const f of foes){f.g.position.copy(pos);f.g.position.z+=1400}
- step(4);orbit.toggle();step(3)
+ step(7)
  if(!orbit.auto||orbit.pinned)throw Error('Auto waiting')
  const f=foes[0]
  f.g.position.copy(pos);f.g.position.z+=960;step(4)
@@ -298,9 +299,9 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  orbit.pin(enemy);step(5)
  })
  await p.keyboard.press("ShiftRight")
- assert.equal(await p.textContent('#fire').then(s=>s.trim()),'PUNCH')
+ assert.equal(await p.textContent('#fire').then(s=>s.trim()),'GUN')
  await p.tap('#fire');await step(29)
- assert.ok(await p.evaluate(()=>api.foes[0].h<30),'Robot melee')
+ assert.ok(await p.evaluate(()=>api.foes[0].h<30),'Robot gun')
  await p.evaluate(()=>{const {foes,pos,step}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=20;step(22)})
  await p.keyboard.down('h');await step(3)
  assert.ok(await p.evaluate(()=>api.grab.active),'Robot grab')
@@ -310,6 +311,57 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.equal(await p.evaluate(()=>!api.body.visible&&api.ops.drill==="flight"&&api.sky.mode===0),true)
  await p.tap('[data-drill=combat]')
  await p.tap('#touch')
+ await p.evaluate(()=>{
+ const {reset,energy,sky,frames,foes,pos,abilitiesFX:a,hostile,shots,step}=api
+ reset()
+ if(energy.value!==100)throw Error('Practice CORE')
+ sky.change(0);step(40)
+ a.update(.5,true)
+ if(!a.burning||energy.value!==95)throw Error('Burn cost')
+ a.update(.1,false)
+ if(a.burning)throw Error('Burn release')
+ energy.reward()
+ if(energy.value!==97)throw Error('Reward')
+ energy.recover(3)
+ a.begin();frames(29);a.release()
+ if(a.warp||energy.value!==100)throw Error('Warp tap')
+ a.begin();frames(30)
+ if(a.warp)throw Error('Warp on hold')
+ a.release()
+ if(!a.warp||energy.value!==0)throw Error('Warp release')
+ const start=pos.clone()
+ frames(91)
+ if(start.distanceTo(pos)<470||a.warp)throw Error('Warp distance '+start.distanceTo(pos))
+ reset();step(30)
+ const f=foes[0]
+ hostile.fire(f,true);step(65);hostile.fire(foes[1],true)
+ a.emp()
+ if(!f.disabled||energy.value!==25||shots.length!==1||!shots[0].evaded||hostile.fire(f,true))throw Error('EMP')
+ sky.change(0);a.begin()
+ if(a.aiming)throw Error('CORE exploit')
+ step(12)
+ })
+ await shot('emp')
+ await p.evaluate(()=>{
+ const {step,reset,foes}=api
+ step(290)
+ if(foes.some(f=>f.disabled>0))throw Error('EMP expired')
+ reset();step(25)
+ for(const [i,f] of foes.entries()){
+ f.g.position.copy(api.pos);f.g.position.z-=i===0?115:i===1?132:240
+ f.stun=20
+ }
+ step(12)
+ })
+ await p.keyboard.down('h');await step(5);await shot('nova-preview')
+ await p.keyboard.up('h');await step(86);await shot('nova-blast')
+ await p.evaluate(()=>{
+ if(api.foes.length!==1||api.hp!==100||api.energy.value>7)throw Error('Nova '+[api.foes.length,api.hp,api.energy.value])
+ api.reset();api.step(30)
+ })
+ await p.tap('#special');await step(65)
+ assert.ok(await p.evaluate(()=>api.hp<100),'Nova self damage')
+ await p.evaluate(()=>{api.reset();api.step(10)})
  await p.tap('#scan');await step(35)
  assert.equal(await p.textContent('#hitText'),'RUSH')
  await p.evaluate(()=>{
@@ -325,7 +377,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  window.pair=[...sky.locks]
  })
  await p.keyboard.up('e');await step(4)
- assert.ok(await p.evaluate(()=>api.grab.rushing&&api.energy.value===35&&api.sky.ammo===6))
+ assert.ok(await p.evaluate(()=>api.grab.rushing&&api.energy.value>=76&&api.energy.value<77&&api.sky.ammo===6))
  await step(24);await shot('rushgrab')
  await step(90)
  await p.evaluate(()=>{
@@ -339,11 +391,11 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  if(sky.ammo!==3)throw Error('Robot rack conversion')
  sky.change(1)
  if(sky.ammo!==11)throw Error('Free ammo from switching forms')
- if(!energy.spend(30)||!energy.spend(30)||!energy.spend(30)||energy.spend(30))throw Error('Punch limit')
+ if(!energy.spend(30)||!energy.spend(30)||!energy.spend(30)||energy.spend(30))throw Error('CORE limit')
  step(45)
- if(energy.value!==10)throw Error('Stamina rest')
+ if(Math.abs(energy.value-10.8333)>.01)throw Error('CORE passive')
  step(150)
- if(energy.value<55)throw Error('Stamina regen')
+ if(Math.abs(energy.value-13.6111)>.01)throw Error('CORE regen')
  })
  await p.tap('#pause')
  await p.tap('[data-drill=squad]')
@@ -382,7 +434,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  reset()
  if(hulls.some(h=>h.parent)||foes.some(f=>f.rig.stage))throw Error('Squad reset')
  })
- await p.tap('[data-drill=flight]')
+ await p.tap('[data-drill=combat]')
  await p.evaluate(async()=>{
  Object.defineProperty(window,'DeviceOrientationEvent',{value:{requestPermission:async()=>'granted'}})
  document.getElementById('motion').click()
@@ -396,6 +448,20 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  tilt(30,-44)
  if(api.axes().some(Boolean)||document.getElementById('hud').hidden)throw Error('Recenter in flight')
  })
+ await p.evaluate(()=>{
+ api.setCruise(80);api.step(12)
+ if(!api.orbit.pinned)throw Error('Auto focus missing')
+ const [y,p]=[api.yaw(),api.pitch()]
+ window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:14,gamma:-25}))
+ api.step(32)
+ if(!api.axes().some(Boolean)||api.yaw()!==y||api.pitch()!==p)throw Error('Gyro changed focused course')
+ api.orbit.unlock();api.step(10)
+ if(api.yaw()!==y||api.pitch()!==p)throw Error('Focus handoff jumped')
+ })
+ await p.tap('#pause')
+ await p.tap('[data-drill=flight]')
+ await p.tap('#motion')
+ await p.evaluate(()=>window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:30,gamma:-44})))
  // Resume tilt from the attitude left by the touch stick, even if the
  // phone moved while the finger was down.
  const orient=(beta,gamma)=>p.evaluate(([beta,gamma])=>{

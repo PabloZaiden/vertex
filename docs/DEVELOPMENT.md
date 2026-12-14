@@ -43,7 +43,7 @@ El orden está en [package.json](../package.json). Para aislar un fallo, ejecuta
 | `node display.test.cjs` | Pantalla completa y gestos simulados, distribución táctil, proximidad de Focus y ambos diagramas. |
 | `node encounters.test.mjs` | Ataques y trayectoria de lanzamientos contra enemigo, fachada y calle. |
 | `node audio.test.cjs` | Render de audio offline, niveles de impactos y colas, estrés y silencio al pausar. |
-| `node skybreak.test.cjs` | Transformaciones, distribución y concentración de objetivos, recarga, ráfagas, antimisiles y mando simulado. |
+| `node skybreak.test.cjs` | Transformaciones, CORE, Warp, Nova, EMP, Rush, reparto de objetivos, antimisiles, gyro con foco y mando simulado. |
 | `node movement.test.cjs` | Escala humana, descenso a calle y azotea, carrera, frenada, salto, dirección respecto de la cámara, despegue y cancelación. |
 | `node combat.test.cjs` | Flight, Combat y Defense en paso fijo, salvas de una a tres amenazas, mando, colisiones y multitouch. |
 
@@ -66,6 +66,7 @@ Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `fram
 | Bucle y entradas | `game.js` integra `frame`, `tick`, `view` y la palanca. `motion.mjs` calibra el gyro. `controller.js` lee el mando y `padGuide.js` dibuja la guía. |
 | Movimiento y vista | `locomotion.js` mueve al piloto. `orbit.js` mantiene los ángulos relativos, objetivo y cámara libre. `maneuver.js` anima la evasión. `radar.js` dibuja rumbo y amenazas. |
 | Combate y agarres | `game.js`, `action.js`, `comets.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
+| Habilidades y energía | `forms.js`, `abilities.js` y `coreFX.js`. |
 | Modos y rivales | `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `reaper.js`. |
 | Presentación | `carapace.js`, `hardware.js`, `flight.js`, `preload.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `scenery.js`, `cityDamage.js` y `fracture.js`. |
 

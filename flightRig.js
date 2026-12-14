@@ -122,7 +122,7 @@ export function wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,
  function pose(dt,loads,flight,armed){
  if(!dt)opening=kick=hold=0
  hold=Math.max(0,hold-dt)
- kick*=Math.exp(-dt*21)
+ kick*=Math.exp(-dt*15)
  opening=damp(opening,armed||hold>0?1:0,armed||hold?23:9,dt)
  moveBay(armed)
  const {turn,pull,brake:stop,thrust,lag,accel,clock}=loads
@@ -130,10 +130,11 @@ export function wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,
  aileron.rotation.x=flight*clamp(-.69*drive-.34*pull+.17*stop,-.81,.81)
  brake.rotation.x=-flight*clamp(1.09*stop+.68*Math.max(0,drive)+.26*Math.max(0,pull),0,1.17)
  rudder.rotation.y=flight*(turn*.47+lag*.31)
- const power=clamp(.25+thrust*.88+accel*.48,.05,1.38)
+ const power=clamp(.25+thrust*.88+accel*.48+loads.boost*.92,.05,2.1)
  heat=flight*power
  condensation=flight*(.09+.92*Math.abs(turn)+.47*Math.abs(pull)+.24*thrust)
  plume.visible=flight>.08
+ plume.scale.x=plume.scale.z=1+.3*loads.boost
  plume.scale.y=(.68+power*power*2.35)*flight
  plume.material.uniforms.phase.value=clock*21+s*1.6
  exhaust.position.z=2.45+power*.36

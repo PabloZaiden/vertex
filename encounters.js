@@ -94,7 +94,7 @@ export function pulseAttack({scene,pos,cue,hurt,blocked,avoid,reward}){
  }
  function update(dt,foes,busy){
  const boss=foes.find(f=>f.commander!=null&&f.h>0)
- if(!boss){reset();return}
+ if(!boss||boss.disabled>0){reset();return}
  if(!state.source){
  if(pos.distanceTo(boss.g.position)>117)return
  cooldown-=dt

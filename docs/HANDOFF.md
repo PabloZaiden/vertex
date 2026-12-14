@@ -1,5 +1,15 @@
 # Continuidad de Vertex
 
+## Skybreak · CORE, cámaras y habilidades · 14 de diciembre de 2026
+
+Auto Focus arranca activo. Mientras sigue a un rival, el gyro deja de pilotear y el stick sigue disponible. Al salir del foco se toma la posición actual del teléfono como neutra. Las cámaras interpolan entre Jet lejos, Hybrid intermedia y Robot cerca. Se quitaron los controles de salto y Punch. Robot conserva el arma a cualquier distancia. El mando usa izquierda y derecha para forma, arriba para aterrizar o despegar, abajo para el próximo objetivo, LB para Anti, Y para EMP, RB para Burn o Gun y A para Warp, Nova o Grab.
+
+En `forms.js` se define un solo CORE. Arranca en 50% en partida y 100% en Practice. Recarga en 90 s y suma dos puntos por baja o Dodge exitoso. El costo inicial de Burn es 10 por segundo, Grab 12, Rush 24, EMP 75 y Warp o Nova 100. La munición compartida sigue aparte. `abilities.js` gestiona el tiempo y los impactos, `coreFX.js` genera los efectos. Se retocaron las salidas de los misiles, el escape, la apertura de las toberas y el audio de las salvas.
+
+Para probar, entrar en Flight y mantener Warp medio segundo como mínimo antes de soltar. En Combat alejarse más de 100 m para comparar Nova con y sin daño propio. En Defense activar EMP después de que el primer misil haya salido. Reiniciar la práctica devuelve el CORE completo.
+
+Pasaron npm run build y npm test, incluido el HTML compilado. Se verificaron el render de audio offline, el cierre de locks, los costos, el radio de Nova, el umbral de Warp, el gyro simulado y los dos juegos de botones táctiles. Se revisaron capturas de Chromium. En teléfono y mando físicos queda medir el costo de los efectos, probar la mezcla con los parlantes del teléfono y comparar la frecuencia real de uso de las habilidades en varias oleadas antes de cambiar el balance.
+
 ## Skybreak · Transformaciones y Rush · 14 de diciembre de 2026
 
 Los dos botones táctiles muestran las formas disponibles. La cruceta cambia de forma con izquierda y derecha, y de objetivo con abajo. El teclado permite elegir con 1, 2 y 3. Los valores de prueba están en `forms.js`. Jet prioriza velocidad y Dodge con 5 cargas. Hybrid tiene 20 y gira más lento en vuelo con empuje. Robot tiene 6 defensivas y comparte su resistencia entre golpes, Grab y Rush. Cambiar conserva el porcentaje de carga y la recuperación de resistencia.

@@ -6,16 +6,20 @@
 
 | Action | Touch | Xbox / PlayStation | Keyboard |
 | --- | --- | --- | --- |
-| Choose another form | Tap its name | D-pad left / right, Y / △ cycles forward | 1 Jet, 2 Hybrid, 3 Robot, G cycles |
-| Gun in Hybrid and Robot, melee in Robot within 38 m | Gun / Punch | RB / R1 | F |
+| Choose another form | Tap its name | D-pad left / right | 1 Jet, 2 Hybrid, 3 Robot, G cycles |
+| Afterburner in Jet, gun in Hybrid and Robot | Burn / Gun | RB / R1 | F |
+| Hold Warp in Jet, aim Nova in Hybrid, release to fire | Warp / Nova | A / ✕ | H |
+| Jam nearby enemies and break missile locks | EMP | Y / △ | V |
+| Next target | Next | D-pad down | N |
+| Land, abort or launch | Land / Abort / Launch | D-pad up | L |
 | Grab in airborne Robot within 42 m, release to throw | Grab | A / ✕ | H |
 | Hold to lock, release to launch in Jet or Hybrid | Missiles | X / □ | E |
 | Mark one or two rivals and release in airborne Robot | Rush | X / □ | E |
 | Toggle auto focus | Focus | Right stick click | T |
 | Dodge | Dodge | B / ○ | Q |
-| Intercept incoming missiles | Anti | D-pad up | R |
+| Intercept incoming missiles | Anti | LB / L1 | R |
 
-**Auto focus** tracks enemies within 1,200 m in every direction. It keeps tracking behind you and through cover, and finds another enemy if the current one dies or leaves the radius. Tap an enemy directly to concentrate a salvo on it. Missile acquisition still requires a clear view within 220 m.
+**Auto focus** starts on and tracks enemies within 1,200 m in every direction. It keeps tracking behind you and through cover, and finds another enemy if the current one dies or leaves the radius. Tap an enemy directly to concentrate a salvo on it. Missile acquisition still requires a clear view within 220 m.
 
 Release **Missiles** without a lock to fire a single unguided shot at the reticle. Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share a rack. It refills in four seconds from empty. Switching forms preserves the charge percentage, including partial reloads. Spending two of five in Jet leaves twelve of twenty when you switch to Hybrid. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
 
@@ -27,11 +31,21 @@ Each diamond above your aircraft counts down a three-second threat. Tap **Anti**
 | Hybrid | 135 km/h | 20 | 1 s | 1.48 s |
 | Robot | 90 km/h | 6 Anti only | 1.4 s | 0.94 s |
 
-Approach in **Jet**, switch to **Hybrid** for a full salvo, then switch back to escape. Hybrid turns more slowly and can hover. Hybrid and Robot both carry a gun. Six hits cost one health point. Robot's faster gun switches to punches at close range.
+Approach in **Jet**, switch to **Hybrid** for a full salvo, then switch back to escape. Hybrid turns more slowly and can hover. Hybrid and Robot both carry a gun. Six hits cost one health point. Robot keeps its faster gun even at close range. Its camera sits closest to the pilot, Hybrid uses a medium view and Jet gets the widest chase view.
 
 **Rush** works in airborne Robot within 110 m. Hold to mark the first visible rival. Release for a downward slam or keep holding for about half a second to mark a second target. Release to charge, grab the first rival and throw it at the second. Cover can interrupt the throw. Eclipse can be the second target only. For a manual throw within 42 m, hold **Grab**, aim with a drag, either stick or WASD and release.
 
-Robot has 100 stamina. A punch costs 30, a manual grab 45 and Rush 65. After 0.95 seconds of rest you recover 21 per second, including while flying in other forms.
+### Shared CORE
+
+Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE. Recharge from empty takes 90 seconds of simulation time. Each kill or successful dodge adds two percentage points, up to 100%. Switching forms preserves CORE. The missile rack recharges separately.
+
+| Action | CORE cost | Timing and effect |
+| --- | ---: | --- |
+| Jet Afterburner | 10% per second | Hold Burn for up to 400 km/h with wider turns. Release to resume cruise. |
+| Jet Warp | 100% | Hold at least 0.5 seconds. Aim during two seconds of slow motion, then release for a 1.5 second dash at 1,200 km/h. Break locks and damage enemies you pass through. |
+| Hybrid Nova | 100% | Hold to preview a 100 m blast around a visible target within 220 m. Red means you are in range of your own blast. Release to launch. Damage falls with distance. |
+| Robot Grab / Rush | 12% / 24% | Hold Grab to aim a manual throw or use Rush to mark up to two targets. |
+| EMP in any form | 75% | Within 120 m, silence enemy weapons and slow enemies to one third speed for five seconds. Incoming missiles caught in the pulse lose their lock. |
 
 ## Play
 
@@ -43,7 +57,7 @@ The standalone `index.html` includes the game and its textures. After installing
 
 Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold speed. Jet has a minimum of 35 km/h. Hybrid and Robot can brake to zero. On a keyboard, use ↑ and ↓ for 5 km/h steps, Space for full throttle and Left Shift to brake.
 
-Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to hold your new heading and nose angle. Tilt steering resumes from the phone position at release.
+Tilt steering pauses while Focus tracks a rival. The left stick still works. Releasing focus uses the current phone position as neutral. Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to hold your new heading and nose angle. Tilt steering resumes from the phone position at release.
 
 In Flight, tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
 
@@ -59,7 +73,7 @@ Open **Controller** from the title or pause screen to see the live Xbox or PlayS
 
 - Use the D-pad to move through menus and A / ✕ to select. Menu / Options starts, pauses or resumes play.
 - The left stick steers in flight, in hover and on foot. The right stick controls the camera. Push it up to look up. Pull the left stick down to climb by default. In flight, releasing the right stick holds your view. Releasing the left stick holds your course. Click the left stick to reverse, the right stick to focus. Use D-pad down to select the next target. Left and right switch forms in the order Jet → Hybrid → Robot → Jet.
-- Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or grabs in airborne Robot. LB / L1 lands or launches.
+- Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. LB / L1 deploys Anti. D-pad up toggles landing and launch.
 
 ## Practice
 

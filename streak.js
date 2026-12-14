@@ -17,6 +17,12 @@ export function streak(glow,hostile){
  const [z,r,c]=profile[j],[start,a]=profile[j-1]
  paint(new T.CylinderGeometry(r,a,z-start,10,1,true).rotateX(Math.PI/2).translate(0,0,(start+z)/2),c)
  }
+ if(!hostile){
+ for(const z of [-.38,-.32,-.08,.08,.33]){
+ paint(new T.CylinderGeometry(.14,.14,.014,16).rotateX(Math.PI/2).translate(0,0,z),z<0?ink:0xe29647)
+ }
+ paint(new T.TorusGeometry(.106,.018,6,16).translate(0,0,-.605),0xa2acb4)
+ }
  const bodyVertices=pieces.reduce((n,p)=>n+p.attributes.position.count,0)
  for(let j=0;j<4;j++){
  const shape=new T.Shape([[-.53,.12],[-.58,.287],[-.45,.287],[-.186,.12]].map(([z,y])=>new T.Vector2(-z,y)))

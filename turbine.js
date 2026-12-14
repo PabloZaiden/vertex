@@ -66,6 +66,13 @@ function soundstage(ctx,sounds){
  return travel*(4*b+1.45*m+.44*a+.14*Math.sin(tau*(180*u+570*u*u)))+
  6*b*Math.exp(-27*Math.abs(u-.32))
  })
+ render('ignition',1.65,(t,b,m,a,ch)=>{
+ const body=(1-Math.exp(-80*t))*Math.exp(-3.7*t)
+ const crack=Math.exp(-42*t)
+ const wash=Math.exp(-5*Math.abs(t-.23-ch*.02))
+ return body*(17*b+2.9*m+.34*a)+crack*(4*m+1.4*a)+wash*(5*b+1.4*m+.28*a)
+ +.47*body*Math.sin(tau*(62*t+1.5*(1-Math.exp(-38*t))))
+ })
  render('pressure',1.3,(t,b,m,a,ch)=>
  (11*b+2*m+.3*a)*Math.exp(-4.8*t)+.7*Math.sin(tau*(41*t+2.2*(1-Math.exp(-36*t))))*Math.exp(-9*t)
  +m*Math.exp(-9*Math.abs(t-.21-ch*.05)))
@@ -131,7 +138,7 @@ export function turbine(ctx){
  const wind=play('wind',0,1,0,0,0,true),core=play('core',0,1,0,0,0,true)
  const strain=play('strain',0,1,0,0,0,true)
  let gripping=false,lastWarning=-Infinity
- function update(running,speed,turn,grip){
+ function update(running,speed,turn,grip,boost=0){
  const now=ctx.currentTime
  if(muted===running){
  muted=!running
@@ -145,8 +152,8 @@ export function turbine(ctx){
  if(gripping&&!held&&grip?.phase==='idle')play('vent',.14,1.18)
  gripping=held
  for(const [layer,level,pitch,time] of [
- [wind,.012+.147*v+.028*Math.abs(turn),.56+.58*v,.13],
- [core,.033+.16*v,.63+.68*v,.115],
+ [wind,.012+.147*v+.058*boost+.028*Math.abs(turn),.56+.58*v,.13],
+ [core,.033+.16*v+.09*boost,.63+.68*v+.12*boost,.115],
  [strain,held?.072+.138*load:0,.69+.62*load,held?.048:.021]
  ]){
  layer.level.gain.setTargetAtTime(level,now,time)
@@ -157,18 +164,15 @@ export function turbine(ctx){
  // With twenty launches the last group still starts in the final 110 ms.
  function departure(count,anti=false){
  count=Math.max(1,Math.min(20,count))
- const stride=Math.max(1,Math.ceil(count/6))
- const level=(anti?.39:.68)/Math.sqrt(Math.ceil(count/stride))
+ const level=anti?.34:.54
+ play('pressure',level*.86,.91,0,0,580)
+ // One continuous low roar under alternating short mechanical transients.
+ play('ignition',level,.91*vary(),-.12,0,820)
+ if(count>4)play('ignition',level*.64,.79,.18,(count-1)*.024,650)
+ const stride=Math.ceil(count/5)
  for(let i=0;i<count;i+=stride){
  const side=i/stride%2?1:-1
- const delay=i*.036,pan=side*(anti?.47:.26)
- const pitch=(anti?1.42:1.03)*vary()
- const voice=play(choose('depart',2),level,pitch,pan,delay)
- if(!voice)break
- const t=ctx.currentTime+delay
- voice.source.playbackRate.setValueAtTime(pitch,t+.045)
- voice.source.playbackRate.exponentialRampToValueAtTime(pitch*.63,t+.58)
- voice.panner?.pan.linearRampToValueAtTime(side*.86,t+.49)
+ play(choose('depart',2),level*.29/Math.sqrt(count/stride),.73*vary(),side*.51,i*.036,1200)
  }
  }
  const vary=()=>.94+Math.random()*.12
@@ -224,6 +228,9 @@ export function turbine(ctx){
  case 'jump':play('swipe',.34,1.32);break
  case 'roll':play('swipe',.52,.72,side*.6);break
  case 'return':play(choose('latch'),.45,1.38);play('drive',.48,1.33,side,.065);break
+ case 'novaBlast':play('pressure',.92,.66);play('rubble',.69,.67,.2,.15);play('ignition',.54,.59,-.28,.08);break
+ case 'warp':play('pressure',.74,.87);play('rush',.6,.72,-.32,.12);break
+ case 'emp':play('slide',.6,.57);play('pressure',.47,1.1);break
  case 'launch':departure(1);break
  case 'salvo':departure(side||1);break
  case 'intercept':departure(side,true);break

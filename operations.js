@@ -19,7 +19,7 @@ export function operations(api){
  for(const button of document.querySelectorAll('[data-drill]'))button.setAttribute('aria-pressed',button.dataset.drill===data.drill)
  $('record').textContent=data.drill?'PRACTICE   /   '+data.drill.toUpperCase():'SKYBREAK   /   TRANSFORM'
  $('info').textContent=drills[data.drill]||'Hold Missiles to mark, release to fire. Anti uses one shared missile per threat. Focus tracks within 1,200 m in any direction.'
- $('tip').textContent='G Form · F Gun/Punch · H Grab · E Missiles/Rush · R Anti · Q Dodge'
+ $('tip').textContent='G Form · F Burn/Gun · H Warp/Nova/Grab · V EMP · E Missiles/Rush · R Anti · Q Dodge'
  }
  function init(){
  $('objective').hidden=!data.drill
@@ -50,7 +50,7 @@ export function operations(api){
  return
  }
  if(time>=nextAttack){
- const ready=foes.filter(f=>f.active&&!f.grabbed&&!f.stun&&api.blocked(pos,f.g.position)===1)
+ const ready=foes.filter(f=>f.active&&!f.disabled&&!f.grabbed&&!f.stun&&api.blocked(pos,f.g.position)===1)
  if(!ready.length)return
  const count=Math.min(ready.length,1+round%3)
  const attackers=ready.slice(0,count)
@@ -63,8 +63,8 @@ export function operations(api){
  $('scan').onclick=()=>api.transform(1)
  $('prevForm').onclick=()=>api.transform(-1)
  $('objective').onclick=()=>{api.release();api.restart()}
- $('stance').onclick=()=>{api.robot();pilot.land()}
- $('jump').onclick=pilot.jumpUp
+ $('stance').onclick=()=>{if(api.robot())pilot.land()}
+
  function select(drill=null){
  if(data.drill===drill)return
  if(drill)lastDrill=drill

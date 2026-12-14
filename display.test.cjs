@@ -34,20 +34,24 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {padGuide} from '
  const guide=document.getElementById('padGuide')
  if(!guide.clientHeight||guide.scrollWidth>guide.clientWidth||guide.scrollHeight>guide.clientHeight+1)throw Error('Clipped diagram '+innerWidth)
  const binding=i=>document.querySelector('.padGroup [data-key="'+i+'"]').textContent
- if(binding(1)!==(layout==='ps'?'○':'B')+'Dodge'||binding(4)!==(layout==='ps'?'L1':'LB')+'Land / launch')throw Error('Wrong dodge or landing label')
+ if(binding(1)!==(layout==='ps'?'○':'B')+'Dodge'||binding(4)!==(layout==='ps'?'L1':'LB')+'Anti-missiles'||binding(12)!=='↑Land / launch')throw Error('Wrong dodge, anti or landing label')
  if(document.querySelector('#padArt [data-key="5"] text').textContent!==(layout==='ps'?'R1':'RB'))throw Error('Wrong diagram bindings')
  },layout)
  }
  }
  await page.tap('#padBack')
  await page.evaluate(()=>{
- for(const id of ['hud','jump','grab','pad','atlas','scan'])document.getElementById(id).hidden=false
+ for(const id of ['hud','cycle','grab','pad','atlas','scan'])document.getElementById(id).hidden=false
  document.getElementById('menu').hidden=true
  })
+ for(const action of ['grab','special']){
+ await page.evaluate(action=>{
+ for(const id of ['grab','special'])document.getElementById(id).hidden=id!==action
+ },action)
  for(const [width,height] of [[844,390],[740,360],[640,320],[568,320],[480,320],[390,844],[320,568]]){
  await page.setViewportSize({width,height})
- await page.evaluate(()=>{
- const left=['lever','pad','reverse','dodge','focus','stance','jump'],right=['fire','hit','nova','scan','prevForm','grab']
+ await page.evaluate(action=>{
+ const left=['lever','pad','reverse','dodge','focus','stance','cycle'],right=['fire','hit','nova','scan','prevForm',action,'emp']
  const focus=document.getElementById('focus').getBoundingClientRect(),lever=document.getElementById('lever').getBoundingClientRect()
  if(focus.left-lever.right>36||focus.bottom<lever.top||focus.top>lever.bottom)throw Error('Focus too far from throttle')
  const items=[]
@@ -60,7 +64,8 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {padGuide} from '
  items.push([id,r])
  if(!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))fail('cannot tap center')
  }
- })
+ },action)
+ }
  }
  console.log('OK — mobile controls in landscape and portrait')
  console.log('OK — fullscreen, exit and simulated gestures')

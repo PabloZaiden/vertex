@@ -44,7 +44,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  cue('launch')
  }
  function fire(f,swarm=false){
- if(shots.length>=(swarm?3:1))return false
+ if(f.disabled>0||shots.length>=(swarm?3:1))return false
  const s=pool.find(item=>!shots.includes(item))
  if(!s)return false
  const start=f.g.position.clone()
@@ -76,6 +76,16 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  s.returning=true;s.evaded=true;s.victim=victim
  s.start=s.g.position.clone()
  s.bend.set(0,2,0);s.life=s.t=.46
+ }
+ function disrupt(range=Infinity){
+ for(const s of [...shots]){
+ if(s.evaded||s.returning||s.g.position.distanceTo(pilotPosition)>range&&(!s.airborne||s.source.g.position.distanceTo(pilotPosition)>range))continue
+ if(!s.airborne){drop(s);continue}
+ s.evaded=true;s.zone=s.flare=null;s.t=.75
+ s.escape=new V(0,0,155).applyQuaternion(s.g.quaternion)
+ if(s.source.locking===s)s.source.locking=null
+ }
+ danger.visible=false
  }
  function avoid(side=1,velocity=new V()){
  const dodgeWindow=windowSize()
@@ -163,5 +173,5 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  attr.needsUpdate=true
  }
  }
- return {model:pool[0].g,fire,returnShot,avoid,update,clear(){for(const s of [...shots])drop(s)}}
+ return {model:pool[0].g,fire,returnShot,avoid,disrupt,update,clear(){for(const s of [...shots])drop(s)}}
 }

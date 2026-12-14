@@ -10,7 +10,7 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  reset(keepMode=false){
  pointer=null;state.x=state.y=lost=lookTime=0
  if(!keepMode||!state.pinned)state.target=null
- if(!keepMode){state.auto=state.pinned=state.free=false}
+ if(!keepMode){state.auto=autoMode();state.pinned=state.free=false}
  sync()
  },
  release(){pointer=null},

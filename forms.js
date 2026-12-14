@@ -5,21 +5,20 @@ export const forms=[
  {name:'HYBRID',speed:135,turn:1.21,hover:10,rack:20,dodge:1,recovery:1.48},
  {name:'ROBOT',speed:90,turn:2.04,hover:8,rack:6,dodge:1.4,recovery:.94}
 ]
-export const punchCost=30,grabCost=45,rushCost=65,rushRange=110
-
-export function stamina(){
- let value=100,rest=0
+export const grabCost=12,rushCost=24,rushRange=110
+export const coreCost={warp:100,nova:100,emp:75,burn:10}
+export function core(){
+ let value=50
+ const add=n=>{value=Math.min(100,value+n)}
  return {
  get value(){return value},
- reset(){value=100;rest=0},
+ reset(practice=false){value=practice?100:50},
  spend(n){
- if(value<n)return false
- value-=n;rest=.95
+ if(value+1e-8<n)return false
+ value=Math.max(0,value-n)
  return true
  },
- recover(dt){
- rest=Math.max(0,rest-dt)
- if(!rest)value=Math.min(100,value+dt*21)
- }
+ reward(){add(2)},
+ recover(dt){add(dt*100/90)}
  }
 }

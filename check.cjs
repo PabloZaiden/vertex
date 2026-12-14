@@ -44,7 +44,7 @@ await p.evaluate(async()=>{
 })
 await p.tap('#scan');await press('fire')
 await p.waitForFunction(()=>document.querySelector('#score').textContent.includes('1 KILL'),null,{timeout:120000})
-console.log('Automatic centering and melee OK')
+console.log('Automatic centering and Robot gun OK')
 await p.mouse.up()
 await p.tap('#scan')
 const bar=await p.locator('#throttle').boundingBox()
