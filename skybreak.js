@@ -362,6 +362,7 @@ export function skybreak(api){
  for(const line of tracers){line.visible=false;line.life=0}
  for(const {g} of sparks)g.visible=false
  warning.hidden=true
+ for(const mark of tracersHUD)mark.hidden=true
  frame.reset(mode)
  document.body.classList.add('sky')
  $('fire').hidden=mode===0
@@ -406,9 +407,29 @@ export function skybreak(api){
  api.message(incoming.some(s=>s.t<=s.flare.duration)?'TOO CLOSE  /  DODGE':(incoming.some(s=>!s.airborne)?'ANTI READY  ×':'INTERCEPTING  ×')+incoming.length)
  }
  const marker=new V(),warning=$('skyLocks')
+ // Small, open brackets follow the projectile itself at phone resolution.
+ const tracersHUD=Array.from({length:3},()=>{
+ const mark=document.createElement('div')
+ mark.className='approach';mark.hidden=true
+ $('hud').append(mark)
+ return mark
+ })
  function threats(){
  const active=shots.filter(s=>!s.evaded)
  const urgent=s=>s.t<=(s.flare?s.flare.duration-s.flare.elapsed:dodgeWindow)
+ tracersHUD.forEach((mark,i)=>{
+ const shot=shots[i]
+ mark.hidden=true
+ if(!shot?.airborne)return
+ const point=shot.g.position,d=cam.position.distanceTo(point)
+ marker.copy(point).project(cam)
+ if(d<9||Math.abs(marker.x)>1||Math.abs(marker.y)>1||Math.abs(marker.z)>1||blocked(cam.position,point)<1)return
+ mark.style.left=(50+marker.x*50)+'%'
+ mark.style.top=(50-marker.y*50)+'%'
+ mark.style.opacity=T.MathUtils.smoothstep(d,9,18)*(shot.evaded?.48:1)
+ mark.classList.toggle('covered',!!shot.flare)
+ mark.hidden=false
+ })
  warning.hidden=!active.length
  if(!warning.hidden){
  marker.copy(pos).project(cam)

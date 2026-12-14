@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## Skybreak · Lectura del misil y cámara de evasión · 14 de diciembre de 2026
+
+Practice → Defense conserva tres segundos de aviso. Anti se puede reservar desde el lock inicial. El misil sale al segundo, acelera durante dos segundos y admite Dodge en los últimos 1,5 s. El rombo pasa de ámbar punteado a sólido durante el vuelo inicial y a rojo al entrar en la ventana de evasión sin cobertura. Los arcos de seguimiento se desvanecen de cerca. Una evasión efectiva reduce la velocidad de simulación al 24 % y la recupera gradualmente durante el último tramo de un segundo de cámara lenta. El encuadre se acerca al protagonista salvo con movimiento reducido.
+
+Pasaron build, encounters.test.mjs, skybreak.test.cjs y combat.test.cjs. Se comprobó la transición de zoom y su recuperación con pasos de 1/60 s y se revisaron capturas de Defense en Chromium. Pendiente probar en teléfono físico el contraste de la estela en distintos fondos y el paso cercano con Jet a fondo.
+
 ## Skybreak · Aviso y evasión de misiles · 14 de diciembre de 2026
 
 En Practice → Defense, el aviso de tres segundos comprende dos con rombo ámbar y uno de vuelo visible. La posición de salida se toma del rival al lanzar. Anti durante el aviso reserva munición de inmediato y dispara al salir el misil. Si el rival cae o es agarrado antes de lanzar, el aviso se cancela. La munición reservada sigue la recarga normal. Dodge antes del rojo mantiene el seguimiento. Dentro del último segundo rompe cada lock elegible, aplica una pausa parcial de 240 ms y deja pasar el misil sin explosión. Las amenazas cubiertas muestran cian salvo que ya sea tarde para interceptar.

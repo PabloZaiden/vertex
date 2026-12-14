@@ -1,18 +1,19 @@
 import {streak} from './streak.js'
 import * as T from 'three'
 const V=T.Vector3
-export const dodgeWindow=1
+export const dodgeWindow=1.5
+const flightTime=2
 // Procedural game assets shared by all hostile flights.
 export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,burst,blocked}){
  const prefab=streak(glow,true)
  const ribbon=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 v;void main(){float t=v.y;float w=1.-abs(v.x*2.-1.);gl_FragColor=vec4(mix(vec3(.74,.7,.63),vec3(1.,.39,.06),pow(t,6.)),t*w*.88);}`})
+ fragmentShader:`varying vec2 v;void main(){float t=v.y;float w=1.-abs(v.x*2.-1.);gl_FragColor=vec4(mix(vec3(.42,.37,.33),vec3(1.,.45,.09),pow(t,4.)),sqrt(t)*w*.97);}`})
  const pool=Array.from({length:3},()=>{
  const g=new T.Group(),model=prefab.clone(),tail=new T.Mesh(new T.PlaneGeometry(1,1,1,19),ribbon)
  tail.frustumCulled=false;g.add(model)
  scene.add(tail);tail.visible=false
- return {g,tail,history:Array.from({length:20},()=>new V())}
+ return {g,tail,beacon:glow(g,0,0,-.76,1.4,0xff6326),history:Array.from({length:20},()=>new V())}
  })
  const danger=new T.Group();danger.visible=false;scene.add(danger)
  const warning=new T.MeshBasicMaterial({color:0xff561e,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})
@@ -40,7 +41,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  f.locking=null
  f.recoil=.22
  if(f.rig)f.rig.pass=f.type===4?1.26:.92
- cue('alert')
+ cue('launch')
  }
  function fire(f,swarm=false){
  if(shots.length>=(swarm?3:1))return false
@@ -56,8 +57,8 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  }
  }
  const sign=f.side||1
- const bend=new V(sign*3,2+f.id%3,sign*2).applyQuaternion(f.g.quaternion)
- Object.assign(s,{flare:null,source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:dodgeWindow,airborne:false,evaded:false})
+ const bend=new V(sign*6,6+f.id%3,sign*2).applyQuaternion(f.g.quaternion)
+ Object.assign(s,{flare:null,source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:flightTime,airborne:false,evaded:false})
  s.g.position.copy(start);s.g.quaternion.copy(f.g.quaternion)
  s.g.visible=s.tail.visible=false;scene.add(s.g)
  f.locking=s
@@ -76,7 +77,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  s.start=s.g.position.clone()
  s.bend.set(0,2,0);s.life=s.t=.46
  }
- function avoid(side=1){
+ function avoid(side=1,velocity=new V()){
  let escaped=false
  for(const s of shots){
  if(s.evaded||s.t>dodgeWindow||s.t<=0)continue
@@ -87,9 +88,11 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  const lateral=new V(-delta.z,0,delta.x).normalize()
  if(!lateral.lengthSq())lateral.set(1,0,0)
  delta.addScaledVector(lateral,side*2.8)
- const speed=Math.max(85,delta.length()/Math.max(.12,s.t))
- s.escape=delta.setLength(speed)
- s.t=Math.min(.96,s.t+.44)
+ // Put the flyby inside the slowed roll. Preserve the pilot's velocity
+ // at release so a fast Jet doesn't outrun the entire close-up.
+ const passTime=T.MathUtils.clamp(s.t*.4,.095,.225)
+ s.escape=delta.multiplyScalar(1/passTime).add(velocity)
+ s.t=passTime+.42
  s.evaded=escaped=true
  s.flare=null
  danger.visible=false
@@ -100,12 +103,16 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  const right=new V().setFromMatrixColumn(cam.matrixWorld,0)
  for(const s of [...shots]){
  s.t-=dt
- // The first two seconds are a lock only. Follow the source until release.
+ // The opening second is a lock only. Follow the source until release.
  if(!s.airborne){
  if(s.source.h<=0||s.source.grabbed){drop(s);continue}
- if(s.t>dodgeWindow+1e-8){s.g.position.copy(s.source.g.position);continue}
- s.t=Math.min(dodgeWindow,s.t)
+ if(s.t>flightTime+1e-8){s.g.position.copy(s.source.g.position);continue}
+ s.t=Math.min(flightTime,s.t)
  launch(s)
+ }
+ if(!s.evaded&&s.t<=dodgeWindow+1e-8&&s.t+dt>dodgeWindow+1e-8){
+ s.t=Math.min(s.t,dodgeWindow)
+ if(!s.flare)cue('alert')
  }
  const prev=s.g.position.clone()
  if(s.flare&&!s.evaded){
@@ -116,12 +123,13 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  }
  }
  const u=Math.min(1,1-s.t/s.life)
- const n=s.returning?u:u*(.64+.36*u)
+ const n=s.returning?u:u*(.38+.62*u)
+ const arc=s.returning?n:u
  if(s.zone){
  warning.opacity=.68+.29*Math.sin(n*n*47)
  timer.scale.setScalar(1-n)
  }
- const point=s.returning?s.start.clone().lerp(s.victim?.g.position||s.source.g.position,n).addScaledVector(s.bend,Math.sin(Math.PI*n)):s.evaded?prev.clone().addScaledVector(s.escape,dt):s.start.clone().lerp(s.zone||pos,n).addScaledVector(s.bend,Math.sin(Math.PI*n))
+ const point=s.returning?s.start.clone().lerp(s.victim?.g.position||s.source.g.position,n).addScaledVector(s.bend,Math.sin(Math.PI*arc)):s.evaded?prev.clone().addScaledVector(s.escape,dt):s.start.clone().lerp(s.zone||pos,n).addScaledVector(s.bend,Math.sin(Math.PI*arc))
  const limit=blocked(prev,point)
  if(limit<1){if(!s.evaded)burst(prev.lerp(point,limit));drop(s);continue}
  if(point.distanceToSquared(prev)>.000001)s.g.lookAt(point)
@@ -135,13 +143,18 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  drop(s);continue
  }
  const fade=s.evaded?T.MathUtils.smoothstep(s.t,0,.19):1
- s.g.scale.setScalar(fade*T.MathUtils.smoothstep(point.distanceTo(cam.position),.35,2.5))
+ // Keep the hot exhaust visible at range without inflating the hull up close.
+ const distance=point.distanceTo(cam.position)
+ const range=T.MathUtils.smoothstep(distance,6,90)
+ s.g.scale.setScalar(fade*(1+.38*range)*T.MathUtils.smoothstep(distance,.35,2.5))
+ s.beacon?.scale.setScalar(1.2+Math.min(distance,160)*.074)
+
  const attr=s.tail.geometry.attributes.position
  const path=s.history
  for(let i=path.length-1;i>0;i--)path[i].lerp(path[i-1],1-Math.exp(-dt*50))
  path[0].copy(point)
  for(let i=0;i<path.length;i++){
- const v=path[i],w=fade*(.037+.006*i)
+ const v=path[i],w=fade*(.067+.011*i)*(1+2*range)
  for(const sign of [-1,1])attr.setXYZ(i*2+(sign+1)/2,v.x+sign*w*right.x,v.y+sign*w*right.y,v.z+sign*w*right.z)
  }
  attr.needsUpdate=true

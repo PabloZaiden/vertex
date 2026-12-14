@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={get slow(){return focusTime},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -36,7 +36,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  if(!a.rig.wings.every(w=>w.signal.visible))throw Error('Manta warning')
  a.wind=.001;fly()
  if(a.rig.pass||!a.locking)throw Error('Manta must wait for launch')
- for(let i=0;i<120;i++)api.hostile.update(1/60,pos,api.cam,()=>{})
+ for(let i=0;i<60;i++)api.hostile.update(1/60,pos,api.cam,()=>{})
  if(!a.rig.pass||a.locking)throw Error('Manta pass')
  hitEnemy(a,3)
  const w=a.rig.broken
@@ -219,6 +219,13 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.tap('#dodge');await step(2)
  assert.ok(await p.isHidden('#skyLocks'))
  assert.ok(await p.evaluate(()=>api.shots.length===1&&api.shots[0].evaded&&api.slow>0&&api.sky.ammo===19))
+ await p.evaluate(()=>{
+ const before=api.cam.fov
+ api.frames(30)
+ if(api.slow<.49||api.cam.fov>before-6)throw Error('Dodge slow motion / zoom')
+ api.frames(31)
+ if(api.slow>0||api.cam.fov<before-2)throw Error('Dodge camera recovery')
+ })
  await step(55)
  await p.evaluate(()=>{const {foes,pos,orbit}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=80;orbit.pin(foes[0]);api.step(24)})
  await p.keyboard.down('f');await step(26);await p.keyboard.up('f')

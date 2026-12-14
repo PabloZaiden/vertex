@@ -30,6 +30,9 @@ export function mount(){
  .hitConfirm[data-hit=kill]{width:42px;height:42px;color:#ff7551;border:1px solid currentColor;border-radius:50%}
  #skyLocks{position:absolute;transform:translate(-50%,-46px);display:flex;gap:6px;pointer-events:none;z-index:3}
  #skyLocks i{width:10px;height:10px;transform:rotate(45deg);border:2px solid currentColor;color:#ff463d;background:#220815af;box-shadow:0 0 3px #14070a,inset 0 0 0 1px #280c10}
+ #hud .approach{position:absolute;z-index:5;pointer-events:none;width:18px;height:14px;transform:translate(-50%,-50%);border-radius:46%;border-inline:2px solid #ff3d16;filter:drop-shadow(0 0 1px #240800) drop-shadow(0 0 2px #ff8756)}
+ #hud .approach.covered{border-color:#67faff}
+ #skyLocks .live{color:#ffab36}
  #skyLocks .pending{color:#ffc44d;border-style:dashed}
  #skyLocks .cover{color:#56faff}
  #skyLocks .urgent{background:#ff3329;animation:skyUrgent .16s infinite alternate}

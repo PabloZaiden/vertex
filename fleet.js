@@ -377,7 +377,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  f.g.quaternion.slerp(facing,1-Math.exp(-dt*6))
  f.hull.rotation.z=Math.sin(time*1.8+f.id)*.11+f.stun*1.45+f.velocity.dot(side)*.014
  f.hull.rotation.x=f.stun*1.17
- const charge=f.locking ? .58+.42*T.MathUtils.smoothstep(2-f.locking.t,0,1) : Math.max(0,f.wind>0?1-f.wind/spec.delay:0)
+ const charge=f.locking ? .58+.42*T.MathUtils.smoothstep(3-f.locking.t,0,1) : Math.max(0,f.wind>0?1-f.wind/spec.delay:0)
  // Let the arms return over several frames while warning lights shut off instantly.
  f.poseCharge=charge>0?charge:T.MathUtils.damp(f.poseCharge||0,0,11,dt)
  const power=f.poseCharge

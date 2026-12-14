@@ -1,3 +1,4 @@
+import {dodgeWindow} from './hostiles.js'
 const tau=Math.PI*2
 const labels=['AHEAD','FRONT RIGHT','RIGHT','REAR RIGHT','BEHIND','REAR LEFT','LEFT','FRONT LEFT']
 export function radar(canvas,alert,warning){
@@ -47,7 +48,7 @@ export function radar(canvas,alert,warning){
  const name=labels[(Math.round(a*8/tau)%8+8)%8]
  warning.style.transform='rotate('+a+'rad)'
  alert.textContent=(lead.zone?'BLAST ZONE':lead.airborne?'MISSILE':'LOCK')+(count>1?' ×'+count:'')+'  ·  '+name+'  '+Math.max(.1,lead.t).toFixed(1)+' s'
- alert.classList.toggle('urgent',lead.airborne&&!lead.flare)
+ alert.classList.toggle('urgent',lead.t<=dodgeWindow&&!lead.flare)
  }else alert.textContent=''
  return count>0
  }

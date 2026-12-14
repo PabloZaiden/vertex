@@ -490,7 +490,7 @@ throttle.oninput=()=>{setCruise(throttle.value)}
 function reset(){
  throttle.max=270;setCruise(50)
  tiltPitch=null;footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
- shock.visible=false;shockTime=focusTime=0;debris.clear();fleetFX.clear();fragments.reset();motion.reset()
+ shock.visible=false;shockTime=focusTime=dodgeTime=0;debris.clear();fleetFX.clear();fragments.reset();motion.reset()
  pulse.reset();director.reset();hostile.clear();pilot.reset();grab.reset()
  for(let a of [foes,fx]){a.forEach(o=>scene.remove(o.g));a.length=0}
  $('contacts').replaceChildren()
@@ -844,7 +844,16 @@ import {flightDamage} from './flight-damage.js'
 const wreckFloor=(p,h)=>pilot.floor(p,h)
 const debris=wreckage(scene,wreckFloor)
 const fleetFX=flightDamage({scene,smoke:smokeFX,burst,debris,blocked,floor:wreckFloor})
-let focusTime=0
+let focusTime=0,dodgeTime=0
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+// Run on the render clock so the slow motion lasts a real second.
+function simulationDelta(dt){
+ const normal=1-.6*T.MathUtils.smoothstep(focusTime,0,.19)
+ const dodge=1-.76*T.MathUtils.smoothstep(dodgeTime,0,.22)
+ focusTime=Math.max(0,focusTime-dt)
+ dodgeTime=Math.max(0,dodgeTime-dt)
+ return dt*Math.min(normal,dodge)
+}
 function openGuard(f){
  f.open=2.6;f.pressure=0;f.wind=0;f.pounce=0;f.stun=.43;f.ready=false
  if(f===previous||f===orbit.target){
@@ -967,9 +976,11 @@ function dodge(){
  roll=rollDuration;recovery=Math.max(rollDuration,(sky.mode===1?.85:1.16)/ops.agility)
  const sidestep=foes.some(f=>f.type===7&&(f.wind>0&&f.wind<.55||f.pounce>0)&&f.g.position.distanceTo(pos)<16)
  const threatened=shots.some(s=>!s.evaded)
- const escaped=hostile.avoid(rollSide)
+ const velocity=new V(0,0,-speed).applyEuler(new T.Euler(pitch,yaw,0,'YXZ'))
+ const escaped=hostile.avoid(rollSide,velocity)
  if(escaped||sidestep){
- focusTime=escaped?.24:.31
+ if(escaped)dodgeTime=1
+ else focusTime=.31
  recovery=rollDuration;armor=rollDuration+2.7
  cool=0
  if(chain>0)chain=Math.max(4,chain)
@@ -1165,7 +1176,13 @@ function view(orient=true){
  cam.quaternion.copy(base)
  }
  cam.position.x+=Math.sin(time*141)*shake;cam.position.y+=Math.cos(time*193)*shake
- cam.fov=59+5*envelope(roll)+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
+ const closeup=reducedMotion.matches?0:T.MathUtils.smoothstep(1-dodgeTime,0,.15)*T.MathUtils.smoothstep(dodgeTime,0,.24)
+ if(closeup){
+ const base=cam.quaternion.clone()
+ cam.lookAt(pos)
+ cam.quaternion.slerp(base,1-.64*closeup)
+ }
+ cam.fov=59-10*closeup+5*envelope(roll)*(1-closeup)+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
 }
 const cameraRay=new V(),toEnemy=new V()
@@ -1528,9 +1545,7 @@ function frame(now){
  pad.poll(dt)
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
  if(playing){
- const ratio=1-.6*T.MathUtils.smoothstep(focusTime,0,.19)
- focusTime=Math.max(0,focusTime-dt)
- body.position.y=0;tick(dt*ratio)
+ body.position.y=0;tick(simulationDelta(dt))
  }
  else if(!time){
  const small=app.clientWidth<581

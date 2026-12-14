@@ -4,7 +4,7 @@ const drills={
  squad:'Face all five enemy types. Watch their wings before they strike. Eclipse shifts gears at half health.',
  flight:'Explore without enemies. Cycle through Jet, Hybrid and Robot. Land on a street or rooftop and launch again.',
  combat:'Three moving targets. Hold Missiles to spread locks. Switch to Robot near the lead target to punch or grab.',
- defense:'Face waves of one, two and three missiles. Tap Anti on amber or Dodge in the final second when the diamond turns red.'
+ defense:'Face waves of one, two and three missiles. Tap Anti on amber or Dodge in the last 1.5 seconds when the diamond turns red.'
 }
 export function operations(api){
  const {foes,pos,locomotion:pilot}=api,env=scenery(api)
