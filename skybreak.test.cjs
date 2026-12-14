@@ -311,6 +311,41 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  tilt(30,-44)
  if(api.axes().some(Boolean)||document.getElementById('hud').hidden)throw Error('Recenter in flight')
  })
+ // Resume tilt from the attitude left by the touch stick, even if the
+ // phone moved while the finger was down.
+ const orient=(beta,gamma)=>p.evaluate(([beta,gamma])=>{
+ window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta,gamma}))
+ },[beta,gamma])
+ for(const mode of [1,2,0]){
+ await p.evaluate(mode=>{api.sky.change(mode);api.setCruise(80);api.step(45)},mode)
+ const stick=await point('#pad',7,10)
+ stick.y+=24
+ await touch('touchStart',[stick])
+ await orient(17,-32)
+ await step(23)
+ const held=await p.evaluate(()=>[api.yaw(),api.pitch()])
+ await touch('touchEnd',[])
+ await orient(17,-32)
+ await step(60)
+ assert.deepEqual(await p.evaluate(()=>[api.yaw(),api.pitch()]),held,'Gyro handoff '+mode)
+ await orient(17,-49)
+ await step(18)
+ assert.ok(Math.abs(await p.evaluate(()=>api.pitch())-held[1])>.04,'Tilt resumes '+mode)
+ await orient(17,-32)
+ await step(80)
+ assert.ok(Math.abs(await p.evaluate(()=>api.pitch())-held[1])<.01,'Tilt neutral '+mode)
+ }
+ await p.keyboard.press('Escape')
+ await p.tap('#touch')
+ await p.evaluate(()=>{api.sky.change(1);api.setCruise(80);api.step(30)})
+ const noseDown=await point('#pad',8,-9)
+ noseDown.y-=24
+ await touch('touchStart',[noseDown])
+ await step(24)
+ const course=await p.evaluate(()=>[api.yaw(),api.pitch()])
+ await touch('touchEnd',[])
+ await step(60)
+ assert.deepEqual(await p.evaluate(()=>[api.yaw(),api.pitch()]),course,'Touch only handoff')
  assert.deepEqual(errors,[])
  console.log('Skybreak OK')
  }finally{await browser.close()}

@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## Skybreak · Soltar el joystick con gyro · 14 de diciembre de 2026
+
+En vuelo con empuje, al soltar el stick táctil el gyro toma la orientación actual del dispositivo como neutra y conserva el ángulo de la nariz. Al mover el teléfono, la inclinación se aplica desde ese ángulo. Hover, reinicio y Recenter limpian la referencia de inclinación. Se mantiene el mapeo existente.
+
+Antes del ajuste se reprodujo el rebote en Hybrid. Pasaron npm run build, motion.test.mjs y skybreak.test.cjs con eventos táctiles y sensor simulado en las tres formas, incluida la vuelta al neutro y una prueba sin gyro en Hybrid. Se verificó el HTML servido localmente. Falta repetir en Safari físico la secuencia de pasar de hover a vuelo, tirar del stick hacia abajo y soltarlo sin mover el dispositivo.
+
 ## Skybreak · Flota y práctica Squad · 14 de diciembre de 2026
 
 Practice → Squad o `?practice=squad` inicia en Hybrid contra las cinco clases de las oleadas actuales, sin refuerzos. Reaper abre las cuchillas de los hombros y cruza bajo. Wasp bate las alas y trepa. Sentinel frena con los paneles abiertos y retrocede. Manta conserva las pasadas alternadas. Eclipse expande el aro y acelera en la segunda fase. Hay avisos sonoros distintos con las grabaciones ya incluidas, salida desde el brazo, retroceso y escapes que responden a la velocidad. Se conservan los controles, las reservas y el daño base. Los modelos archivados de la campaña quedan fuera de Squad.

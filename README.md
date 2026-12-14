@@ -34,7 +34,7 @@ The standalone `index.html` includes the game and its textures. After installing
 
 Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold speed. Jet has a minimum of 35 km/h. Hybrid and Robot can brake to zero. On a keyboard, use ↑ and ↓ for 5 km/h steps, Space for full throttle and Left Shift to brake.
 
-Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to resume tilt steering.
+Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to hold your new heading and nose angle. Tilt steering resumes from the phone position at release.
 
 In Flight, tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
 

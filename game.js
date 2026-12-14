@@ -489,7 +489,7 @@ $('setSpeed').onpointerdown=e=>{
 throttle.oninput=()=>{setCruise(throttle.value)}
 function reset(){
  throttle.max=270;setCruise(50)
- footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
+ tiltPitch=null;footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
  shock.visible=false;shockTime=focusTime=0;debris.clear();fleetFX.clear();fragments.reset();motion.reset()
  pulse.reset();director.reset();hostile.clear();pilot.reset();grab.reset()
  for(let a of [foes,fx]){a.forEach(o=>scene.remove(o.g));a.length=0}
@@ -509,7 +509,7 @@ function reset(){
  if(!ops.drill)reinforcements()
  else{wave=1;nextWave=Infinity}
 }function message(t){$('msg').textContent=t;notice=2.7}
-let sample,angle,lastReading=0,driveX=0,driveY=0,sound
+let tiltPitch=null,sample,angle,lastReading=0,driveX=0,driveY=0,sound
 import {turbine} from './turbine.js'
 let engine
 function audioStart(){
@@ -538,7 +538,7 @@ function release(){
 }
 let raw,rotationTimer
 function recenter(){
- base=sample=null;ax=ay=0;lastReading=performance.now()
+ tiltPitch=null;base=sample=null;ax=ay=0;lastReading=performance.now()
 }
 function centerPhone(){
  angle=phoneAngle(...raw,screen.orientation?.angle,window.orientation,innerWidth>innerHeight)
@@ -631,7 +631,16 @@ for(const id of ['fire','hit','pad','throttle']){
  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
  if(pointers.get(id)!==e.pointerId)return
  pointers.delete(id);keys[id]=false
- if(id==='pad'){drag=null;jx=jy=driveX=driveY=0;$('stick').style.transform=''}
+ if(id==='pad'){
+ // The stick steers relative to the current nose. Resume motion input
+ // around that same attitude and the phone's current orientation.
+ if(tilt&&cruise>0){
+ tiltPitch=pitch
+ base=sample
+ ax=ay=0
+ }
+ drag=null;jx=jy=driveX=driveY=0;$('stick').style.transform=''
+ }
  if(id==='hit'&&e.type!=='pointerup'){keys.punch=false;sky.cancel()}
  }
 }
@@ -1190,6 +1199,7 @@ function tick(dt){
  bank+=(clamp((hovering?0:driveX)+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
  if(grab.active){orbit.release()}
  else{
+ if(fine)tiltPitch=null
  const touchFlight=!fine&&drag!=null
  const manual=!fine&&(touchFlight||pad.active||!tilt)
  if(manual&&!inputX)driveX=0
@@ -1198,8 +1208,9 @@ function tick(dt){
  // Relative stick travel changes the nose angle, neutral holds it.
  if(!inputY)driveY=0
  pitch=clamp(pitch+driveY*dt*1.42,-1.18,1.18)
- }else if(fine||inputY||!manual&&ay){
- pitch+=((fine?0:driveY*1.04)-pitch)*dt*5
+ }else if(fine||inputY||!manual&&tiltPitch!==null){
+ const target=fine?0:clamp((manual?0:(tiltPitch??0))+driveY*1.04,-1.18,1.18)
+ pitch+=(target-pitch)*dt*5
  }else driveY=0
  }
  if(pilot.ground)speed=0
