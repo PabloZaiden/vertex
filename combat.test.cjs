@@ -179,7 +179,8 @@ function blockedAll(p,q,padding=0,contact=null){
  console.log('OK — 3-target drill, actual missile kill, brief and sustained cover, cloak')
  await page.evaluate(()=>{
  const api=window.test
- document.querySelector('[data-mode=rush]').click()
+ // Exercise the practice controls against a full test wave.
+ Object.assign(api.ops,{mode:'rush',sky:false,drill:null});api.reset()
  api.fly(false);api.hold('brake')
  api.tick(.016)
  })
@@ -559,8 +560,6 @@ function blockedAll(p,q,padding=0,contact=null){
  run(1,14);check($('xbox').getAttribute('aria-pressed')==='true','switch layout')
  run(1,1);run(1,9)
  check(state().playing&&!visible('padGuide'),'resume')
- run(1,8);check(ops.paused&&visible('console'),'map')
- run(1,1);check(!ops.paused,'close map')
  run(2,4);check(test.pilot.landing,'LB / L1 starts landing once')
  run(1);run(1,4);check(!test.pilot.landing,'LB / L1 cancels landing')
  run(1,2);check(pad.hit,'punch')

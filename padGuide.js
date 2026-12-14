@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const xbox=['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS','↑','↓','←','→']
 const play=['✕','○','□','△','L1','R1','L2','R2','Create','Options','L3','R3','↑','↓','←','→']
 const moves=[[6,'Brake'],[7,'Accelerate'],['left','Steer / move'],['right','Camera'],[10,'Turn 180°'],[11,'Focus / free'],[0,'Jump / navigate'],[4,'Land / launch']]
-const actions=[[1,'Dodge'],[5,'Missiles'],[2,'Punch / return'],[3,'Grab / throw'],[12,'Nova'],[13,'Scan'],[14,'Switch target'],[8,'Map'],[9,'Pause']]
+const actions=[[1,'Dodge'],[5,'Missiles'],[2,'Punch / return'],[3,'Grab / throw'],[12,'Nova'],[13,'Scan'],[14,'Switch target'],[9,'Pause']]
 
 function diagram(ps){
  const names=ps?play:xbox
@@ -71,7 +71,7 @@ export function padGuide(){
  .padBar{flex-wrap:wrap;justify-content:center}
  .padBar strong{flex-basis:100%;text-align:center}
  }
- #app.usingPad :is(#menu,#console) :focus{outline:2px solid #ffda85;outline-offset:1px}
+ #app.usingPad #menu :focus{outline:2px solid #ffda85;outline-offset:1px}
  #app.usingPad #hud :is(footer,header button,#atlas){display:none}
  #app:not(.usingPad) #padReadout,#hud.gripping #padReadout{display:none}
  #padReadout{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:var(--edge);font:bold 10px/1.6 monospace;white-space:pre-line;color:#a8faff;text-shadow:0 1px 3px #000;background:#031224a6;padding:5px 9px;border-left:2px solid currentColor;pointer-events:none}
@@ -88,7 +88,7 @@ export function padGuide(){
  $('xbox').setAttribute('aria-pressed',String(!ps))
  $('ps').setAttribute('aria-pressed',String(ps))
  const sky=document.body.classList.contains('sky')
- const air=[[1,'Dodge'],[5,'Gun / punch'],[2,'Missiles'],[3,'Transform'],[12,'Flares'],[13,'Transform'],[14,'Switch target'],[9,'Pause']]
+ const air=[[1,'Dodge'],[5,'Gun / punch'],[2,'Missiles'],[3,'Transform'],[12,'Anti-missiles'],[13,'Transform'],[14,'Switch target'],[9,'Pause']]
  $('padMap').innerHTML=list(sky?moves.map(([i,name])=>[i,i===0?'Grab / jump':i===11?'Auto focus':name]):moves)+diagram(ps)+list(sky?air:actions)
  panel.querySelector('.padTip').textContent=sky?'Hold Missiles to spread · Robot punches up close · Hold Grab to aim':'Hover follows view · Release right stick to hold view · Aim Grab with either stick'
  buttons=[...panel.querySelectorAll('[data-key]')]

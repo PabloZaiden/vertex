@@ -4,7 +4,7 @@ import {salvoCapacity as capacity} from './comets.js'
 const V=T.Vector3
 const $=id=>document.getElementById(id)
 const names=['JET','HYBRID','ROBOT']
-const flareCapacity=8,flareInterval=1.25
+const reloadInterval=4/capacity
 const maxSpeed=[270,160,90],turnSpeed=[1.52,2.5,2.04]
 
 // The same swept wings and twin engine housings fold onto the robot's back.
@@ -110,12 +110,12 @@ export function skybreak(api){
  glow(g,0,0,0,3.4,0xff9331);glow(g,0,0,0,1.7,0xffffda)
  return {g}
  })
- const state={mode:0,ammo:capacity,reload:0,flares:flareCapacity,flare:0,locks:[]}
+ const state={mode:0,ammo:capacity,reload:0,locks:[]}
  let held=false,interval=0,gun=0,round=0
  function cancel(){held=false;interval=0;state.locks.length=0}
  function reset(on){
  $('throttle').max=maxSpeed[0]
- cancel();Object.assign(state,{mode:0,ammo:capacity,reload:0,flares:flareCapacity,flare:0})
+ cancel();Object.assign(state,{mode:0,ammo:capacity,reload:0})
  gun=round=0
  for(const line of tracers){line.visible=false;line.life=0}
  for(const {g} of sparks)g.visible=false
@@ -125,8 +125,8 @@ export function skybreak(api){
  $('fire').hidden=on
  $('fire').lastChild.textContent=on?'GUN':'MISSILES'
  $('scan').textContent=on?'FORM':'SCAN'
- $('nova').firstElementChild.textContent=on?'FLARES':'NOVA'
- $('nova').setAttribute('aria-label',on?'Deploy flares':'Activate Nova')
+ $('nova').firstElementChild.textContent=on?'ANTI':'NOVA'
+ $('nova').setAttribute('aria-label',on?'Launch anti-missiles':'Activate Nova')
  $('skyStatus').hidden=!on
  }
  function change(mode=(state.mode+1)%3){
@@ -140,19 +140,22 @@ export function skybreak(api){
  api.message(names[mode]+['  /  HIGH SPEED','  /  VECTOR HOVER','  /  GROUND READY'][mode])
  }
  function flare(){
- const incoming=shots.filter(s=>!s.evaded&&!s.flare)
- if(!state.flares||!incoming.length){
- api.message(!state.flares?'FLARES RECHARGING':shots.some(s=>s.flare&&!s.evaded)?'INTERCEPTING':'NO INCOMING MISSILE')
+ const incoming=shots.filter(s=>!s.evaded&&!s.flare).sort((a,b)=>a.t-b.t)
+ if(!state.ammo||!incoming.length){
+ api.message(!state.ammo?'RACK EMPTY':shots.some(s=>s.flare&&!s.evaded)?'INTERCEPTING':'NO INCOMING MISSILE')
  return
  }
- state.flares--;cue('scan')
+ incoming.length=Math.min(incoming.length,state.ammo)
+ state.ammo-=incoming.length
+ state.locks.length=Math.min(state.ammo,state.locks.length)
+ cue('scan')
  for(const s of incoming)s.flare={start:pos.clone(),elapsed:0,duration:T.MathUtils.clamp(s.t*.25,.16,.52)}
  api.message(incoming.some(s=>s.t<=s.flare.duration)?'TOO CLOSE  /  DODGE':'INTERCEPTING  ×'+incoming.length)
  }
  const marker=new V(),warning=$('skyLocks')
  function threats(){
  const active=shots.filter(s=>!s.evaded)
- const urgent=s=>s.t<=(s.flare?s.flare.duration-s.flare.elapsed:.65)
+ const urgent=s=>s.t<=(s.flare?s.flare.duration-s.flare.elapsed:.65)||!s.flare&&!state.ammo&&s.t<=reloadInterval-state.reload+.16
  const pending=foes.some(f=>f.wind>0&&f.h>0)
  warning.hidden=!active.length&&!pending
  if(!warning.hidden){
@@ -188,13 +191,11 @@ export function skybreak(api){
  $('fire').lastChild.textContent=close?'PUNCH':'GUN'
  const {locks}=state
  gun-=dt
- if(state.flares<flareCapacity){
- state.flare+=dt
- if(state.flare>=flareInterval){state.flares++;state.flare=state.flares===flareCapacity?0:state.flare-flareInterval}
- }
  if(state.ammo<capacity){
  state.reload+=dt
- if(state.reload>=1){state.ammo++;state.reload=state.ammo===capacity?0:state.reload-1}
+ while(state.reload+1e-9>=reloadInterval&&state.ammo<capacity){
+ state.ammo++;state.reload=state.ammo===capacity?0:Math.max(0,state.reload-reloadInterval)
+ }
  }
  const single=orbit.pinned&&!orbit.auto
  const open=Math.min(state.ammo,missiles.available())
@@ -239,14 +240,14 @@ export function skybreak(api){
  if(target&&fraction===1)hitEnemy(target,1,false,true)
  }
  $('hitText').textContent='MISSILES'
- $('novaCharge').textContent=state.flares+' / '+flareCapacity
- $('nova').style.setProperty('--energy',100*state.flares/flareCapacity+'%')
- $('nova').classList.toggle('charged',state.flares>0)
+ $('novaCharge').textContent=String(state.ammo)
+ $('nova').style.setProperty('--energy',100*state.ammo/capacity+'%')
+ $('nova').classList.toggle('charged',state.ammo>0)
  const status=names[state.mode]+'   /   '+state.ammo+' OF '+capacity+'   ·   '+locks.length+' LOCKED'
  if($('skyStatus').textContent!==status)$('skyStatus').textContent=status
- $('skyStatus').style.setProperty('--reload',(state.ammo===capacity?100:state.reload*100)+'%')
+ $('skyStatus').style.setProperty('--reload',(state.ammo===capacity?100:state.reload/reloadInterval*100)+'%')
  if($('app').classList.contains('usingPad')){
- const text='Y / △ FORM   ·   X / □ MISSILES'+(close?'   ·   RB PUNCH':state.mode?'   ·   RB GUN':'')+'\n↑ FLARES '+$('novaCharge').textContent+'   ·   B / ○ DODGE'+($('grab').hidden?'':'   ·   A / ✕ GRAB')
+ const text='Y / △ FORM   ·   X / □ MISSILES'+(close?'   ·   RB PUNCH':state.mode?'   ·   RB GUN':'')+'\n↑ ANTI '+$('novaCharge').textContent+'   ·   B / ○ DODGE'+($('grab').hidden?'':'   ·   A / ✕ GRAB')
  if($('padReadout').textContent!==text)$('padReadout').textContent=text
  }
  }

@@ -80,17 +80,12 @@ export function controller(api){
  else if(edge(14)||edge(15))guide.select(edge(15))
  return
  }
- if(!$('setup').hidden){
- if(edge(1)||edge(9))$('cancel').click()
- return
- }
- if(!$('menu').hidden||!$('console').hidden){
+ if(!$('menu').hidden){
  menu(dt)
  return
  }
  if(!api.playing())return
  if(edge(9)){api.pause();return}
- if(edge(8)){api.map();return}
  if(edge(11))api.focus()
  if(edge(14)||edge(15))api.cycle(edge(14)?-1:1)
  if(edge(10))api.reverse()
@@ -117,21 +112,15 @@ export function controller(api){
  }
  }
  function menu(dt){
- const main=!$('menu').hidden
- const area=main?$('menu'):$('console')
- if(edge(9)||(!main&&(edge(8)||edge(1)))){
- if(main)$('touch').click()
- else $('back').click()
- return
- }
+ const area=$('menu')
+ if(edge(9)){$('touch').click();return}
  const items=[...area.querySelectorAll('button:not(:disabled),input')].filter(el=>el.getClientRects().length&&!el.matches('[data-full],#motion'))
  if(!items.length)return
  let i=items.indexOf(document.activeElement)
- if(i<0)i=Math.max(0,items.indexOf(main?$('touch'):$('chart')))
+ if(i<0)i=Math.max(0,items.indexOf($('touch')))
  const dir=edge(12)||edge(14)?-1:edge(13)||edge(15)?1:0
  const item=items[(i+dir+items.length)%items.length]
  if(item!==document.activeElement)item.focus()
- if(!main&&axes[3])$('opsBody').scrollTop+=axes[3]*dt*420
  if(edge(0))item.click()
  }
  return state

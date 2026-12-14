@@ -32,18 +32,12 @@ footer b{font:600 21px/1 system-ui}
 #target.lock{border:2px dashed #ff774f;box-shadow:0 0 10px #ff572955}
 #msg{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:#081530cd;padding:8px 12px;border-radius:4px;text-align:center;pointer-events:none}
 #msg:empty{display:none}
-#setup{background:#03101eea;align-items:center;text-align:center;gap:10px}
-#setup p{margin:0;font-size:13px}
-#meter{width:124px;height:92px;border:1px solid #8fcada88;border-radius:16px;display:grid;place-items:center;background:linear-gradient(transparent 49%,#fff4 50%,transparent 51%),linear-gradient(90deg,transparent 49%,#fff4 50%,transparent 51%)}
-#dot{width:14px;height:14px;background:var(--ice);border-radius:50%;box-shadow:0 0 20px cyan}
+#gyroOptions{font-size:11px;color:var(--ice);margin:5px 0}
+#gyroOptions summary{cursor:pointer}
+#gyroOptions[open]{padding:6px;background:#071725dd;border-radius:6px}
 label{font-size:12px;margin:4px}input{vertical-align:middle;accent-color:var(--ice)}
-@media(max-width:580px){footer button{width:53px;height:53px;font-size:9px}#fire{width:61px;height:61px}#pad{width:84px;height:84px}section{background:linear-gradient(0deg,#041325fa,#041325ba 48%,#04132511);justify-content:end;padding-bottom:30px}header button{padding:9px}#stats{font-size:9px;padding:8px;letter-spacing:0}#setup{justify-content:center}}
-@media(max-height:360px){#meter{height:76px}#setup{gap:6px}#setup button{padding:10px}}
-#orientation{background:#173148;color:white;font:inherit;border:1px solid #7195a9;border-radius:5px;padding:5px}#mapping{display:flex;align-items:center;gap:12px;color:var(--ice);font-size:12px}
-#setup{gap:7px;padding-block:8px}
-#meter{height:76px}
-@media(max-height:360px){#setup{gap:4px}#setup small{display:none}#setup p{font-size:11px}#setup label{margin:1px}#setup button{padding:8px 14px}}
-@media(max-width:460px){#setup label{display:inline-block}}
+@media(max-width:580px){footer button{width:53px;height:53px;font-size:9px}#fire{width:61px;height:61px}#pad{width:84px;height:84px}section{background:linear-gradient(0deg,#041325fa,#041325ba 48%,#04132511);justify-content:end;padding-bottom:30px}header button{padding:9px}#stats{font-size:9px;padding:8px;letter-spacing:0}}
+
 
 footer button{background:radial-gradient(ellipse at bottom,#19334b9c,#020910aa);box-shadow:inset 0 0 0 3px #06101b88,0 3px 12px #040a1390;backdrop-filter:blur(4px);font-size:9px;letter-spacing:.6px}
 footer svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linejoin:round}
@@ -151,18 +145,16 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 #hud footer button:not(:active):not(.charged):not(.ready),#hud #scan:not(.on),#hud #stance,#hud #jump{opacity:.81}
 #hud #hit.return{background:#ffe8a3;color:#150e03;box-shadow:0 0 24px #ffa34a} #hud #target.broken{filter:hue-rotate(145deg) saturate(1.5)}
 </style>
-<main id="app"><div id="loading" role="status"><div><small>NORTH BAY</small><strong>VERTEX</strong><progress id="loadProgress" max="100" value="10" aria-label="Loading"></progress><span id="loadStep">Loading textures and models…</span></div></div><div id="hud" hidden><header><div id="stats"><span id="score"></span><i id="life"></i><div id="mission"></div></div><button id="center" hidden>Calibrate</button><button data-full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M2 9V2H9 M15 2H22V9 M2 15V22H9 M15 22H22V15"/></svg></button><button id="pause">Ⅱ Pause</button></header><div id="novaWave" hidden></div><canvas id="radar" width="216" height="216" aria-label="Enemy radar"></canvas><div id="incoming" hidden></div><div id="contacts"></div><div id="target"><div id="enemyBox" hidden><span id="enemy"></span><i id="enemyLife"></i></div></div>
+<main id="app"><div id="loading" role="status"><div><small>NORTH BAY</small><strong>VERTEX</strong><progress id="loadProgress" max="100" value="10" aria-label="Loading"></progress><span id="loadStep">Loading textures and models…</span></div></div><div id="hud" hidden><header><div id="stats"><span id="score"></span><i id="life"></i><div id="mission"></div></div><button id="center" hidden>Recenter</button><button data-full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M2 9V2H9 M15 2H22V9 M2 15V22H9 M15 22H22V15"/></svg></button><button id="pause">Ⅱ Pause</button></header><div id="novaWave" hidden></div><canvas id="radar" width="216" height="216" aria-label="Enemy radar"></canvas><div id="incoming" hidden></div><div id="contacts"></div><div id="target"><div id="enemyBox" hidden><span id="enemy"></span><i id="enemyLife"></i></div></div>
 <div id="bossBar" hidden><span id="phase"></span><i id="bossLife"></i></div><div id="alert"></div><div id="counter" hidden></div><div id="combo"></div><div id="nav"><span id="arrow">↑</span><span id="distance"></span></div><div id="msg"></div>
 <footer><button id="fire"><svg viewBox="0 0 32 32"><path d="M10 18Q15 5 28 4Q27 17 14 22Z M10 18L5 17L12 11L15 11 M14 22L15 27L21 20L21 17 M9 23L4 28 M6 21L3 24 M11 26L8 29"/><circle cx="21" cy="11" r="2"/></svg>MISSILES</button><button id="hit"><svg viewBox="0 0 32 32"><path d="M12 29 21 16l-12 2L22 3l-3 10 9-2Z M3 10l5 2M6 5l4 4"/></svg><span id="hitText">PUNCH</span></button><div id="pad"><div id="stick"></div></div><button id="nova" aria-label="Activate Nova"><span>NOVA</span><strong id="novaCharge">0%</strong></button><button id="reverse" aria-label="Turn 180 degrees"><svg viewBox="0 0 32 32"><path d="M25 27V14a9 9 0 0 0-18 0v10m-5-6 5 6 6-6"/></svg>180°</button><button id="dodge"><svg viewBox="0 0 32 32"><path d="M15 7 6 16l9 9M25 7l-9 9 9 9"/></svg><span id="dodgeText">DODGE</span></button><div id="lever"><label for="throttle"><output id="setSpeed">50 km/h</output></label><input id="throttle" type="range" aria-orientation="vertical" aria-label="Flight speed in km/h" min="0" max="270" step="5" value="50"></div></footer></div>
 <section id="menu" inert><button data-full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M2 9V2H9 M15 2H22V9 M2 15V22H9 M15 22H22V15"/></svg></button><small>NORTH BAY &nbsp; / &nbsp; SURVIVAL</small><h1 id="title">VERTEX</h1>
 <span id="record"></span><p id="info">Survive each wave. Hold Punch to chain attacks.<br>Dodge at the last second. Land hits to charge Nova.<br>Tap a tower and fire missiles to bring it down.</p>
 <div><button class="primary" id="motion">Tilt controls</button> <button id="touch">Joystick</button> <button id="again" hidden>Restart</button></div>
 <div id="pitchOptions" role="group" aria-label="Pad &amp; keys · Pull to climb"><span>Pad &amp; keys · Pull to climb</span><label><input type="checkbox" id="pullFocus" checked>Focus</label><label><input type="checkbox" id="pullFree" checked>Free flight</label></div>
-<p id="tip">Drag to look · Steer with the left stick or tilt.</p></section>
-<section id="setup" hidden><small>CALIBRATION</small><p id="hint">Hold your phone in your usual flying position.</p>
-<div id="mapping"><select aria-label="Phone orientation" id="orientation"><option value="auto">Auto</option><option value="90">Camera left</option><option value="270">Camera right</option><option value="0">Portrait</option></select><span id="detected"></span></div>
-<div id="meter"><div id="dot"></div></div>
-<div><label><input type=checkbox id="swap">Swap axes</label><label><input type=checkbox id="invX">Invert steering</label><label><input type=checkbox id="invY">Invert pitch</label></div>
+<details id="gyroOptions"><summary>Tilt settings</summary><div><label><input type=checkbox id="swap">Swap axes</label><label><input type=checkbox id="invX">Invert steering</label><label><input type=checkbox id="invY">Invert pitch</label></div>
 <label>Sensitivity <input type=range id="sense" min=12 max=37 value=24></label>
-<div><button id="cancel">Joystick</button> <button id="zero">Recenter</button> <button class="primary" id="go">Fly</button></div></section></main>
+</details>
+<p id="tip">Drag to look · Steer with the left stick or tilt.</p></section>
+</main>
 <script>/*GAME*/</script></html>

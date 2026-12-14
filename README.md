@@ -12,13 +12,13 @@
 | Hold to lock, release to launch | Missiles | X / □ | E |
 | Toggle auto focus | Focus | Right stick click | T |
 | Dodge | Dodge | B / ○ | Q |
-| Divert incoming missiles | Flares | D-pad up | R |
+| Intercept incoming missiles | Anti | D-pad up | R |
 
-**Auto focus** tracks a visible enemy and searches again after losing it. While tracking, the touch stick reverses vertical input. Camera drag keeps its normal direction. Tap an enemy directly to concentrate a salvo on it.
+**Auto focus** tracks enemies within 1,200 m in every direction. It keeps tracking behind you and through cover, and finds another enemy if the current one dies or leaves the radius. Tap an enemy directly to concentrate a salvo on it. Missile acquisition still requires a clear view within 220 m.
 
-Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. One missile reloads per second. Eight flare charges regenerate one at a time every 1.25 seconds. Each charge sends a flare after every unclaimed incoming missile. Flares need time to reach the target. Use Dodge if a warning flashes red.
+Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share 20 missiles. One reloads every 0.2 seconds, so an empty rack refills in four seconds. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
 
-Small diamonds above your aircraft show incoming locks. Amber means an enemy is locking on, red means a missile is airborne, and cyan means a flare is on its way. The diamond disappears when the threat is gone. Hold the stick with one thumb and Missiles with the other. Release Missiles to fire while you continue steering.
+Small diamonds above your aircraft show incoming locks. Amber means an enemy is locking on, red means a missile is airborne, and cyan means an anti-missile is on its way. The diamond disappears when the threat is gone. Hold the stick with one thumb and Missiles with the other. Release Missiles to fire while you continue steering.
 
 - **Jet** reaches 270 km/h, marks targets fastest and can outrun pursuit above three-quarter throttle. Use missiles for passing attacks.
 - **Hybrid** reaches 160 km/h, strafes at up to 14 m/s and recovers from dodges fastest. Keep firing the gun even at close range.
@@ -28,13 +28,13 @@ Small diamonds above your aircraft show incoming locks. Amber means an enemy is 
 
 [Play Vertex in your browser](https://pablozaiden.github.io/vertex/)
 
-In the main or pause menu, choose **Full Game** for Skybreak, Free Roam, Survival or Legacy (the previous campaign), or **Practice** for Movement, Target Focus or Air Grab. Pick a mode, then start with Tilt controls, Joystick or Play on a gamepad. Switching modes ends the current run and keeps saved campaign checkpoints. Each section remembers your last choice until you reload.
+Choose **Skybreak** or **Practice** from the main or pause menu. Practice includes Movement, Target Focus and Air Grab. Switching modes ends the current run. Choose Tilt controls, Joystick or Play on a gamepad.
 
 The standalone `index.html` includes the game and its textures. After installing dependencies, run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
 Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
 
-In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to resume tilt steering.
+Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to resume tilt steering.
 
 Try the [movement drill](http://localhost:8080/?practice=movement) or append `?practice=movement` to the game URL. You start above an avenue without enemies. Tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
 
@@ -42,7 +42,7 @@ Tap the speed readout to brake into hover. In hover, push forward to move where 
 
 **Outside Skybreak**, fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.
 
-Outside Skybreak auto focus, push the touch stick up to climb and down to dive. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. In hover, push up to move forward and pull down to back up. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** in calibration.
+In Jet and Hybrid, pull the touch stick down to climb and push up to dive. Robot reverses the vertical axis only while tracking a target. Dragging the camera keeps its normal axes. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. In hover, the touch stick follows the same inversion rule. With a gamepad, push up to move forward. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** under **Tilt settings** in the menu.
 
 Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on. Outside Skybreak, hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
 
@@ -50,18 +50,10 @@ Drag to look around while flying with the left stick or tilt. Drag up to look up
 
 Open **Controller** from the title or pause screen to see the live Xbox or PlayStation layout. Press a button on a standard browser gamepad to activate it. Moving a stick or pressing a button hides the touch controls. Touch the screen or disconnect to bring them back.
 
-- Use the D-pad to move through menus and A / ✕ to select. Menu / Options starts, pauses or resumes play. View / Create opens the map outside practice. Use the right stick to scroll the map and pilot handbook.
+- Use the D-pad to move through menus and A / ✕ to select. Menu / Options starts, pauses or resumes play.
 - The left stick steers in flight, in hover and on foot. The right stick controls the camera. Push it up to look up. Pull the left stick down to climb by default. In flight, releasing the right stick holds your view. Releasing the left stick holds your course. Click the left stick to reverse, the right stick to focus. Switch targets with D-pad left and right.
-- Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or navigates to your objective in the air. LB / L1 lands or launches.
+- Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or grabs in airborne Robot. LB / L1 lands or launches.
 - Outside Skybreak, B / ○ dodges and RB / R1 fires missiles. X / □ punches or returns a missile. Hold Y / △ to grab, aim with either stick and release to throw. D-pad up activates Nova and down scans.
-
-## Legacy combat routes
-
-- Land two missiles on the same fighter in quick succession (four against a commander). Tap **Rush** while its guard is open to cross up to 91 m and land a heavier strike. Breaking guard also interrupts an escort raid.
-- Hold **Punch** to follow a straight punch with a hook and a spinning kick. After a melee kill in hover, tap **Chain** within 1.55 seconds to continue against the next visible target within 82 m. **Grab** captures a nearby airborne opponent. Tap for a quick slam or drag to direct a throw.
-- Tap **Return** in the last 0.65 seconds of a homing warning to redirect the attack. Area blasts still require movement. Against a commander, interrupt the pulse during its windup, find cover or dodge as the expanding front reaches you.
-- In escort missions, follow the orange line and stop the raider before the countdown expires. Three breaches restart the current objective. The convoy comes under attack again along the route. Couriers have a 20-second escape window once intercepted.
-- In Free Roam, use the radar map to pick a district marked **Patrol** and tap **Intercept**. Clearing both fighters pays 35 XP and 55 credits. Break away at full speed to lose pursuit. Starting a contract clears roaming enemies.
 
 ## Focus drill
 

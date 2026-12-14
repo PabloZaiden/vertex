@@ -43,12 +43,12 @@ El orden está en [package.json](../package.json). Para aislar un fallo, ejecuta
 | `node display.test.cjs` | Pantalla completa y gestos simulados, distribución táctil, proximidad de Focus y ambos diagramas. |
 | `node encounters.test.mjs` | Ataques y trayectoria de lanzamientos contra enemigo, fachada y calle. |
 | `node audio.test.cjs` | Render de audio offline, niveles de impactos y colas, estrés y silencio al pausar. |
-| `node skybreak.test.cjs` | Transformaciones, distribución y concentración de objetivos, recarga, ráfagas, flares y mando simulado. |
+| `node skybreak.test.cjs` | Transformaciones, distribución y concentración de objetivos, recarga, ráfagas, antimisiles y mando simulado. |
 | `node movement.test.cjs` | Escala humana, descenso a calle y azotea, carrera, frenada, salto, dirección respecto de la cámara, despegue y cancelación. |
 | `node combat.test.cjs` | Juego con paso fijo, foco, vuelo y cámara simultáneos, mando simulado, supervivencia, colisiones y combate. |
-| `node campaign.test.cjs` | Recorrido de los seis capítulos, controles a pie, contratos, patrullas y progreso local. |
+
 | `node grapple.test.cjs` | Contacto de manos, puntería, impacto, cancelación, pausa y desconexión con un rival sujeto. |
-| `node check.cjs` | Abre el `index.html` compilado, verifica Skybreak y el cambio a Hybrid, juega, recarga, comprueba preferencias, calibración, combate y palanca. |
+| `node check.cjs` | Abre el `index.html` compilado, verifica Skybreak y el cambio a Hybrid, juega, recarga, comprueba preferencias, centrado automático, combate y palanca. |
 
 Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `frame(last)` de `game.js`. Si se mueve el arranque, actualizar esos tests juntos. `check.cjs` prueba la salida de distribución. Los tests escriben capturas en `/tmp` y pueden tardar varios minutos con render por software. Ejecutarlos en serie. Si aparece un timeout, mirar primero el error de página, la captura y la carga de la máquina.
 
@@ -66,10 +66,10 @@ Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `fram
 | Bucle y entradas | `game.js` integra `frame`, `tick`, `view` y la palanca. `motion.mjs` calibra el gyro. `controller.js` lee el mando y `padGuide.js` dibuja la guía. |
 | Movimiento y vista | `locomotion.js` mueve al piloto. `orbit.js` mantiene los ángulos relativos, objetivo y cámara libre. `maneuver.js` anima la evasión. `radar.js` dibuja rumbo y amenazas. |
 | Combate y agarres | `game.js`, `action.js`, `comets.js`, `nova.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
-| Misiones y rivales | `operations.js`, `districts.js`, `encounters.js`, `fleet.js`, `reaper.js`. |
+| Modos y rivales | `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `reaper.js`. |
 | Presentación | `suit.js`, `carapace.js`, `hardware.js`, `flight.js`, `preload.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `scenery.js`, `cityDamage.js` y `fracture.js`. |
 
-El perfil está en `localStorage` bajo `vertex.pilot.v1`, el récord en `vertice.rush.best` y los controles en `pullFocus`, `pullFree`, `invX`, `invY`, `swap` y `sense`. Probar cambios de formato con un perfil previo y otro nuevo. Las rutas de práctica no avanzan la campaña, pero los ajustes de controles se guardan.
+Los controles se guardan en `localStorage` bajo `pullFocus`, `pullFree`, `invX`, `invY`, `swap` y `sense`. Skybreak y las prácticas ignoran el perfil histórico de campaña.
 
 ## Publicación y recuperación de una sesión interrumpida
 

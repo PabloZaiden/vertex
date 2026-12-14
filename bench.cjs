@@ -30,7 +30,7 @@
  })
  await page.goto('file://'+require('path').resolve(process.argv[2]||'index.html'))
  await page.waitForFunction(()=>window.ready(),null,{polling:100})
- await page.evaluate(()=>{document.querySelector('[data-mode=rush]')?.click();document.getElementById('touch').click()})
+ await page.evaluate(()=>{document.getElementById('touch').click()})
  const results=[]
  for(let i=0;i<14;i++){
  const row=await page.evaluate(()=>window.step())

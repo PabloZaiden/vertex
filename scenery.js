@@ -1,5 +1,4 @@
 import * as T from 'three'
-import {districts} from './districts.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 const V=T.Vector3
@@ -26,43 +25,6 @@ export function scenery({scene,glass,sun,rim}){
  glass.uniforms.night={value:0}
  glass.uniforms.sweep={value:0}
  const sky=scene.userData.skyTint
- const gold=new T.MeshBasicMaterial({color:0xffc563,transparent:true,opacity:.86,depthWrite:false,side:T.DoubleSide})
- const mark=new T.Group();world.add(mark)
- const ring=new T.Mesh(new T.TorusGeometry(1,.033,8,64),gold);mark.add(ring)
- const beam=new T.Mesh(new T.CylinderGeometry(.07,.36,34,8,1,true),new T.MeshBasicMaterial({color:0xffc465,transparent:true,opacity:.29,depthWrite:false}))
- beam.position.y=17;mark.add(beam)
- const relay=assembly(mark,b=>{
- b(0,.24,0,2.5,.5,2.5,0x192c43)
- b(0,1.3,0,.85,2.1,.85,0xc6d4d5)
- b(0,3,0,.19,3.7,.19,0x2c4059)
- for(let k=0;k<4;k++)b(0,3+k*.45,0,1.8-k*.29,.11,.33,0xffb548)
- })
- const rescue=assembly(mark,b=>{
- b(0,0,0,2.6,2.8,5.2,0xc44819,0,new T.SphereGeometry(.58,14,8))
- b(0,.24,-1.52,2.5,2,2.9,0x223b52,0,new T.SphereGeometry(.55,14,8))
- b(0,.26,4,.5,.55,5.8,0xe1ded1)
- b(0,.93,6.45,.24,1.93,.9,0xd14418)
- b(0,1.72,0,.16,1.5,.16,0x272936)
- for(const s of [-1,1]){
- b(s*1.1,-1.78,0,.14,.14,4.5,0x17262c)
- b(s*.85,-1.25,0,.12,1.2,.12,0x333b48,s*.45)
- b(s*1.48,0,.35,.12,1.16,.34,0xffffff)
- b(s*1.48,0,.35,.12,.35,1.16,0xffffff)
- }
- })
- const rotor=assembly(rescue,b=>{
- b(0,2.3,0,13,.08,.22,0x12162a);b(0,2.3,0,.22,.08,13,0x12162a)
- })
- const truck=assembly(mark,b=>{
- b(0,1.8,1,2.6,2.6,5,0xd37b26)
- b(0,1.45,-2.7,2.4,2.1,2.2,0x416582)
- b(0,1.98,-3.85,2.19,.74,.09,0x122332)
- for(const s of [-1,1])for(const z of [-2.7,2.6,1.4])b(s*1.16,.55,z,.38,1.1,1.1,0x141921,Math.PI/2,new T.CylinderGeometry(.5,.5,1,10))
- })
- const crate=assembly(mark,b=>{
- b(0,0,0,1.5,1.5,1.5,0x24405f)
- for(const s of [-1,1])b(0,s*.42,0,1.54,.13,1.54,0x9cfff9)
- })
  const landmark=assembly(world,b=>{
  // The working waterfront and the suspension bridge beyond the west quay.
  for(let j=0;j<4;j++){
@@ -86,27 +48,16 @@ export function scenery({scene,glass,sun,rim}){
  }
  }
  })
- // Moving beacon lights on reclaimed districts.
- const lamps=districts.map(d=>{
- const lamp=new T.Mesh(new T.TorusGeometry(5,.19,6,40),new T.MeshBasicMaterial({color:d.color}))
- lamp.rotation.x=Math.PI/2;world.add(lamp);return lamp
- })
  const positions=new Float32Array(900*6)
  const geo=new T.BufferGeometry()
  const attr=new T.BufferAttribute(positions,3)
  geo.setAttribute('position',attr)
  const rain=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xb9dcff,transparent:true,opacity:.28,depthWrite:false}))
  rain.frustumCulled=false;scene.add(rain)
- const scan=new T.Mesh(new T.SphereGeometry(1,32,12),new T.MeshBasicMaterial({color:0x5bf8ff,transparent:true,opacity:.18,wireframe:true,depthWrite:false}))
- world.add(scan)
- function update({mode,time,pos,target,kind,scanning,restored,anchors}){
- const live=mode!=='rush'
+ function update({mode,time,pos}){
+ const live=mode==='practice'
  world.visible=live
- for(let i=0;i<6;i++){
- on[i]=live?(restored.includes(i)?1:-1):0
- lamps[i].visible=on[i]>0
- if(lamps[i].visible)lamps[i].position.copy(anchors[i])
- }
+ on.fill(live?-1:0)
  const night=live?.5-.5*Math.cos(time*.019):0
  const weather=live?T.MathUtils.smoothstep(-pos.z,200,395):0
  const shade=1-.8*night-.16*weather
@@ -114,7 +65,7 @@ export function scenery({scene,glass,sun,rim}){
  scene.environmentIntensity=1.08*(1-.57*night)
  sky.value=shade
  glass.uniforms.night.value=night
- glass.uniforms.sweep.value=scanning
+ glass.uniforms.sweep.value=0
  rain.visible=weather>.05
  if(rain.visible){
  rain.position.copy(pos);rain.material.opacity=.32*weather
@@ -124,24 +75,6 @@ export function scenery({scene,glass,sun,rim}){
  }
  attr.needsUpdate=true
  }
- scan.visible=scanning>3
- if(scan.visible){scan.position.copy(pos);scan.scale.setScalar((4-scanning)*150+.3);scan.material.opacity=(scanning-3)*.22}
- mark.visible=!!target&&['race','extract','cache','rescue','convoy'].includes(kind)
- if(!mark.visible)return
- mark.position.copy(target)
- const gate=kind==='race'||kind==='extract'
- ring.rotation.x=gate?0:Math.PI/2
- ring.scale.setScalar(gate?17:6+Math.sin(time*3)*.35)
- ring.position.y=kind==='land'||kind==='defend'||kind==='street'||kind==='extract'?-2.03:0
- beam.visible=!gate&&pos.distanceTo(target)>12
- relay.visible=kind==='scan'||kind==='land'||kind==='defend'
- relay.position.set(3,-2.1,0)
- rescue.visible=kind==='rescue'
- rotor.rotation.y=time*19
- rescue.rotation.z=.16*Math.sin(time*3)
- truck.visible=kind==='convoy';truck.position.y=-.4
- crate.visible=kind==='cache';crate.rotation.y=time*1.7
- gold.color.setHex(scanning>0?0x68fffa:0xffc563)
  }
  return {update}
 }

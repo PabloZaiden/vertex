@@ -482,14 +482,14 @@ function setCruise(kmh){
  $('lever').style.setProperty('--glow',target===Number(throttle.max)?'#ffbc72':'var(--ice)')
 }
 $('setSpeed').onpointerdown=e=>{
- e.preventDefault();e.stopPropagation();ops.auto=false;setCruise(0)
+ e.preventDefault();e.stopPropagation();setCruise(0)
 }
-throttle.oninput=()=>{ops.auto=false;setCruise(throttle.value)}
+throttle.oninput=()=>{setCruise(throttle.value)}
 function reset(){
  throttle.max=270;setCruise(50)
  volley=footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
  shock.visible=false;shockTime=focusTime=0;debris.clear();fragments.reset();motion.reset()
- pulse.reset();director.reset();hostile.clear();pilot.reset();grab.reset();ops.close()
+ pulse.reset();director.reset();hostile.clear();pilot.reset();grab.reset()
  for(let a of [foes,fx]){a.forEach(o=>scene.remove(o.g));a.length=0}
  $('contacts').replaceChildren()
  wave=survival=energy=link=strikeIndex=queued=0
@@ -531,7 +531,6 @@ function read(){
  const range=49-Number($('sense').value)
  const values=controls(sample,base,range,$('swap').checked,$('invX').checked,$('invY').checked)
  ax=values[0];ay=values[1]
- $('dot').style.transform='translate('+ax*51+'px,'+(-ay*31)+'px)'
 }
 const pointers=new Map()
 function release(){
@@ -543,22 +542,12 @@ function release(){
  keys={};drag=null;jx=jy=driveX=driveY=0;$('stick').style.transform=''
 }
 let raw,rotationTimer
-function calibrate(){
- raw=null
- playing=false;release();base=sample=null;ax=ay=0;lastReading=performance.now()
- $('hint').textContent='Hold your phone in your usual flying position.'
- $('detected').textContent='Detecting…'
- $('menu').hidden=$('hud').hidden=true;$('setup').hidden=false
- $('go').disabled=true;$('dot').style.transform=''
+function recenter(){
+ base=sample=null;ax=ay=0;lastReading=performance.now()
 }
 function centerPhone(){
- if(!raw)return
- const mode=$('orientation').value
- angle=mode==='auto'?phoneAngle(...raw,screen.orientation?.angle,window.orientation,innerWidth>innerHeight):Number(mode)
+ angle=phoneAngle(...raw,screen.orientation?.angle,window.orientation,innerWidth>innerHeight)
  base=sample=angles(...raw,angle)
- $('detected').textContent=({0:'Portrait',90:'Camera on the left',180:'Upside down',270:'Camera on the right'})[angle]
- $('go').disabled=false
- $('hint').textContent='Tilt right to turn. Pull the top edge toward you to climb.'
  read()
 }
 window.addEventListener('deviceorientation',e=>{
@@ -574,24 +563,19 @@ function rotated(){
  clearTimeout(rotationTimer)
  rotationTimer=setTimeout(()=>{
  if(!tilt)return
- $('orientation').value='auto'
- calibrate()
+ recenter()
  },400)
 }
 screen.orientation?.addEventListener?.('change',rotated)
 window.addEventListener('orientationchange',rotated)
-$('orientation').onchange=centerPhone
-$('zero').onclick=centerPhone
-$('center').onclick=calibrate
+$('center').onclick=recenter
 function fly(sensor){
  release();tilt=sensor
  if(!sensor)ax=ay=0
  if(sensor)read()
  $('center').hidden=!tilt
- $('menu').hidden=$('setup').hidden=true;$('hud').hidden=false;playing=true
+ $('menu').hidden=true;$('hud').hidden=false;playing=true
 }
-$('go').onclick=()=>fly(true)
-$('cancel').onclick=()=>fly(false)
 async function start(sensor){
  audioStart()
  if(hp<=0)reset()
@@ -599,7 +583,7 @@ async function start(sensor){
  if(sensor)try{
  const D=window.DeviceOrientationEvent
  if(D&&(!D.requestPermission||await D.requestPermission()==='granted')){
- tilt=true;calibrate();return
+ recenter();fly(true);return
  }
  }catch{}
  fly(false)
@@ -607,25 +591,21 @@ async function start(sensor){
 }
 setInterval(()=>{
  if(tilt&&performance.now()-lastReading>3500){
- if(!playing&&!base){fly(false);message('No motion data · Joystick enabled')}
+ if(!base){tilt=false;$('center').hidden=true;message('No motion data · Joystick enabled')}
  else{ax=ay=0}
  }
 },400)
 $('motion').onclick=()=>start(true);$('touch').onclick=()=>start(false)
 function pause(){
  if(!playing)return
- ops.close();playing=false;tilt=false;release();engine?.update(false,0,0)
+ playing=false;tilt=false;release();engine?.update(false,0,0)
  $('menu').hidden=false;$('hud').hidden=true
  $('title').textContent=hp<=0?'GAME OVER':'PAUSED'
  saveBest()
  $('info').textContent=clock(survival)+' · Wave '+wave+' · '+kills+(kills===1?' kill':' kills')+' · '+points+' pts'
  $('record').textContent='BEST  '+clock(bestTime)
  if(ops.sky){ops.describe();$('record').textContent='SKYBREAK  /  WAVE '+wave+'  ·  '+points+' PTS'}
- else if(ops.mode!=='rush'){
- $('record').textContent='LEVEL '+(1+Math.floor(ops.profile.xp/100))+'   ·   '+ops.profile.credits+' CR'
- if(ops.mode==='practice')ops.describe()
- else $('info').textContent=(ops.mode==='roam'?'Free Roam':'Campaign')+' · '+kills+' kills · '+clock(survival)
- }
+ else ops.describe()
  $('again').hidden=false
  $('tip').textContent=hp<=0?'Choose your controls to play again.':'Choose your controls to resume.'
 }
@@ -649,7 +629,6 @@ for(const id of ['fire','hit','pad','throttle']){
  if(pointers.get(id)!==e.pointerId)return
  if(id==='throttle'){
  const rect=el.getBoundingClientRect()
- ops.auto=false
  setCruise(Math.round(clamp((rect.bottom-e.clientY-19)/(rect.height-38),0,1)*Number(el.max)/5)*5)
  }
  if(id!=='pad')return
@@ -674,8 +653,6 @@ for(const id of ['scan','jump','stance']){
  },true)
 }
 window.onkeydown=e=>{
- if(playing&&(e.code==='KeyM'||(ops.paused&&e.code==='Escape'))){ops.paused?ops.close():ops.open();return}
- if(ops.paused)return
  if(playing&&!e.repeat){
  if(e.code==='KeyT')orbit.toggle()
  if(e.code==='KeyC')ops.scanNow()
@@ -687,7 +664,7 @@ window.onkeydown=e=>{
  }
  if(playing&&['Space','ShiftLeft','ArrowUp','ArrowDown'].includes(e.code)){
  e.preventDefault()
- ops.auto=false;setCruise(e.code==='Space'?270:e.code==='ShiftLeft'?0:throttle.valueAsNumber+(e.code==='ArrowUp'?5:-5))
+ setCruise(e.code==='Space'?270:e.code==='ShiftLeft'?0:throttle.valueAsNumber+(e.code==='ArrowUp'?5:-5))
  return
  }
  keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)keys.punch=true;if(e.code==='Escape')pause();if(e.code==='KeyQ')dodge();if(e.code==='KeyR')nova()}
@@ -784,7 +761,7 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
  releaseView(){buildingAim=previous=null},
  onFocus(f){
  if(!f){message('No clear target');notice=.62;return}
- ops.auto=false;buildingAim=null;previous=f
+ buildingAim=null;previous=f
  cue('tick')
  }
 })
@@ -1072,7 +1049,7 @@ function attack(dt,nearest,chase,held=keys.hit||keys.KeyE||pad.hit){
  strikeIndex=link>0?strikeIndex%3+1:1
  const distance=pos.distanceTo(nearest.g.position)
  if(nearest.open>0||distance>meleeReach()){
- ops.auto=false;setCruise(0);speed=0
+ setCruise(0);speed=0
  }
  if(cruise===0)orbit.assist(nearest)
  dash={victim:nearest,from:pos.clone(),elapsed:0,side:strikeIndex===2?-1:1,duration:.217+distance*(armor>0?.002:.004)+(strikeIndex===3?.11:0)}
@@ -1173,9 +1150,8 @@ function blocked(p,q,padding=0,contact=null){
  return limit
 }
 
-import {flightSurfaces,regalia} from './hardware.js'
+import {flightSurfaces} from './hardware.js'
 const surfaces=flightSurfaces({body,group,shell,part,combinePanels,lacquer,garnet,graphite,steel,brass,cyan,glow})
-const dressBoss=regalia({group,shell,part,steel,metal,ring,red,combinePanels,scene,warmModels})
 const trails=exhaust(scene,[jets[0],jets[2],...surfaces.tips]),renderFlight=flightCamera(r,asphalt)
 function view(orient=true){
  const angle=yaw+orbit.x,elevation=clamp(pitch+orbit.y,-1.25,1.29)
@@ -1246,7 +1222,7 @@ function tick(dt){
  const touchGain=.3+.7*Math.hypot(jx,jy)
  const useTilt=drag==null&&!pad.active
  const inputX=drag!=null?jx*touchGain:(pad.active?lx:useTilt?ax:0)+(keys.KeyD?1:0)-(keys.KeyA?1:0)
- const inputY=drag!=null?jy*touchGain*(ops.sky&&orbit.pinned?-1:1):(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
+ const inputY=drag!=null?jy*touchGain*(ops.sky&&(sky.mode!==2||orbit.pinned)?-1:1):(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
  const smooth=1-Math.exp(-dt*(fine&&Math.hypot(inputX,inputY)<.04?28:10))
  driveX+=smooth*(clamp(inputX,-1,1)-driveX)
  driveY+=smooth*(clamp(inputY,-1,1)-driveY)
@@ -1255,10 +1231,7 @@ function tick(dt){
  const startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
  bank+=(clamp((hovering?0:driveX)+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
- if(ops.auto&&(Math.abs(driveX)>.28||Math.abs(driveY)>.28||turn))ops.auto=false
- const guided=ops.nav(dt,yaw,pitch)
  if(grab.active){orbit.release()}
- else if(guided){yaw=guided.yaw;pitch=guided.pitch}
  else if(!hovering){
  const padFlight=pad.active&&drag==null&&!fine
  if(!padFlight||inputX)yaw-=driveX*dt*((ops.sky?sky.turnRate():1.8)+.36*surgeRoll)
@@ -1532,7 +1505,6 @@ function tick(dt){
  if(ops.mode==='rush')$('mission').textContent=clock(survival)+'  ·  WAVE '+wave+'  ·  '+points+' PTS'
  ops.update(dt,time,yaw+orbit.x,lock)
  if(ops.mode==='practice')$('mission').textContent=ops.drill==='movement'?(pilot.ground?'GROUND':pilot.landing?'DESCENT':cruise?'FLIGHT':'HOVER'):ops.drill==='focus'?'TRAINING   /   FOCUS':'TRAINING   /   AERIAL GRAB'
- else if(ops.mode!=='rush')$('mission').textContent=(pilot.ground?'GROUND':cruise===0?'HOVER':'FLIGHT')+'  ·  LV '+(1+Math.floor(ops.profile.xp/100))+'  ·  '+ops.profile.credits+' CR'
  if(!ops.sky){
  $('nova').style.setProperty('--energy',energy+'%')
  $('nova').classList.toggle('charged',energy>=100)
@@ -1598,26 +1570,20 @@ const grab=grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blo
  }})
 const gripControl=gripInput(grab,()=>{
  if(!playing||ops.paused||pilot.landing||pilot.ground||dash||roll>0||novaAge<1||turnTime>0||!grab.start(grabCandidate,speed))return false
- ops.auto=false;setCruise(0);speed=0
+ setCruise(0);speed=0
  yaw+=orbit.x;pitch+=orbit.y;orbit.reset(true)
  buildingAim=null;notice=0
  return true
 })
 import {skybreak} from './skybreak.js'
 const sky=skybreak({busy:()=>grab.active||!!dash,scene,hero,body,helmet,legs,arms,knees,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
-const ops=operations({transform:()=>sky.change(),robot:()=>{if(sky.mode!==2)sky.change(2)},dressBoss,burst,blocked,equip,scene,glass,pos,cam,foes,locomotion:pilot,materials,cue,sun,rim,glow,buildings,
- message,best:()=>clock(bestTime),speed:()=>speed,playing:()=>playing,release,restart:reset,throttle:setCruise,
- focus(f){if(f)orbit.pin(f);buildingAim=null},heal:n=>{hp=Math.min(100,hp+n)},unlock(){orbit.reset();previous=dash=buildingAim=null},
- clear(){
- grab.reset();pulse.reset()
- for(const f of foes){scene.remove(f.g);f.mark.remove()}
- foes.length=0;hostile.clear();missiles.clear();director.reset();orbit.reset();previous=dash=buildingAim=null
- },
+const ops=operations({transform:()=>sky.change(),robot:()=>{if(sky.mode!==2)sky.change(2)},equip,scene,glass,pos,foes,locomotion:pilot,sun,rim,
+ release,restart:reset,unlock(){orbit.reset();previous=dash=buildingAim=null},
  spawn(routes,level){
  const units=fleet(level,routes);foes.push(...units);return units
  }})
 const pad=controller({
- playing:()=>playing,release,pause,map:ops.open,focus:orbit.toggle,cycle:orbit.cycle,
+ playing:()=>playing,release,pause,focus:orbit.toggle,cycle:orbit.cycle,
  reverse,dodge,nova,scan:ops.scanNow,
  land(){if(!grab.active)$('stance').click()},
  grabButton:()=>ops.sky?0:3,
@@ -1630,7 +1596,7 @@ const pad=controller({
  grab(){if(ops.sky){sky.change();return grab.active}if(!$('grab').hidden)gripControl.down();return grab.active},
  throw:gripControl.up,
  punch(){keys.punch=true},
- speed(delta){ops.auto=false;setCruise(throttle.valueAsNumber+delta)}
+ speed(delta){setCruise(throttle.valueAsNumber+delta)}
 })
 for(const root of [hero,...warmModels])root.traverse(m=>{
  if(m.isMesh&&m.material.isMeshStandardMaterial){

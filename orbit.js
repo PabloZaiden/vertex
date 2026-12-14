@@ -1,3 +1,4 @@
+const focusRadius=1200
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 // Soft camera assists can follow a mission or a finisher. Explicit focus
@@ -37,14 +38,14 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  else onFocus(null)
  },
  next(old){
- if(state.auto){state.target=null;state.pinned=false;lost=0;sync();return}
+ if(autoMode()){state.auto=true;state.target=null;state.pinned=false;lost=0;sync();return}
  const f=choose(old)
  if(f)state.pin(f)
  else state.unlock()
  },
  cycle(direction){
  if(!enabled())return
- if(!state.pinned){state.toggle();return}
+ if(!state.pinned){if(!state.auto)state.toggle();return}
  const angle=f=>Math.atan2(f.g.position.x-pos.x,pos.z-f.g.position.z)
  const from=angle(state.target)
  let best=Infinity,pick=null
@@ -80,10 +81,10 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  }
  let f=state.target
  if(state.pinned&&f){
- const gone=f.h<=0||!foes.includes(f)||pos.distanceTo(f.g.position)>(state.auto?480:245)
- const hidden=state.auto&&!f.visible||f.cloaked||blocked(pos,f.g.position)<1
+ const gone=f.h<=0||!foes.includes(f)||pos.distanceTo(f.g.position)>(autoMode()?focusRadius:245)
+ const hidden=!autoMode()&&(f.cloaked||blocked(pos,f.g.position)<1)
  lost=hidden?lost+dt:0
- if(gone||lost>=(state.auto?.24:1.1)){
+ if(gone||lost>=1.1){
  state.next(f);f=state.target
  if(!f)return
  }
@@ -113,13 +114,13 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  hud.classList.toggle('focused',state.pinned)
  }
  function available(f){
- return f.h>0&&!f.cloaked&&!f.grabbed&&pos.distanceTo(f.g.position)<=(state.auto?480:210)&&blocked(pos,f.g.position)===1
+ return f.h>0&&!f.grabbed&&(autoMode()?pos.distanceTo(f.g.position)<=focusRadius:!f.cloaked&&pos.distanceTo(f.g.position)<=210&&blocked(pos,f.g.position)===1)
  }
  function choose(except){
  const {yaw,pitch}=view()
  let best=Infinity,pick=null
  for(const f of foes){
- if(f===except||state.auto&&!f.visible||!available(f))continue
+ if(f===except||!available(f))continue
  const p=f.g.position,d=pos.distanceTo(p)
  const dx=p.x-pos.x,dz=p.z-pos.z
  const angle=Math.hypot(wrap(Math.atan2(-dx,-dz)-yaw),Math.atan2(p.y-pos.y,Math.hypot(dx,dz))-pitch)

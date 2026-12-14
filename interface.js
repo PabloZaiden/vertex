@@ -1,25 +1,18 @@
-// The tactical console lives outside the flight HUD so map gestures cannot steer.
 export function mount(){
  const $=id=>document.getElementById(id)
  $('menu').querySelector('small').textContent='NORTH BAY   /   FLIGHT OPERATIONS'
  $('title').insertAdjacentHTML('afterend',`<div id="modes">
  <div id="playType" role="group" aria-label="Play type">
- <button id="fullGame" aria-controls="gameModes">Full Game</button><button id="practice" aria-controls="drills">Practice</button></div>
- <div id="gameModes" role="group" aria-label="Game mode">
- <button data-mode="sky">Skybreak</button><button data-mode="roam">Free Roam</button><button data-mode="rush">Survival</button><button data-mode="campaign">Legacy</button></div>
+ <button id="fullGame" data-mode="sky">Skybreak</button><button id="practice" aria-controls="drills">Practice</button></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
  <button data-drill="movement">Movement</button><button data-drill="focus">Target Focus</button><button data-drill="grip">Air Grab</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
  <div id="skyLocks" hidden aria-label="Incoming locks"></div><div id="skyStatus" hidden></div>
  <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>
  <button id="objective" hidden></button>
- <button id="atlas" aria-label="Open map and hangar">MAP</button>
+ <div id="atlas" hidden></div>
  <div id="gripMeter" hidden><b id="gripLabel"></b><i></i><span>DRAG TO AIM · RELEASE TO THROW</span></div>
  <div id="radio" hidden></div><div id="escapeHint" hidden></div>`)
- $('app').insertAdjacentHTML('beforeend',`
- <section id="console" hidden>
- <div class="opsHead"><small>VERTEX / OPS</small><button id="chart">Map</button><button id="bay">Hangar</button><button id="guide">Pilot</button><button id="back">Resume</button></div>
- <div id="opsBody"></div></section>`)
  $('hud').querySelector('footer').insertAdjacentHTML('beforeend',`
  <button id="scan">SCAN</button>
  <button id="stance">LAND</button>
@@ -29,7 +22,6 @@ export function mount(){
  <path d="M3 10V4h6m10 0h6v6M3 18v6h6m10 0h6v-6"/><circle cx="14" cy="14" r="6"/><circle cx="14" cy="14" r="1.4" fill="currentColor"/></svg><span>FOCUS</span></button>`)
  const style=document.createElement('style')
  style.textContent=`
- #menu #modes #gameModes button{font-size:clamp(10px,2.95vw,12px);padding-inline:3px}
  #menu #modes [data-mode=sky][aria-pressed=false]{color:#ffd18e}
  #skyLocks{position:absolute;transform:translate(-50%,-46px);display:flex;gap:6px;pointer-events:none;z-index:3}
  #skyLocks i{width:10px;height:10px;transform:rotate(45deg);border:2px solid currentColor;color:#ff463d;background:#220815af;box-shadow:0 0 3px #14070a,inset 0 0 0 1px #280c10}
@@ -66,7 +58,7 @@ export function mount(){
  #menu #modes #playType button{flex:1;text-transform:uppercase;letter-spacing:1.3px;font-size:11px;border-radius:6px 6px 0 0;border-bottom:2px solid #c1e3fa40;background:#071525ad}
  #menu #modes #playType button[aria-pressed=true]{background:#103443ed;color:var(--ice);border-color:currentColor}
  #menu #modes button{flex:auto;font-size:12px;padding:9px 5px;white-space:nowrap;border:0;background:none;color:#c4dbea}
- #menu #modes button[aria-pressed=true],#console button.selected{color:#0a1b29;background:var(--ice)}
+ #menu #modes button[aria-pressed=true]{color:#0a1b29;background:var(--ice)}
  #hud #atlas,#scan,#stance,#jump,#grab{position:absolute;z-index:2;padding:0;display:grid;place-items:center;background:#03182bd9;border:1px solid #93eafa99;border-radius:15px;font:bold 10px monospace;letter-spacing:.7px;width:62px;height:40px}
  #hud #atlas{top:78px;left:var(--edge);width:clamp(68px,21dvh,106px);height:clamp(68px,21dvh,106px);border:0;border-radius:50%;background:none;align-content:end;padding-bottom:1px;font-size:9px;text-shadow:0 1px 3px #000}
  #hud #atlas:active,#hud #scan.on,#hud #stance:active,#hud #jump:active{color:#03131e;background:var(--ice)}
@@ -84,28 +76,6 @@ export function mount(){
  #hud.ops #alert{top:17%}
  #hud.ops #msg{top:29%;max-width:54%;font-size:10px}
  #hud.ops #bossBar{top:64px}
- #console{z-index:8;justify-content:flex-start;align-items:stretch;background:radial-gradient(ellipse at right bottom,#113a53fa,#061323fb 72%);padding:12px var(--edge);font-family:system-ui}
- .opsHead{display:flex;align-items:center;gap:6px;border-bottom:1px solid #80ccea40;padding-bottom:9px}
- .opsHead small{margin-right:auto}
- #console button{padding:9px 13px;font-size:12px}
- #back{border-color:#80fff6;color:#80fff6}
- #opsBody,#opsBody *{touch-action:pan-y;overscroll-behavior:contain}
- #opsBody{overflow-y:auto;flex:1;padding-top:12px;font-weight:450;font-size:13px;line-height:1.45;color:#c8ddea}
- #opsBody h2{margin:5px 0;color:white;font:900 italic 25px system-ui;letter-spacing:-1px}
- #opsBody p{font:inherit;color:inherit;margin:5px 0 12px}
- .split{display:grid;grid-template-columns:1fr 1.15fr;gap:22px}
- #mapGrid{display:grid;grid-template-columns:repeat(2,1fr);position:relative;background:repeating-linear-gradient(90deg,#14354a,transparent 2px,transparent 11px),repeating-linear-gradient(#14354a,transparent 2px,transparent 11px);align-self:start}
- #mapGrid button{position:relative;min-height:60px;border-radius:0;text-align:left;padding:8px;background:#15476262;border:1px solid #7694aa70}
- #mapGrid button.active{background:#ffb95b27;border-color:#ffc36a;color:#ffd696}
- #mapGrid button.done{background:#37f9d322;color:#81fff1}
- #mapGrid button span{display:block;font:600 10px/1.5 monospace;opacity:.8}
- #pilotDot{position:absolute;border-radius:50%;width:10px;height:10px;background:#fff;box-shadow:0 0 10px 3px #01cfff;pointer-events:none;transform:translate(-50%,-50%)}
- .hardware{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin:6px 0 12px}
- .hardware button{text-align:left}
- .hardware span{display:block;font:500 10px system-ui;margin-top:4px;opacity:.84}
- #opsBody button:disabled{opacity:.55;cursor:default}
- #opsBody b{color:#ffcc88}
- #opsBody small{line-height:1.5}
  @media(max-height:460px){
  #menu{justify-content:safe center}
  #menu h1{font-size:clamp(32px,12vh,52px);margin:3px 0 6px}
@@ -132,9 +102,6 @@ export function mount(){
  @media(max-width:580px){
  #menu{justify-content:end;background:linear-gradient(0deg,#04101c 8%,#04101cec 34%,transparent 78%)}
  #menu #info,#menu #tip{max-width:100%}
- .split{grid-template-columns:1fr;gap:12px}
- .opsHead small{display:none}
- #console button{padding:9px}
  #radio{bottom:38%;max-width:65%}
  #hud.ops #msg{top:30%}
  #objective{max-width:47%}

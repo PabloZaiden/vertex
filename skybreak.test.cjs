@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -26,6 +26,21 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await shot('menu')
  await p.tap('#touch');await step(5)
  await shot('jet')
+ await p.evaluate(()=>{
+ const {reset,step,sky,stick,release,hostile,shots,foes,orbit,setCruise}=api
+ for(const mode of [0,1]){
+ reset();sky.change(mode);setCruise(130);stick(0,1);step(8)
+ if(api.pitch()>=0||orbit.pinned)throw Error('Inverted flight stick '+mode)
+ release()
+ }
+ reset();step(3)
+ sky.ammo=2;sky.locks.push(foes[0],foes[1])
+ for(const f of foes.slice(0,3))hostile.fire(f,true)
+ shots[2].t=.8
+ sky.deploy()
+ if(sky.ammo||sky.locks.length||!shots[2].flare||shots.filter(s=>s.flare).length!==2)throw Error('Shared rack priority')
+ reset();step(5)
+ })
  const session=await p.context().newCDPSession(p)
  const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
  async function point(selector,id,dx=0){
@@ -85,8 +100,10 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.keyboard.up('e');await step(1)
  assert.deepEqual(await p.evaluate(()=>[api.sky.ammo,api.missiles.available()]),[0,0])
  await step(14);await shot('ripple')
- await step(45);assert.equal(await p.evaluate(()=>api.sky.ammo),0)
- await step(2);assert.equal(await p.evaluate(()=>api.sky.ammo),1)
+ await step(45);assert.equal(await p.evaluate(()=>api.sky.ammo),4)
+ await step(1);assert.equal(await p.evaluate(()=>api.sky.ammo),5)
+ await step(179);assert.equal(await p.evaluate(()=>api.sky.ammo),19)
+ await step(1);assert.equal(await p.evaluate(()=>api.sky.ammo),20)
  await p.evaluate(()=>api.reset())
  await p.tap('#scan');await step(48);await shot('hybrid')
  assert.equal(await p.evaluate(()=>api.sky.mode),1)
@@ -99,7 +116,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  orbit.pin(f);hostile.fire(f,true);hostile.fire(foes[1],true);hostile.fire(foes[2],true)
  })
  await p.tap('#nova');await step(3)
- assert.ok(await p.evaluate(()=>api.sky.flares===7&&api.shots.length===3&&api.shots.every(s=>s.flare&&!s.evaded)))
+ assert.ok(await p.evaluate(()=>api.sky.ammo===17&&api.shots.length===3&&api.shots.every(s=>s.flare&&!s.evaded)))
  assert.equal(await p.locator('#dodge.ready').count(),0)
  assert.equal(await p.locator('#skyLocks .cover').count(),3)
  await step(10);await shot('intercept')
@@ -108,7 +125,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.keyboard.down('e');await step(60)
  assert.ok(await p.evaluate(()=>api.sky.locks.length>5&&api.sky.locks.every(f=>f===api.orbit.target)))
  await step(14)
- assert.equal(await p.evaluate(()=>api.sky.flares),8)
+ assert.equal(await p.evaluate(()=>api.sky.ammo),20)
  await p.tap('#pause');await p.keyboard.up('e')
  assert.equal(await p.evaluate(()=>api.sky.locks.length),0)
  await p.tap('#touch')
@@ -125,7 +142,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.equal(await p.locator('#skyLocks .urgent').count(),1)
  await p.tap('#dodge');await step(2)
  assert.ok(await p.isHidden('#skyLocks'))
- assert.ok(await p.evaluate(()=>api.shots.every(s=>s.evaded)&&api.sky.flares===7))
+ assert.ok(await p.evaluate(()=>api.shots.every(s=>s.evaded)&&api.sky.ammo===19))
  await step(55)
  await p.evaluate(()=>{const {foes,pos,orbit}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=55;orbit.pin(foes[0]);api.step(24)})
  await p.keyboard.down('f');await step(26);await p.keyboard.up('f')
@@ -147,15 +164,17 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.evaluate(()=>{
  const {reset,foes,pos,step,orbit,sky,setCruise}=api
  reset();setCruise(205)
- for(const f of foes){f.g.position.copy(pos);f.g.position.z+=100}
+ for(const f of foes){f.g.position.copy(pos);f.g.position.z+=1400}
  step(4);orbit.toggle();step(3)
  if(!orbit.auto||orbit.pinned)throw Error('Auto waiting')
  const f=foes[0]
- f.g.position.copy(pos);f.g.position.z-=95;step(4)
+ f.g.position.copy(pos);f.g.position.z+=960;step(4)
  if(orbit.target!==f)throw Error('Acquire')
- f.g.position.z=pos.z+600;step(3)
+ f.g.position.z=pos.z-860;step(22)
+ if(orbit.target!==f)throw Error('Keep focus outside view')
+ f.g.position.z=pos.z+1400;step(3)
  if(!orbit.auto||orbit.pinned)throw Error('Lost')
- f.g.position.copy(pos);f.g.position.z-=95;step(4)
+ f.g.position.copy(pos);f.g.position.z+=960;step(4)
  if(orbit.target!==f)throw Error('Reacquire')
  orbit.toggle()
  pos.z=-730
@@ -175,8 +194,21 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.evaluate(()=>api.grab.active),'Robot grab')
  await p.keyboard.up('h');await step(45)
  await p.keyboard.press('Escape')
- await p.tap('[data-mode=rush]')
+ await p.tap('#practice')
  assert.equal(await p.evaluate(()=>api.body.visible&&!api.ops.sky),true)
+ await p.evaluate(async()=>{
+ Object.defineProperty(window,'DeviceOrientationEvent',{value:{requestPermission:async()=>'granted'}})
+ document.getElementById('motion').click()
+ await Promise.resolve()
+ const tilt=(beta,gamma)=>window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta,gamma}))
+ tilt(10,-44)
+ if(api.axes().some(Boolean)||document.getElementById('hud').hidden)throw Error('Direct gyro entry')
+ tilt(30,-44)
+ if(!api.axes().some(Boolean))throw Error('Gyro input missing')
+ document.getElementById('center').click()
+ tilt(30,-44)
+ if(api.axes().some(Boolean)||document.getElementById('hud').hidden)throw Error('Recenter in flight')
+ })
  assert.deepEqual(errors,[])
  console.log('Skybreak OK')
  }finally{await browser.close()}
