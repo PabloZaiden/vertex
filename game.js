@@ -44,6 +44,8 @@ function surface(url){
  map.anisotropy=4
  return map
 }
+import coating from './assets/patina.webp'
+const patina=surface(coating)
 const cement=surface(slab),asphalt=surface(pavement)
 const environment=atmosphere(r,scene)
 scene.add(new T.HemisphereLight(0xcadbf5,0x405168,.38))
@@ -434,7 +436,7 @@ for(const s of [-1,1]){
 }
 import {forge,brushed,tailorSuit} from './carapace.js'
 forge({body,legs,arms,helmet,part,red:lacquer,wine:garnet,gold:brass,dark:graphite,steel,light:cyan})
-for(const color of [lacquer,garnet,brass])brushed(materials.get(color))
+for(const color of [lacquer,garnet,brass])brushed(materials.get(color),patina)
 helmet.position.y=.674
 for(const m of helmet.children)m.position.y-=.674
 for(const leg of legs){
@@ -688,7 +690,7 @@ function panelGeometry(shape){
  return indexed.clone()
 }
 const panelFinish=new T.MeshStandardMaterial({vertexColors:true,metalness:.89,roughness:.235})
-brushed(panelFinish)
+brushed(panelFinish,patina)
 function combinePanels(bone){
  const byMaterial=new Map()
  for(const m of bone.children){
@@ -1484,7 +1486,8 @@ const pad=controller({
 })
 for(const root of [hero,...warmModels])root.traverse(m=>{
  if(m.isMesh&&m.material.isMeshStandardMaterial){
- m.castShadow=m.receiveShadow=true
+ m.castShadow=!m.material.transparent
+ m.receiveShadow=true
  }
 })
 reset()

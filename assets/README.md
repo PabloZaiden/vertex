@@ -37,3 +37,7 @@ The articulated airframe, armour, fleet vanes, projectile meshes and combustion 
 To regenerate, put both original Ogg files in the same folder as the extracted Kenney `Audio` directory. With FFmpeg on PATH, run `node tools/combat-sound.cjs /path/to/folder` and `npm run build`. The game uses the checked-in PCM and cue offsets without network access.
 
 The fuselage and limb fairings, canopy, bearings, hinged wings, articulated dorsal struts and Manta armour are original Vertex meshes built from profiles in `skybreak.js`, `fleet.js` and `plating.js`. The 1024×1024 panel texture is generated from a fixed seed in memory. Its linear RGB channels encode cavity shading, height and roughness. The shader projects it in local coordinates so it follows each moving part.
+
+### Surface wear
+
+`patina.webp` derives from [Blue Metal Plate by Rob Tuytel, Poly Haven](https://polyhaven.com/a/blue_metal_plate), [CC0](https://polyhaven.com/license). We packed the 1K diffuse, displacement and roughness JPEGs into one linear texture. For each input we used its green channel (0–255). The output RGB channels are respectively `4*(diffuse-61)+122`, `8*(displacement-133)+52` and `3*(roughness-72)+102`, clamped to byte range and encoded as WebP at quality 93. The shader uses the result to vary paint exposure, relief and reflection. Serial markings and maintenance transfers are original drawings in `plating.js`.

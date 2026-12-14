@@ -66,37 +66,45 @@ export function forge({body,legs,arms,helmet,part,red,wine,gold,dark,steel,light
  }
 }
 
-export function brushed(material){
+export function brushed(material,patina){
  material.onBeforeCompile=shader=>{
+ shader.uniforms.weather={value:patina}
  shader.uniforms.plates={value:plating()}
  const vary='varying vec3 panelCoord; varying vec3 plateNormal;\n'
  shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n panelCoord=position;plateNormal=normal;')
- shader.fragmentShader=vary+'uniform sampler2D plates;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+ shader.fragmentShader=vary+'uniform sampler2D plates,weather;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
  #include <roughnessmap_fragment>
  vec3 weights=abs(normalize(plateNormal));
  weights*=weights;weights*=weights;
  weights/=max(.001,dot(weights,vec3(1.)));
- vec3 p=panelCoord*.71;
+ vec3 p=panelCoord*1.08;
  vec3 finish=texture2D(plates,p.yz).rgb*weights.x+
              texture2D(plates,p.xz).rgb*weights.y+
              texture2D(plates,p.xy).rgb*weights.z;
- float relief=finish.g-.5;
- roughnessFactor=clamp(roughnessFactor+.06+(finish.b-.5)*.48,.16,.64);
- diffuseColor.rgb*=mix(.22,1.04,finish.r);
+ vec3 scan=texture2D(weather,p.yz*.77).rgb*weights.x+
+           texture2D(weather,p.xz*.77).rgb*weights.y+
+           texture2D(weather,p.xy*.77).rgb*weights.z;
+ float relief=finish.g-.5+.38*(scan.g-.21);
+ float bare=smoothstep(.64,.92,scan.r+max(0.,finish.g-.53));
+ float oil=smoothstep(.44,.86,scan.b);
+ float cavity=smoothstep(.17,.87,finish.r);
+ float paint=smoothstep(.26,.56,max(diffuseColor.r,diffuseColor.g));
+ float coat=paint*(1.-bare);
+ roughnessFactor=clamp(.164+.38*scan.b+.31*(finish.b-.38)+.099*oil-.12*bare,.14,.78);
+ vec3 pigment=mix(diffuseColor.rgb,vec3(.36,.38,.395),bare*.84);
+ diffuseColor.rgb=pigment*mix(.18,1.,cavity)*(.54+.77*scan.r)*(1.-.28*oil);
  `).replace('#include <metalnessmap_fragment>',`
  #include <metalnessmap_fragment>
- float paint=smoothstep(.28,.61,diffuseColor.r)*smoothstep(.37,.7,diffuseColor.g);
- metalnessFactor=mix(metalnessFactor,.32,paint);
+ metalnessFactor=mix(.76,.19,coat);
  `).replace('#include <normal_fragment_maps>',`
  #include <normal_fragment_maps>
  vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
  vec3 u=cross(dy,normal),v=cross(normal,dx);
  float det=dot(dx,u);
  vec3 grad=dFdx(relief)*u+dFdy(relief)*v;
- normal=normalize(normal-.0022*sign(det)*grad/max(abs(det),.0000001));
+ normal=normalize(normal-.0033*sign(det)*grad/max(abs(det),.0000001));
  `).replace('#include <opaque_fragment>',`
- float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
- outgoingLight+=edge*vec3(.16,.201,.252);
+ outgoingLight*=.58+.42*cavity;
  #include <opaque_fragment>
  `)
  }

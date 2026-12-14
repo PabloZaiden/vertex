@@ -90,3 +90,40 @@ export function bearing(part,parent,x,y,z,r,depth,accent){
  part(parent,i===2?accent:0x81919e,x+r*.605*Math.cos(a),y+r*.605*Math.sin(a),z+depth*.26,r*.149,r*.115,r*.063,box).rotation.z=a
  }
 }
+
+// Faded transfer sheet. Use after the rigid panels are merged so the
+// texture coordinates survive batching and the text follows its hinge.
+let transfers
+export function stencil(parent,index,w,x,y,z,rx=0,ry=0,rz=0){
+ if(!transfers){
+ const canvas=document.createElement('canvas')
+ canvas.width=512;canvas.height=512
+ const c=canvas.getContext('2d')
+ for(const [row,title,label] of [[0,'07','VX   /   NORTH BAY'],[1,'V X','SERVICE   •   07'],[2,'M4','NORTH   /   04'],[3,'△','NO STEP']]){
+ c.save();c.translate(0,row*128)
+ c.fillStyle='#eeeade';c.font='900 120px sans-serif'
+ c.fillText(title,4,106,188)
+ c.fillStyle=row===2?'#ca9250':'#e57935'
+ for(let i=0;i<7;i++)c.fillRect(213+i*41,17,32,16)
+ c.fillStyle='#eeeade';c.font='bold 28px monospace'
+ c.fillText(label,214,70,285)
+ c.fillRect(214,86,272,5)
+ for(let i=0;i<40;i++)c.fillRect(214+i*7,99,(i%5)+1,12)
+ c.restore()
+ }
+ let seed=48
+ for(let i=0;i<2600;i++){
+ seed=seed*16807%2147483647
+ c.clearRect(seed%512,(seed>>10)%512,seed%7,2)
+ }
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ transfers=new T.MeshStandardMaterial({map,metalness:.12,roughness:.55,transparent:true,opacity:.84,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
+ }
+ const g=new T.PlaneGeometry(w,w/4)
+ const uv=g.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setY(i,(3-index+uv.getY(i))/4)
+ const m=new T.Mesh(g,transfers)
+ m.position.set(x,y,z);m.rotation.set(rx,ry,rz)
+ parent.add(m)
+}

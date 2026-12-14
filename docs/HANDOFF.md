@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## Skybreak · Superficies y ópticas · 14 de diciembre de 2026
+
+La cabina ahora muestra asiento, arnés, laterales y tablero a través del cristal ahumado. Robot y Hybrid comparten un visor curvo con ópticas que acompañan la inclinación, conductos en las articulaciones y ventilación de pecho nueva. Manta combina blindaje de acero con detalles de bronce, cables y una lente central. La chapa de Poly Haven se proyecta en el espacio local de cada pieza para que el desgaste siga el movimiento. Fuente y empaquetado en assets/README.md. Las transferencias y el cristal quedan fuera del mapa de sombras opacas.
+
+Se compararon capturas de Jet, Hybrid, Robot y Manta antes y después desde la misma cámara, con el posprocesado de vuelo. Pasaron las nueve pruebas de npm test durante la revisión. Tras ajustar las sombras de los materiales transparentes se ejecutó npm run build. El HTML final se comprobó con bench.cjs y el servidor local. En el cuadro 13 las llamadas de dibujo pasaron de 214 a 225 y los triángulos de 545.497 a 553.185. El costo del muestreo adicional de texturas en teléfono queda por medir. La forma sigue estilizada. El mecanismo de transformación conserva cambios de escala y falta verificar las uniones desde todos los ángulos. Próximo paso propuesto, comprobar las transiciones con Manta cerca en teléfono y comparar una malla de referencia con geometría interna y oclusión horneada.
+
 ## Skybreak · Modelo articulado · 14 de diciembre de 2026
 
 Jet tiene un fuselaje de secciones curvas, cabina de material físico, tomas y tramos de ala articulados. Dos vástagos conectan el lomo con los motores durante el cambio de forma. Hybrid y Robot comparten casco, hombreras móviles, antebrazos vinculados al codo y placas de torso y piernas. Manta lleva aletas dobles, óptica central y nuevas protecciones. Los perfiles, cojinetes y la textura de juntas, relieve y rugosidad se generan en plating.js. No cambian colisiones ni controles.

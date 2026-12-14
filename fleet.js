@@ -1,4 +1,4 @@
-import {bearing,fairing} from './plating.js'
+import {bearing,fairing,stencil} from './plating.js'
 import {reaper} from './reaper.js'
 import * as T from 'three'
 const V=T.Vector3
@@ -88,9 +88,9 @@ function chassis(hull,crawler){
  if(type>=6)chassis(hull,type===7)
  else if(type===0)reaper(hull,{group,shell,part,plate,red,steel,glow,combinePanels})
  else{
- const dark=0x101422,trim=[0xbc3215,0x2a9fa7,0xe38230,0xefac4b,0x6f51ea,0x9cdd33][type]
+ const dark=0x101422,trim=[0xbc3215,0x2a9fa7,0xe38230,0xefac4b,0x8c6941,0x9cdd33][type]
  const heavy=type===2||type===3,winged=type>=4
- const armor=heavy?0x414354:0x52667a
+ const armor=heavy?0x414354:type===4?0x637278:0x52667a
  const blade=new T.ConeGeometry(.5,1,5)
  part(hull,dark,0,.48,0,2.05,2.45,1.27,gem)
  part(hull,armor,0,-.57,0,1.33,.62,1)
@@ -139,6 +139,7 @@ function chassis(hull,crawler){
  for(let k=0;k<6;k++)part(pin,0x93a4b6,side*.531,1.186+.143*k,.184,.216,.052,.061,new T.BoxGeometry()).rotation.z=-side*.51
  }
  combinePanels(pin)
+ if(type===4)stencil(pin,2,.36,-side*.196,1.567,.288,0,0,Math.PI*.5)
  }
  }
  const leg=group(hull);leg.name='leg'+side;leg.position.set(.43*side,-.67,0)
@@ -195,8 +196,16 @@ function chassis(hull,crawler){
  }
  if(type===4){
  bearing(part,hull,0,1.897,.704,.258,.258,red)
- bearing(part,hull,0,.692,.872,.341,.341,trim)
- part(hull,red,0,1.898,.814,.203,.16,.09,gem)
+ part(hull,0x141c23,0,.711,.884,.51,.67,.127)
+ for(let i=0;i<7;i++)part(hull,i===0?trim:steel,0,.506+.076*i,.958,.416,.03,.112,new T.BoxGeometry()).rotation.x=.27
+ for(const side of [-1,1]){
+ const cable=new T.CatmullRomCurve3([new V(.184*side,1.574,.56),new V(.259*side,1.29,.886),new V(.29*side,.713,.91),new V(.21*side,.289,.625)])
+ part(hull,0x162022,0,0,0,1,1,1,new T.TubeGeometry(cable,16,.046,8,false))
+ for(let j=0;j<4;j++)part(hull,steel,.293*side,.618+.086*j,.91,.138,.041,.111,new T.CylinderGeometry(.5,.5,1,10))
+ }
+ part(hull,0x442120,0,1.898,.811,.294,.294,.109,gem)
+ part(hull,red,0,1.898,.851,.106,.106,.047,gem)
+ part(hull,0xd99984,-.042,1.954,.853,.058,.033,.015,gem)
  }
  if(type===3){
  const rotor=group(hull);rotor.name='rotor'

@@ -1,4 +1,4 @@
-import {bearing,fairing} from './plating.js'
+import {bearing,fairing,stencil} from './plating.js'
 import * as T from 'three'
 import {firstContact,salvoCapacity as capacity} from './comets.js'
 
@@ -11,8 +11,8 @@ const maxSpeed=[270,160,90],turnSpeed=[1.52,2.5,2.04]
 // The same swept wings and twin engine housings fold onto the robot's back.
 function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,glow,combinePanels}){
  const root=group(hero),keel=group(root),wings=[],engines=[]
- const mechanisms=[],box=new T.BoxGeometry(),slate=0x566e87
- const pearl=0xd5e4ef,ink=0x172840,trim=0xff682b,ice=0xb9f6ff
+ const mechanisms=[],box=new T.BoxGeometry(),slate=0x485763
+ const pearl=0xa2adb1,ink=0x22303c,trim=0xcf5725,ice=0xb9f6ff
  function panel(parent,points,y,depth,color){
  const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,z)))
  const geo=new T.ExtrudeGeometry(shape,{depth,bevelThickness:.022,bevelSize:.022,bevelSegments:1})
@@ -27,7 +27,19 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  skin(keel,pearl,[[-3.37,.193,.046,-.167],[-2.68,.375,.206,-.203],[-1.8,.562,.268,-.243],[-.57,.765,.29,-.234],[.56,.85,.22,-.205],[1.36,.53,.16,-.16]],.54)
  skin(keel,carbon,[[-2.75,.056,.234,.16],[-2.02,.36,.398,.175],[-1.13,.466,.456,.194],[-.12,.405,.417,.19],[1.67,.22,.19,-.09],[2.18,.023,-.009,-.079]])
  const glass=skin(keel,0x164960,[[-2.57,.042,.266,.184],[-2.08,.246,.443,.194],[-1.56,.356,.637,.212],[-1.12,.384,.711,.238],[-.74,.372,.704,.221],[-.36,.345,.61,.18],[.15,.271,.405,.17]],1)
- glass.material=new T.MeshPhysicalMaterial({color:0x0d394a,metalness:.51,roughness:.115,clearcoat:1,clearcoatRoughness:.063,envMapIntensity:1.6})
+ // The smoked canopy covers an actual instrument well, bucket and headrest.
+ const interior=group(keel)
+ part(interior,carbon,0,.413,-1.173,.54,.088,1.25)
+ part(interior,ink,0,.504,-.913,.39,.286,.094).rotation.x=.27
+ part(interior,carbon,0,.622,-.888,.196,.111,.092)
+ part(interior,slate,0,.453,-1.771,.395,.131,.169).rotation.x=-.39
+ for(const side of [-1,1]){
+ part(interior,slate,side*.229,.48,-1.176,.047,.114,.634)
+ part(interior,0x9b673b,side*.109,.54,-.991,.041,.227,.027,box).rotation.x=.24
+ for(let j=0;j<6;j++)part(interior,alloy,side*.234,.542,-1.15-j*.047,.039,.017,.019,box)
+ }
+ combinePanels(interior)
+ glass.material=new T.MeshPhysicalMaterial({color:0x234049,transparent:true,opacity:.53,depthWrite:false,metalness:.32,roughness:.095,clearcoat:1,clearcoatRoughness:.064,envMapIntensity:1.35})
  for(const [z,w,h] of [[-1.57,.355,.645],[-.72,.377,.715],[-.344,.348,.619]]){
  const arch=part(keel,ink,0,(h+.215)/2,z,w,(h-.215)/2,.67,new T.TorusGeometry(1,.061,6,24,Math.PI))
  arch.rotation.x=.32
@@ -125,8 +137,14 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  shell(fin,1,slate,[[.21,.11],[1.09,1.09],[1.45,1.1],[1.18,.22]],side*.071-.008,.016,.005)
  shell(fin,1,trim,[[1,1.11],[1.11,1.23],[1.68,1.29],[1.65,1.16]],side*.071-.008,.016,.005)
  }
- combinePanels(fin);combinePanels(rotor);combinePanels(flap)
+ for(const side of [-1,1]){
+ for(let j=0;j<4;j++)part(fin,j?alloy:trim,1.311-j*.013,.797-j*.049,.089*side,.098,.02,.012,box)
+ }
+ combinePanels(fin)
+ for(const side of [-1,1])stencil(fin,0,.438,1.095,.745,.088*side,0,side>0?0:Math.PI)
+ combinePanels(rotor);combinePanels(flap)
  combinePanels(wing);combinePanels(engine)
+ stencil(wing,3,.369,s*1.511,.127,-.241,-Math.PI/2,0,-s*.678)
  }
  combinePanels(keel)
  // Segmented plating moves with the original leg and shoulder joints.
@@ -139,27 +157,60 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  skin(helm,carbon,[[-.416,.065,.38,.19],[-.346,.243,.473,.129],[-.146,.296,.519,.064],[.126,.253,.513,.091],[.256,.126,.379,.196]])
  skin(helm,pearl,[[-.482,.027,.432,.39],[-.353,.176,.536,.413],[-.193,.237,.58,.42],[.118,.211,.548,.388],[.273,.139,.358,.27]],.75)
  skin(helm,ink,[[-.517,.014,.441,.392],[-.319,.053,.567,.454],[-.089,.067,.602,.548],[.171,.044,.526,.43]])
+ // Recessed instrument cluster behind a curved, coated face shield.
+ const optics=group(helm)
+ optics.position.set(0,.32,-.41)
+ const lens=new T.SphereGeometry(1,16,10)
+ const recess=new T.CylinderGeometry(1,1,1,16)
+ for(const [x,y,r] of [[-.099,.006,.066],[.053,.023,.031],[.131,.022,.025],[.091,-.037,.018]]){
+ for(const [scale,z,c] of [[1,.004,slate],[.83,-.012,carbon],[.69,-.019,0x8b7756],[.63,-.021,ink]]){
+ part(optics,c,x,y,z,r*scale,.016,r*scale,recess).rotation.x=Math.PI/2
+ }
+ part(optics,0x1e7181,x,y,-.029,r*.52,r*.52,.024,lens)
+ part(optics,ice,x-r*.14,y+r*.12,-.05,r*.23,r*.23,.006,lens)
+ }
+ combinePanels(optics)
+ const visor=skin(helm,ink,[[-.503,.087,.39,.239],[-.474,.193,.396,.249],[-.396,.249,.402,.236],[-.266,.242,.41,.218]],.44)
+ visor.material=new T.MeshPhysicalMaterial({color:0x103344,transparent:true,opacity:.42,depthWrite:false,metalness:.35,roughness:.11,clearcoat:1,clearcoatRoughness:.073})
+ skin(helm,ink,[[-.498,.116,.421,.391],[-.454,.222,.436,.385],[-.276,.265,.47,.378]],.36)
+ skin(helm,slate,[[-.524,.044,.22,.134],[-.497,.127,.254,.082],[-.418,.163,.243,.068]],.49)
+ skin(helm,ink,[[-.535,.041,.196,.142],[-.516,.101,.219,.119],[-.482,.134,.217,.115]],.43)
  skin(helm,slate,[[-.49,.043,.271,.105],[-.421,.106,.303,.061],[-.287,.153,.21,.083]])
  for(let i=0;i<2;i++){
  const s=i?1:-1
  const cut=(bone,c,path,z,d=.041,b=.006)=>shell(bone,s,c,path,z,d,b)
- cut(helm,ice,[[.023,.342],[.199,.381],[.174,.339],[.057,.311]],-.443,.105)
- cut(helm,ink,[[.009,.362],[.21,.424],[.181,.379],[.02,.341]],-.441,.141)
  cut(helm,pearl,[[.232,.356],[.298,.294],[.185,.095],[.091,.075],[.166,.218]],-.409,.294)
  cut(helm,slate,[[.215,.331],[.251,.29],[.16,.143],[.133,.163]],-.423)
- for(let j=0;j<3;j++)part(helm,carbon,s*.044,.217-j*.047,-.486,.073,.023,.026,box).rotation.z=s*.23
+ for(let j=0;j<3;j++)part(helm,slate,s*.061,.188-j*.021,-.533,.064,.007,.012,box).rotation.z=s*.18
+ cut(helm,carbon,[[.133,.237],[.22,.307],[.208,.206],[.156,.152]],-.441,.063)
+ for(let j=0;j<3;j++)part(helm,alloy,s*(.165+.012*j),.218+j*.022,-.454,.048,.011,.023,box).rotation.z=s*.37
  part(helm,alloy,s*.275,.318,-.008,.214,.107,.214,new T.CylinderGeometry(.5,.5,1,16)).rotation.z=Math.PI/2
  part(helm,ink,s*.324,.318,-.008,.151,.031,.151,new T.CylinderGeometry(.5,.5,1,16)).rotation.z=Math.PI/2
- cut(helm,trim,[[.24,.354],[.375,.698],[.329,.392],[.298,.31]],-.083,.089)
  const pauldron=mount(arms[i]),guard=mount(arms[i])
  guards.push(guard)
+ // Flexible looms follow the corresponding joint in local space.
+ const loom=(bone,c,r,points)=>{
+ const curve=new T.CatmullRomCurve3(points.map(([x,y,z])=>new V(s*x,y,z)))
+ part(bone,c,0,0,0,1,1,1,new T.TubeGeometry(curve,12,r,6,false))
+ }
+ loom(helm,carbon,.026,[[.165,.156,-.287],[.212,.094,-.202],[.264,.134,-.064],[.278,.244,-.022]])
+ loom(helm,0x917653,.012,[[.147,.148,-.308],[.219,.067,-.177],[.283,.113,.014],[.274,.247,.021]])
+ part(helm,slate,s*.26,.332,.098,.072,.26,.097,box).rotation.x=.14
+ part(helm,carbon,s*.26,.493,.121,.025,i?.31:.179,.033,box).rotation.x=.14
+ for(let j=0;j<3;j++){
+ loom(chest,j===1?0x935232:carbon,.019,[[.313,.47,-.205],[.396,.564,-.174+j*.046],[.375,.623,-.072+j*.051],[.225,.63,.072+j*.037],[.151,.59,.084]])
+ loom(pauldron,j===2?0x856444:carbon,.015,[[.165,-.161,-.102],[.194+j*.019,-.262,-.086],[.173+j*.017,-.413,.012],[.094,-.54,.025]])
+ }
+ for(let j=0;j<2;j++)loom(chest,j?carbon:alloy,.016,[[.221,.032,-.32],[.318,-.049,-.224-j*.04],[.266,-.284,-.209-j*.036],[.184,-.422,-.272]])
+
  skin(pauldron,carbon,[[-.32,.126,.159,-.116,s*.09],[-.207,.273,.229,-.223,s*.054],[.133,.312,.233,-.199,s*.092],[.324,.172,.091,-.142,s*.101]])
  skin(guard,pearl,[[-.343,.107,.156,.057,s*.087],[-.269,.273,.251,-.024,s*.11],[-.121,.34,.326,.016,s*.152],[.171,.327,.311,-.097,s*.157],[.331,.201,.206,-.041,s*.141]],.49)
  cut(guard,slate,[[.099,.26],[.316,.19],[.481,-.072],[.429,-.133],[.199,.008]],-.275,.564)
  cut(guard,ink,[[-.12,.173],[.091,.217],[.324,.113],[.268,.019],[-.113,.044]],-.359,.081)
  for(let j=0;j<5;j++)part(guard,alloy,s*(.005+.048*j),.136-.01*j,-.373,.022,.087,.021,box).rotation.z=-s*.29
  cut(guard,trim,[[.296,.135],[.409,.028],[.427,-.071],[.368,-.044]],-.334,.646)
- bearing(part,pauldron,s*.042,-.071,-.325,.117,-.117,trim)
+ cut(pauldron,ink,[[-.104,.06],[.157,.037],[.247,-.082],[.079,-.222],[-.093,-.145]],-.351,.153)
+ for(let j=0;j<4;j++)part(pauldron,j===3?trim:slate,s*.035,-.026-j*.038,-.365,.164,.023,.037,box).rotation.z=-s*.17
  const shoulder=mount(emitters[i].launcher)
  bearing(part,shoulder,0,0,-.249,.079,-.079,alloy)
  for(let j=0;j<3;j++)part(shoulder,carbon,0,.076,-.19+.042*j,.13,.017,.023,box)
@@ -207,11 +258,16 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  }
  cut(chest,slate,[[.098,-.371],[.311,-.34],[.408,-.563],[.265,-.696],[.139,-.608]],-.289,.34)
  }
- bearing(part,chest,0,.174,-.455,.127,-.127,ice)
+ skin(chest,carbon,[[-.501,.062,.391,.082],[-.452,.12,.533,.071],[-.31,.126,.555,.143]],.48)
+ for(let j=0;j<7;j++)part(chest,j===0?trim:slate,0,.169+j*.027,-.504,.108,.011,.045,box).rotation.x=.34
+ for(const s of [-1,1])part(chest,alloy,s*.069,.273,-.494,.014,.229,.034,box)
+
  for(const g of armor)combinePanels(g)
+ stencil(chest,1,.126,0,.115,-.507,0,Math.PI)
  let form=0
  function pose(dt,mode,pitch,bank,roll,speed=0){
  form=T.MathUtils.damp(form,mode,10,dt)
+ optics.rotation.y=T.MathUtils.damp(optics.rotation.y,T.MathUtils.clamp(bank*.24,-.18,.18),11,dt)
  const legs=T.MathUtils.smoothstep(form,0,1),fold=T.MathUtils.smoothstep(form,1,2)
  body.visible=legs>.035
  body.scale.setScalar(Math.max(.01,legs))
