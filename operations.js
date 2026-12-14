@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id)
 const drills={
  squad:'Face all five enemy types. Watch their wings before they strike. Eclipse shifts gears at half health.',
  flight:'Explore without enemies. Cycle through Jet, Hybrid and Robot. Land on a street or rooftop and launch again.',
- combat:'Three moving targets. Hold Missiles to spread locks. Switch to Robot near the lead target to punch or grab.',
- defense:'Face waves of one, two and three missiles. Tap Anti on amber or Dodge in the last 1.5 seconds when the diamond turns red.'
+ combat:'Three moving targets. Switch to Robot and hold Rush to mark two. Release to grab the first and throw it at the second.',
+ defense:'Face waves of one, two and three missiles. Tap Anti on amber or Dodge when the diamond turns red.'
 }
 export function operations(api){
  const {foes,pos,locomotion:pilot}=api,env=scenery(api)
@@ -19,7 +19,7 @@ export function operations(api){
  for(const button of document.querySelectorAll('[data-drill]'))button.setAttribute('aria-pressed',button.dataset.drill===data.drill)
  $('record').textContent=data.drill?'PRACTICE   /   '+data.drill.toUpperCase():'SKYBREAK   /   TRANSFORM'
  $('info').textContent=drills[data.drill]||'Hold Missiles to mark, release to fire. Anti uses one shared missile per threat. Focus tracks within 1,200 m in any direction.'
- $('tip').textContent='G Form · F Gun/Punch · H Grab · E Missiles · R Anti · Q Dodge'
+ $('tip').textContent='G Form · F Gun/Punch · H Grab · E Missiles/Rush · R Anti · Q Dodge'
  }
  function init(){
  $('objective').hidden=!data.drill
@@ -60,7 +60,8 @@ export function operations(api){
  $('objective').textContent='Volley '+round+'  ·  Restart'
  }
  }
- $('scan').onclick=api.transform
+ $('scan').onclick=()=>api.transform(1)
+ $('prevForm').onclick=()=>api.transform(-1)
  $('objective').onclick=()=>{api.release();api.restart()}
  $('stance').onclick=()=>{api.robot();pilot.land()}
  $('jump').onclick=pilot.jumpUp

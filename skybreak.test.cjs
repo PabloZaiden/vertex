@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -92,7 +92,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  for(const f of foes)f.visible=false
  sky.update(1/60,false,true,null,false)
  sky.update(1/60,false,false,null,false)
- if(sky.ammo!==19)throw Error('Expected a single free shot')
+ if(sky.ammo!==4)throw Error('Expected a single free shot')
  const end=pos.clone().set(0,.18,.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(260).add(cam.position)
  ports[0].getWorldPosition(enemy.g.position).lerp(end,.35)
  missiles.update(1/60,cam)
@@ -141,11 +141,11 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.evaluate(()=>api.sky.locks.length>1&&api.yaw()<-.025))
  await p.evaluate(()=>document.getElementById("hit").dispatchEvent(new PointerEvent("pointerup",{pointerId:api.pointers.get("hit"),pointerType:"touch"})))
  await step(3)
- assert.ok(await p.evaluate(()=>api.sky.ammo<20&&api.pointers.has("pad")&&api.yaw()<-.03),'Second finger release')
+ assert.ok(await p.evaluate(()=>api.sky.ammo<5&&api.pointers.has("pad")&&api.yaw()<-.03),'Second finger release')
  await touch('touchEnd',[])
  await p.evaluate(()=>{
  const {reset,step,sky,foes,pos}=api
- for(let mode=0;mode<3;mode++){
+ for(let mode=0;mode<2;mode++){
  reset();sky.change(mode);step(2)
  for(const [i,f] of foes.entries()){
  f.g.position.copy(pos);f.g.position.z-=100;f.g.position.x+=i*4
@@ -154,9 +154,9 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  let frames=0
  while(sky.locks.length<20&&frames<90){sky.update(1/30,false,true,null,false);frames++}
  const counts=foes.map(f=>sky.locks.filter(l=>l===f).length)
- if(sky.locks.length!==20||Math.max(...counts)-Math.min(...counts)>1)throw Error('30 fps salvo '+mode+' '+counts)
+ if(sky.locks.length!==[5,20][mode]||Math.max(...counts)-Math.min(...counts)>1)throw Error('30 fps salvo '+mode+' '+counts)
  }
- reset();step(4)
+ reset();sky.change(1);step(4)
  const agile=foes.find(f=>f.type===4)
  agile.h=100;agile.visible=true;agile.breakTime=5
  agile.g.position.copy(pos);agile.g.position.z-=90
@@ -176,8 +176,8 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.evaluate(()=>api.orbit.auto&&api.orbit.pinned))
  await p.evaluate(()=>{api.stick(0,1);api.step(5)})
  assert.ok(await p.evaluate(()=>api.pitch()<0))
- await p.evaluate(()=>{api.release();api.reset();api.step(4);api.orbit.toggle()})
- await p.keyboard.down('e');await step(131)
+ await p.evaluate(()=>{api.release();api.reset();api.sky.change(1);api.setCruise(110);api.step(4);api.orbit.toggle()})
+ await p.keyboard.down('e');await step(175)
  await shot('lock')
  assert.ok(await p.evaluate(()=>api.hero.getObjectsByProperty('name','bayDoor').every(m=>Math.abs(m.rotation.z)>1)))
  const count=await p.evaluate(()=>[api.foes.length,api.sky.locks.length,new Set(api.sky.locks).size])
@@ -196,6 +196,10 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.evaluate(()=>api.hero.getObjectsByProperty('name','bayDoor').every(m=>Math.abs(m.rotation.z)<.001)))
  await step(1);assert.equal(await p.evaluate(()=>api.sky.ammo),20)
  await p.evaluate(()=>api.reset())
+ await p.tap('#prevForm');await step(2)
+ assert.equal(await p.evaluate(()=>api.sky.mode),2)
+ await p.tap('#scan');await step(2)
+ assert.equal(await p.evaluate(()=>api.sky.mode),0)
  await p.tap('#scan');await step(48);await shot('hybrid')
  assert.equal(await p.evaluate(()=>api.sky.mode),1)
  await p.keyboard.press('g');await step(46);await shot('robot')
@@ -207,7 +211,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  orbit.pin(f);hostile.fire(f,true);hostile.fire(foes[1],true);hostile.fire(foes[2],true)
  })
  await p.tap('#nova');await step(3)
- assert.ok(await p.evaluate(()=>api.sky.ammo===17&&api.shots.length===3&&api.shots.every(s=>s.flare&&!s.evaded)))
+ assert.ok(await p.evaluate(()=>api.sky.ammo===3&&api.shots.length===3&&api.shots.every(s=>s.flare&&!s.evaded)))
  assert.equal(await p.locator('#dodge.ready').count(),0)
  assert.equal(await p.locator('#skyLocks .cover').count(),3)
  assert.ok(await p.evaluate(()=>api.shots.every(s=>!s.g.visible&&!s.flare.started)))
@@ -217,6 +221,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await shot('intercept')
  await step(22)
  assert.ok(await p.evaluate(()=>!api.shots.some(s=>s.flare)))
+ await p.evaluate(()=>{api.sky.change(1);api.step(90);api.orbit.pin(api.foes[0])})
  await p.keyboard.down('e');await step(60)
  assert.ok(await p.evaluate(()=>api.sky.locks.length>5&&api.sky.locks.every(f=>f===api.orbit.target)))
  await step(14)
@@ -242,7 +247,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.equal(await p.locator('#skyLocks .urgent').count(),1)
  await p.tap('#dodge');await step(2)
  assert.ok(await p.isHidden('#skyLocks'))
- assert.ok(await p.evaluate(()=>api.shots.length===1&&api.shots[0].evaded&&api.slow>0&&api.sky.ammo===19))
+ assert.ok(await p.evaluate(()=>api.shots.length===1&&api.shots[0].evaded&&api.slow>0&&api.sky.ammo===5))
  await p.evaluate(()=>{
  const before=api.cam.fov
  api.frames(30)
@@ -253,7 +258,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await step(55)
  await p.evaluate(()=>{const {foes,pos,orbit}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=80;orbit.pin(foes[0]);api.step(24)})
  await p.keyboard.down('f');await step(26);await p.keyboard.up('f')
- assert.ok(await p.evaluate(()=>api.foes[0].h===19&&api.sky.ammo===20),'Six gun hits should cost one HP and no missiles')
+ assert.ok(await p.evaluate(()=>api.foes[0].h===19&&api.sky.ammo===6),'Six gun hits should cost one HP and no missiles')
  await p.evaluate(()=>{
  const {pad,step,sky}=api
  const device={index:0,connected:true,mapping:'standard',id:'test',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({value:0,pressed:false}))}
@@ -265,7 +270,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  run(-1,1);run(3,2);run(-1,2)
  if(sky.mode!==0)throw Error('Gamepad transform')
  run(2,20);run(-1,1)
- if(sky.ammo>=20)throw Error('Gamepad salvo')
+ if(sky.ammo>=5)throw Error('Gamepad salvo')
  delete navigator.getGamepads
  })
  await p.evaluate(()=>{
@@ -303,6 +308,44 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.keyboard.press('Escape')
  await p.tap('#practice')
  assert.equal(await p.evaluate(()=>!api.body.visible&&api.ops.drill==="flight"&&api.sky.mode===0),true)
+ await p.tap('[data-drill=combat]')
+ await p.tap('#touch')
+ await p.tap('#scan');await step(35)
+ assert.equal(await p.textContent('#hitText'),'RUSH')
+ await p.evaluate(()=>{
+ const {sky,energy,foes}=api
+ if(sky.mode!==2||sky.ammo!==6||energy.value!==100)throw Error('Robot resources')
+ for(const f of foes)f.stun=9
+ })
+ await p.keyboard.down('e');await step(38)
+ await shot('rushlock')
+ await p.evaluate(()=>{
+ const {sky,missiles}=api
+ if(sky.locks.length!==2||sky.locks[0]===sky.locks[1]||missiles.available()!==20)throw Error('Two distinct grab marks '+sky.locks.length)
+ window.pair=[...sky.locks]
+ })
+ await p.keyboard.up('e');await step(4)
+ assert.ok(await p.evaluate(()=>api.grab.rushing&&api.energy.value===35&&api.sky.ammo===6))
+ await step(24);await shot('rushgrab')
+ await step(90)
+ await p.evaluate(()=>{
+ if(window.pair.some(f=>f.h>0)||api.grab.busy||api.missiles.available()!==20)throw Error('Rush failed to hit both targets')
+ const {sky,reset,energy,step}=api
+ reset()
+ sky.ammo=11
+ sky.change(0)
+ if(sky.ammo!==2)throw Error('Jet rack conversion')
+ sky.change(2)
+ if(sky.ammo!==3)throw Error('Robot rack conversion')
+ sky.change(1)
+ if(sky.ammo!==11)throw Error('Free ammo from switching forms')
+ if(!energy.spend(30)||!energy.spend(30)||!energy.spend(30)||energy.spend(30))throw Error('Punch limit')
+ step(45)
+ if(energy.value!==10)throw Error('Stamina rest')
+ step(150)
+ if(energy.value<55)throw Error('Stamina regen')
+ })
+ await p.tap('#pause')
  await p.tap('[data-drill=squad]')
  await p.evaluate(()=>{
  const {foes,scene,hitEnemy,flyEnemy,pos,firstContact,reset}=api

@@ -14,7 +14,7 @@ export function mount(){
  <div id="gripMeter" hidden><b id="gripLabel"></b><i></i><span>DRAG TO AIM · RELEASE TO THROW</span></div>
  <div id="radio" hidden></div><div id="escapeHint" hidden></div>`)
  $('hud').querySelector('footer').insertAdjacentHTML('beforeend',`
- <button id="scan">SCAN</button>
+ <button id="prevForm">ROBOT</button><button id="scan">HYBRID</button>
  <button id="stance">LAND</button>
  <button id="grab" hidden aria-label="Grab, drag to aim and release to throw">GRAB</button>
  <button id="jump" hidden>JUMP</button>
@@ -67,7 +67,7 @@ export function mount(){
  #menu #modes #playType button[aria-pressed=true]{background:#103443ed;color:var(--ice);border-color:currentColor}
  #menu #modes button{flex:auto;font-size:12px;padding:9px 5px;white-space:nowrap;border:0;background:none;color:#c4dbea}
  #menu #modes button[aria-pressed=true]{color:#0a1b29;background:var(--ice)}
- #hud #atlas,#scan,#stance,#jump,#grab{position:absolute;z-index:2;padding:0;display:grid;place-items:center;background:#03182bd9;border:1px solid #93eafa99;border-radius:15px;font:bold 10px monospace;letter-spacing:.7px;width:62px;height:40px}
+ #hud #atlas,#prevForm,#scan,#stance,#jump,#grab{position:absolute;z-index:2;padding:0;display:grid;place-items:center;background:#03182bd9;border:1px solid #93eafa99;border-radius:15px;font:bold 10px monospace;letter-spacing:.7px;width:62px;height:40px}
  #hud #atlas{top:78px;left:var(--edge);width:clamp(68px,21dvh,106px);height:clamp(68px,21dvh,106px);border:0;border-radius:50%;background:none;align-content:end;padding-bottom:1px;font-size:9px;text-shadow:0 1px 3px #000}
  #hud #atlas:active,#hud #scan.on,#hud #stance:active,#hud #jump:active{color:#03131e;background:var(--ice)}
  #hud #grab{border-color:#ffc773;color:#ffd598}
@@ -129,7 +129,7 @@ export function mount(){
  #hud #objective{background:linear-gradient(100deg,#061423dc,#15212b88);border-radius:2px;box-shadow:none;text-shadow:0 1px 5px #000;border-width:0 0 0 2px}
  #hud #radio{background:linear-gradient(90deg,transparent,#081625a6 15%,#081625a6 85%,transparent);border:none;box-shadow:none;text-shadow:0 1px 3px #000,0 0 4px #000;bottom:1.5%;font-weight:500}
  #hud #enemyBox{border:0;border-radius:0;background:linear-gradient(90deg,transparent,#040811c4 17%,#040811c4 83%,transparent);box-shadow:none}
- #hud #stance,#hud #scan,#hud #grab,#hud #jump{border-radius:7px;font-size:9px;letter-spacing:1px}
+ #hud #stance,#hud #prevForm,#hud #scan,#hud #grab,#hud #jump{border-radius:7px;font-size:9px;letter-spacing:1px}
  #hud #fire.salvo{border-color:#ffbc69;box-shadow:inset 0 0 16px #ff9a354d}
  #hud #msg{border-radius:2px;background:#0712248a;box-shadow:none;pointer-events:none}
  #hud #alert{border:0;background:linear-gradient(90deg,transparent,#7b130ddb 20%,#7b130ddb 80%,transparent);box-shadow:none}
@@ -141,7 +141,7 @@ export function mount(){
  #hud.focused #target.lock{filter:drop-shadow(0 0 3px #102534);outline:1px solid #91f8ff;outline-offset:4px;border-radius:50%}
  #hud.focused #enemy{color:#acf6ff}
  /* Left thumb steers and maneuvers. The right thumb targets and attacks. */
- #stance,#jump,#scan,#grab{height:44px}
+ #stance,#jump,#prevForm,#scan,#grab{height:44px}
  #stance{left:185px;bottom:142px}
  #jump{left:95px;bottom:170px}
  #grab{right:89px;bottom:96px}
@@ -160,9 +160,14 @@ export function mount(){
  #scan{right:6px;bottom:140px}
  #hud footer #focus{left:77px;bottom:90px}
  }
+ #hud #prevForm{right:164px;bottom:68px;width:54px;border-radius:7px;color:var(--ice);font-size:9px;border-color:var(--ice)}
+ @media(max-width:580px),(max-height:340px){#hud #prevForm{right:138px;bottom:61px;width:50px}}
+ @media(max-width:475px){#hud #prevForm{right:70px;bottom:140px;width:54px}}
+ #hud #hit.rush{border-color:#ffa34a}
+ #hud #hit.rush:after{content:'';height:3px;width:var(--stamina);max-width:75%;position:absolute;bottom:18%;background:var(--ice)}
  #hud #grab{min-height:44px;color:#ffe1a1;border-color:#ffca67bc;background:#19160f99}
  #hud.gripping #grab{opacity:.63;color:#19170d;background:#ffcc7a;text-shadow:none;font-size:8px}
- #hud.gripping :is(#target,#waypoint,#radio,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#scan,#atlas,#pad,#lever,#bossBar,#fire,#hit,#nova,#reverse){visibility:hidden;pointer-events:none}
+ #hud.gripping :is(#target,#waypoint,#radio,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#prevForm,#scan,#atlas,#pad,#lever,#bossBar,#fire,#hit,#nova,#reverse){visibility:hidden;pointer-events:none}
  #gripMeter{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:#fff;pointer-events:none;text-align:center;font:700 11px monospace;letter-spacing:1.1px;white-space:nowrap;text-shadow:0 1px 4px #000;background:linear-gradient(90deg,transparent,#051523c9 17% 83%,transparent);padding:9px 32px}
  #gripMeter span{display:block;font-size:9px;letter-spacing:.4px;color:#dbf5ff}
  #gripMeter i{display:block;margin:6px auto;width:145px;height:5px;background:linear-gradient(90deg,#91feff var(--charge),#b4f9ff30 0) top/100% 2px,linear-gradient(90deg,#ffc970 var(--hold),transparent 0) bottom/100% 1px;background-repeat:no-repeat}

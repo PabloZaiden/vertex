@@ -66,7 +66,8 @@ console.log('OK — throw swept through enemy, facade and street')
 // boundary and a mixed volley where one threat is still too early.
 {
  const pending=[],events=[]
- const threat=hostiles({scene,glow:noop,shots:pending,cue:noop,burst:()=>events.push('burst'),blocked,pilotPosition:pos,deck:()=>0})
+ let windowSize=1.5
+ const threat=hostiles({windowSize:()=>windowSize,scene,glow:noop,shots:pending,cue:noop,burst:()=>events.push('burst'),blocked,pilotPosition:pos,deck:()=>0})
  const step=count=>{while(count--)threat.update(1/60,pos,cam,()=>events.push('hit'))}
  f.g.position.copy(pos);f.g.position.z-=72
  threat.fire(f,true)
@@ -99,5 +100,16 @@ console.log('OK — throw swept through enemy, facade and street')
  threat.fire(f,true)
  f.h=0;step(1)
  assert.equal(pending.length,0)
+ const {forms}=await load('forms.js')
+ f.h=6
+ for(const form of forms){
+ windowSize=form.dodge
+ threat.fire(f,true)
+ step(Math.round((3-windowSize)*60)-1)
+ assert.equal(threat.avoid(),false,form.name+' early')
+ step(1)
+ assert.equal(threat.avoid(),true,form.name+' on time')
+ threat.clear()
+ }
  console.log('OK — delayed launch, 1.5-second dodge, silent flyby, independent locks and cancellation')
 }

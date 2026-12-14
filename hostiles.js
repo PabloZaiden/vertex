@@ -1,10 +1,10 @@
 import {streak} from './streak.js'
 import * as T from 'three'
 const V=T.Vector3
-export const dodgeWindow=1.5
+const defaultWindow=1.5
 const flightTime=2
 // Procedural game assets shared by all hostile flights.
-export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,burst,blocked}){
+export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,burst,blocked,windowSize=()=>defaultWindow}){
  const prefab=streak(glow,true)
  const ribbon=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
@@ -58,7 +58,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  }
  const sign=f.side||1
  const bend=new V(sign*6,6+f.id%3,sign*2).applyQuaternion(f.g.quaternion)
- Object.assign(s,{flare:null,source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:flightTime,airborne:false,evaded:false})
+ Object.assign(s,{flare:null,source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:flightTime,airborne:false,evaded:false,warned:false})
  s.g.position.copy(start);s.g.quaternion.copy(f.g.quaternion)
  s.g.visible=s.tail.visible=false;scene.add(s.g)
  f.locking=s
@@ -78,6 +78,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  s.bend.set(0,2,0);s.life=s.t=.46
  }
  function avoid(side=1,velocity=new V()){
+ const dodgeWindow=windowSize()
  let escaped=false
  for(const s of shots){
  if(s.evaded||s.t>dodgeWindow||s.t<=0)continue
@@ -100,6 +101,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  return escaped
  }
  function update(dt,pos,cam,hurt){
+ const dodgeWindow=windowSize()
  const right=new V().setFromMatrixColumn(cam.matrixWorld,0)
  for(const s of [...shots]){
  s.t-=dt
@@ -110,7 +112,8 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  s.t=Math.min(flightTime,s.t)
  launch(s)
  }
- if(!s.evaded&&s.t<=dodgeWindow+1e-8&&s.t+dt>dodgeWindow+1e-8){
+ if(!s.evaded&&!s.warned&&s.t<=dodgeWindow+1e-8){
+ s.warned=true
  s.t=Math.min(s.t,dodgeWindow)
  if(!s.flare)cue('alert')
  }

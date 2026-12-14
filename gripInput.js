@@ -32,10 +32,10 @@ export function gripInput(grip,start){
  if(rx||ry)grip.aim(rx,-ry)
  else grip.aim(lx,-ly)
  }else if(key)grip.aim(+!!keys.KeyD- +!!keys.KeyA,+!!keys.KeyW- +!!keys.KeyS)
- el.hidden=!grip.active&&!canGrab
+ el.hidden=grip.rushing||!grip.active&&!canGrab
  el.textContent=grip.active?'RELEASE':'GRAB'
  hud.classList.toggle('gripping',grip.active)
- meter.hidden=!grip.active||grip.reaching
+ meter.hidden=grip.rushing||!grip.active||grip.reaching
  if(!meter.hidden){
  const info=grip.info
  const kind=({enemy:'INTERCEPT',wall:'FACADE',roof:'ROOFTOP',ground:'SLAM'})[info?.kind]||'THROW'

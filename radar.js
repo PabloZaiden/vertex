@@ -1,4 +1,3 @@
-import {dodgeWindow} from './hostiles.js'
 const tau=Math.PI*2
 const labels=['AHEAD','FRONT RIGHT','RIGHT','REAR RIGHT','BEHIND','REAR LEFT','LEFT','FRONT LEFT']
 export function radar(canvas,alert,warning){
@@ -6,7 +5,7 @@ export function radar(canvas,alert,warning){
  const path=(x,y,r,a=0,b=tau)=>{ctx.beginPath();ctx.arc(x,y,r,a,b)}
  const dot=(x,y,r,color)=>{path(x,y,r);ctx.fillStyle=color;ctx.fill()}
  const direction=(p,pos,yaw)=>Math.atan2(p.x-pos.x,pos.z-p.z)+yaw
- return function(pos,yaw,foes,shots,target,time,heading=0){
+ return function(pos,yaw,foes,shots,target,time,heading=0,dodgeWindow=1.5){
  ctx.setTransform(2,0,0,2,108,108)
  ctx.clearRect(-54,-54,108,108)
  dot(0,0,51,'#041322cc')

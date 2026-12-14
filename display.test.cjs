@@ -47,7 +47,7 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {padGuide} from '
  for(const [width,height] of [[844,390],[740,360],[640,320],[568,320],[480,320],[390,844],[320,568]]){
  await page.setViewportSize({width,height})
  await page.evaluate(()=>{
- const left=['lever','pad','reverse','dodge','focus','stance','jump'],right=['fire','hit','nova','scan','grab']
+ const left=['lever','pad','reverse','dodge','focus','stance','jump'],right=['fire','hit','nova','scan','prevForm','grab']
  const focus=document.getElementById('focus').getBoundingClientRect(),lever=document.getElementById('lever').getBoundingClientRect()
  if(focus.left-lever.right>36||focus.bottom<lever.top||focus.top>lever.bottom)throw Error('Focus too far from throttle')
  const items=[]

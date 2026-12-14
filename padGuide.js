@@ -87,9 +87,9 @@ export function padGuide(){
  }).join('')}</div>`
  $('xbox').setAttribute('aria-pressed',String(!ps))
  $('ps').setAttribute('aria-pressed',String(ps))
- const air=[[1,'Dodge'],[5,'Gun / punch'],[2,'Missiles'],[3,'Transform'],[12,'Anti-missiles'],[13,'Transform'],[14,'Switch target'],[9,'Pause']]
+ const air=[[1,'Dodge'],[5,'Gun / punch'],[2,'Missiles / Rush'],[3,'Transform'],[12,'Anti-missiles'],[13,'Next target'],[14,'Prev / next form'],[9,'Pause']]
  $('padMap').innerHTML=list(moves)+diagram(ps)+list(air)
- panel.querySelector('.padTip').textContent='Hold Missiles to spread · Robot punches up close · Hold Grab to aim'
+ panel.querySelector('.padTip').textContent='Robot · Hold Rush to mark one or two · Release to grab and throw'
  buttons=[...panel.querySelectorAll('[data-key]')]
  sticks=[...panel.querySelectorAll('[data-axis]')]
  }

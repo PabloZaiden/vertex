@@ -45,7 +45,7 @@ function blockedAll(p,q,padding=0,contact=null){
  await page.tap('#hit')
  await page.evaluate(()=>{
  test.tick(1/60);test.tick(1/60)
- if(test.sky.ammo!==19)throw Error('No free shot')
+ if(test.sky.ammo!==4)throw Error('No free shot')
  test.reset()
  })
  const collisionTimes=await page.evaluate(()=>{
@@ -146,12 +146,14 @@ function blockedAll(p,q,padding=0,contact=null){
  device.axes[0]=0;run(5,11)
  check(orbit.pinned&&pad.active&&!visible('focus')&&!visible('fire')&&visible('radar'),'focus and HUD')
  const first=orbit.target
- run(3,15);check(orbit.target!==first&&orbit.pinned,'next target')
- run(2,14);check(orbit.target===first,'previous target')
+ run(3,13);check(orbit.target!==first&&orbit.pinned,'next target')
+ run(2,14);check(test.sky.mode===0,'previous form')
+ run(2,15);check(test.sky.mode===1,'next form')
+ orbit.pin(first)
  run(45,7)
  const speed=$('throttle').valueAsNumber
  run(5)
- check(speed>=145&&$('throttle').valueAsNumber===speed,'trigger cruise')
+ check(speed===135&&$('throttle').valueAsNumber===speed,'trigger cruise')
  device.axes=[.7,.8,0,0];run(20)
  check(state().pitch>.2&&state().yaw<-.1&&orbit.pinned,'left stick and pitch')
  device.axes=[0,0,0,0];run(60,6)

@@ -6,23 +6,32 @@
 
 | Action | Touch | Xbox / PlayStation | Keyboard |
 | --- | --- | --- | --- |
-| Cycle forms | Form | Y / △ or D-pad down | G |
+| Choose another form | Tap its name | D-pad left / right, Y / △ cycles forward | 1 Jet, 2 Hybrid, 3 Robot, G cycles |
 | Gun in Hybrid and Robot, melee in Robot within 38 m | Gun / Punch | RB / R1 | F |
 | Grab in airborne Robot within 42 m, release to throw | Grab | A / ✕ | H |
-| Hold to lock, release to launch | Missiles | X / □ | E |
+| Hold to lock, release to launch in Jet or Hybrid | Missiles | X / □ | E |
+| Mark one or two rivals and release in airborne Robot | Rush | X / □ | E |
 | Toggle auto focus | Focus | Right stick click | T |
 | Dodge | Dodge | B / ○ | Q |
 | Intercept incoming missiles | Anti | D-pad up | R |
 
 **Auto focus** tracks enemies within 1,200 m in every direction. It keeps tracking behind you and through cover, and finds another enemy if the current one dies or leaves the radius. Tap an enemy directly to concentrate a salvo on it. Missile acquisition still requires a clear view within 220 m.
 
-Release **Missiles** without a lock to fire a single unguided shot at the reticle. Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share 20 missiles. One reloads every 0.2 seconds, so an empty rack refills in four seconds. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
+Release **Missiles** without a lock to fire a single unguided shot at the reticle. Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share a rack. It refills in four seconds from empty. Switching forms preserves the charge percentage, including partial reloads. Spending two of five in Jet leaves twelve of twenty when you switch to Hybrid. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
 
-Each diamond above your aircraft counts down a three-second threat. Tap **Anti** as soon as the dashed amber diamond appears. It reserves an interceptor that fires at launch, one second after lock. The missile accelerates over the next two seconds. Small brackets track it in view. Cyan means covered. Red marks the final 1.5 seconds of an uncovered threat. **Dodge** during that window to break its lock. A successful dodge slows time for one second and briefly zooms in unless reduced motion is enabled. An early roll leaves the lock active. Each threat has its own timer. Hold the stick with one thumb and Missiles with the other. Release Missiles to fire while you continue steering.
+Each diamond above your aircraft counts down a three-second threat. Tap **Anti** as soon as the dashed amber diamond appears. It reserves an interceptor that fires at launch, one second after lock. The missile accelerates over the next two seconds. Small brackets track it in view. Cyan means covered. Red marks the dodge window for your current form. **Dodge** during that window to break its lock. A successful dodge slows time for one second and briefly zooms in unless reduced motion is enabled. An early roll leaves the lock active. Each threat has its own timer. Hold the stick with one thumb and Missiles with the other. Release Missiles to fire while you continue steering.
 
-- **Jet** reaches 270 km/h, marks targets fastest and can outrun pursuit above three-quarter throttle. Use missiles for passing attacks.
-- **Hybrid** reaches 160 km/h, moves in hover at up to 14 m/s and recovers from dodges fastest. Keep firing the gun even at close range.
-- **Robot** reaches 90 km/h. Six gun hits cost one health point in either armed form. Its faster gun switches to punches at close range. Hold to chain hits. While airborne, hold Grab and aim with a drag, either stick or WASD. Release to throw.
+| Form | Max speed | Shared rack | Dodge window | Recovery |
+| --- | ---: | --- | ---: | ---: |
+| Jet | 270 km/h | 5 | 1.5 s | 0.78 s |
+| Hybrid | 135 km/h | 20 | 1 s | 1.48 s |
+| Robot | 90 km/h | 6 Anti only | 1.4 s | 0.94 s |
+
+Approach in **Jet**, switch to **Hybrid** for a full salvo, then switch back to escape. Hybrid turns more slowly and can hover. Hybrid and Robot both carry a gun. Six hits cost one health point. Robot's faster gun switches to punches at close range.
+
+**Rush** works in airborne Robot within 110 m. Hold to mark the first visible rival. Release for a downward slam or keep holding for about half a second to mark a second target. Release to charge, grab the first rival and throw it at the second. Cover can interrupt the throw. Eclipse can be the second target only. For a manual throw within 42 m, hold **Grab**, aim with a drag, either stick or WASD and release.
+
+Robot has 100 stamina. A punch costs 30, a manual grab 45 and Rush 65. After 0.95 seconds of rest you recover 21 per second, including while flying in other forms.
 
 ## Play
 
@@ -49,15 +58,15 @@ Drag to look around while flying with the left stick or tilt. Drag up to look up
 Open **Controller** from the title or pause screen to see the live Xbox or PlayStation layout. Press a button on a standard browser gamepad to activate it. Moving a stick or pressing a button hides the touch controls. Touch the screen or disconnect to bring them back.
 
 - Use the D-pad to move through menus and A / ✕ to select. Menu / Options starts, pauses or resumes play.
-- The left stick steers in flight, in hover and on foot. The right stick controls the camera. Push it up to look up. Pull the left stick down to climb by default. In flight, releasing the right stick holds your view. Releasing the left stick holds your course. Click the left stick to reverse, the right stick to focus. Switch targets with D-pad left and right.
+- The left stick steers in flight, in hover and on foot. The right stick controls the camera. Push it up to look up. Pull the left stick down to climb by default. In flight, releasing the right stick holds your view. Releasing the left stick holds your course. Click the left stick to reverse, the right stick to focus. Use D-pad down to select the next target. Left and right switch forms in the order Jet → Hybrid → Robot → Jet.
 - Hold RT / R2 to accelerate or LT / L2 to brake. Release to keep your speed. A / ✕ jumps on foot or grabs in airborne Robot. LB / L1 lands or launches.
 
 ## Practice
 
-All four drills support Jet, Hybrid and Robot. Tap **Form** to cycle forms. The button at the top restarts the current drill.
+All four drills support Jet, Hybrid and Robot. Tap one of the two other forms to switch directly. The button at the top restarts the current drill.
 
 - [Flight](https://pablozaiden.github.io/vertex/?practice=flight) starts in Jet with no enemies. Try a high-speed pass, transform into Hybrid to hover, then land in Robot.
-- [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Try a missile spread or switch to Robot and grab the nearest target.
+- [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Tap Robot, hold Rush until both marks appear, then release.
 - [Defense](https://pablozaiden.github.io/vertex/?practice=defense) starts in Hybrid. Nearby attackers take turns firing volleys of one, two and three missiles. Stay within range, watch the diamonds and practice Anti and Dodge.
 - **Squad** starts in Hybrid against Reaper, Wasp, Sentinel, Manta and Eclipse together. Open Practice and select Squad to replay the same formation without reinforcements.
 

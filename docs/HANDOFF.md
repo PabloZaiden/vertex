@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## Skybreak · Transformaciones y Rush · 14 de diciembre de 2026
+
+Los dos botones táctiles muestran las formas disponibles. La cruceta cambia de forma con izquierda y derecha, y de objetivo con abajo. El teclado permite elegir con 1, 2 y 3. Los valores de prueba están en `forms.js`. Jet prioriza velocidad y Dodge con 5 cargas. Hybrid tiene 20 y gira más lento en vuelo con empuje. Robot tiene 6 defensivas y comparte su resistencia entre golpes, Grab y Rush. Cambiar conserva el porcentaje de carga y la recuperación de resistencia.
+
+Para reproducir, entrar en Practice → Combat y tocar Robot. Un toque de Rush arroja al primer rival hacia abajo. Mantener hasta ver 1 GRAB y 2 THROW y soltar para lanzar al primero contra el segundo. El alcance es de 110 m y los obstáculos pueden cortar el lanzamiento.
+
+Se verificaron el build, las ventanas de Dodge al límite de cada forma, el hover, el gyro simulado, la conversión de carga, la resistencia, los controles y ambos lanzamientos en Chromium. Falta comparar en teléfono y mando físicos varias rondas de Defense y Squad. Revisar si conviene quedarse en Jet aun con cinco cargas y si se entiende el tiempo de recuperación de Rush.
+
 ## Skybreak · Estela animada del Jet · 14 de diciembre de 2026
 
 Las toberas reales y las puntas articuladas de las alas alimentan la estela. Las botas solo emiten cuando el cuerpo está visible. Cada trayectoria conserva posiciones en el mundo y genera secciones circulares con turbulencia y caída de brillo por edad. El chorro responde al empuje y la condensación al giro. Se usa el tiempo de simulación para acompañar la evasión. Reiniciar o detenerse limpia las posiciones anteriores.

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {rushRange} from './forms.js'
 import {throwPath,throwGuide} from './throwPath.js'
 const V=T.Vector3,Q=T.Quaternion,down=new V(0,-1,0)
 const {clamp,smoothstep}=T.MathUtils
@@ -32,7 +33,15 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  const origin=new V(),dir=new V(),next=new V(),velocity=new V(),socket=new V()
  const poseQ=new Q(),rotation=new T.Euler()
  let target=null,state='idle',age=0,carry=0,cool=0,travel=0,accum=0,airtime=0
- let aiming=0
+ let aiming=0,rushing=false,second=null
+ const aimVector=new V()
+ const pulse=new T.Mesh(new T.RingGeometry(.94,1,48),new T.MeshBasicMaterial({
+ color:0x6bdfff,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending
+ }))
+ pulse.visible=false;scene.add(pulse)
+ function validSecond(){
+ return second&&second.h>0&&!second.grabbed&&foes.includes(second)
+ }
  let heading=0,basePitch=0,side=0,lift=0,angle=0,elevation=0,force=0
  let requested=false,quick=false,prediction=null,blend=0,twist=0
  const locked=()=>state==='reach'||state==='brace'||state==='drive'
@@ -42,12 +51,14 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  target.hull.rotation.set(0,0,0)
  if(target.h>0){target.stun=.28;target.wait=.95;target.velocity.set(0,0,0)}
  }
+ pulse.visible=false;rushing=false;second=null
  target=null;state='idle';age=0;prediction=null;guide.hide()
  }
- function start(f,speed){
+ function start(f,speed,rush=false,destination=null){
  if(!f||target||cool>0||f.type===3||f.sentry||f.h<=0||f.grabbed)return false
  const d=f.g.position.distanceTo(pos)
- if(d>42||d<.5||blocked(pos,f.g.position,1)<1)return false
+ if(d>(rush?rushRange:42)||d<.5||blocked(pos,f.g.position,1)<1)return false
+ rushing=rush;second=rush?destination:null
  target=f;f.grabbed=true;f.wind=0;f.ready=false;f.velocity.set(0,0,0)
  state='reach';age=carry=side=lift=twist=aiming=0;requested=quick=false
  origin.copy(pos);dir.subVectors(f.g.position,pos).normalize()
@@ -56,7 +67,13 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  elevation=-.36
  travel=.19+Math.min(38,d)*.005
  force=clamp(speed/75,0,1)
- cue('reach')
+ if(rush){
+ travel=.32+Math.min(d,rushRange)*.004
+ force=1;requested=true;quick=!second
+ pulse.position.copy(origin);pulse.lookAt(f.g.position)
+ pulse.scale.setScalar(1.5);pulse.material.opacity=.75;pulse.visible=true
+ cue('charge')
+ }else cue('reach')
  return true
  }
  function aim(x,y){
@@ -85,24 +102,36 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  const scale=f.spec.scale,ship=f.type===6
  const reach=ship?5.94:.68+.74*scale
  if(state==='reach'){
- const n=smoothstep(age,0,travel)
+ const n=smoothstep(age,rushing?.14:0,travel)
+ if(rushing){
+ if(age>=.14&&age-dt<.14)cue('boost')
+ pulse.material.opacity=.85*(1-n)
+ pulse.scale.setScalar(age<.14?1.6-age*8:.48+5*n)
+ }
  next.copy(p).addScaledVector(dir,-reach)
  next.lerpVectors(origin,next,n)
  if(blocked(pos,next,1)<1){cancel();return}
  pos.copy(next)
  if(age<travel)return
- state='brace';age=0;contact(f)
+ pulse.visible=false;state='brace';age=0;contact(f)
  }
  if(state==='brace'||state==='drive'){
  carry+=dt
  if(!requested&&carry>=MAX_HOLD)release()
  // A deliberate release commits the last visible prediction. Hold the
  // contact point through the arm extension instead of drifting to a new arc.
- const committed=requested&&!quick&&prediction&&carry>.15
+ const committed=!rushing&&requested&&!quick&&prediction&&carry>.15
  if(!committed)force=Math.min(1,force+dt*.87)
  const targetAngle=heading-side*1.48
  if(!committed)angle+=wrap(targetAngle-angle)*(1-Math.exp(-dt*15))
  if(!committed)elevation+=((quick?-1.1:-.36+lift*.94)-elevation)*(1-Math.exp(-dt*17))
+ if(rushing){
+ if(validSecond()){
+ aimVector.subVectors(second.g.position,pos)
+ angle+=wrap(Math.atan2(-aimVector.x,-aimVector.z)-angle)*(1-Math.exp(-dt*24))
+ elevation=Math.atan2(aimVector.y,Math.hypot(aimVector.x,aimVector.z))
+ }else{second=null;elevation=-1.25}
+ }
  twist+=(side-twist)*(1-Math.exp(-dt*10))
  direction()
  // Move the pair only while both sweeps clear the scenery.
@@ -130,6 +159,10 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  if(state==='brace'&&requested&&carry>.15){state='drive';age=0}
  if(state==='drive'&&age>=.14){
  state='flight';age=airtime=accum=0;guide.hide();prediction=null
+ if(rushing&&validSecond()){
+ velocity.subVectors(second.g.position,p).setLength(128)
+ angle=Math.atan2(-velocity.x,-velocity.z)
+ }
  launched(angle,elevation)
  }else{
  prediction=physics.project(p,velocity,f,guide.points)
@@ -141,6 +174,9 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  accum+=dt
  while(accum>=physics.step){
  accum-=physics.step;airtime+=physics.step
+ // Keep the throw on the marked moving rival. The ordinary sweep
+ // still resolves the first obstacle, ground or intervening enemy.
+ if(rushing&&validSecond())velocity.subVectors(second.g.position,p).setLength(128)
  const result=physics.advance(p,velocity,f)
  f.hull.rotation.x+=physics.step*7
  f.hull.rotation.z+=physics.step*(side<0?-3:3)
@@ -186,6 +222,7 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  get active(){return locked()},
  get busy(){return !!target},
  get ready(){return !target&&cool<=0},
+ get rushing(){return rushing&&locked()},
  get subject(){return target},
  get landing(){return landing},
  get aimView(){return aiming},

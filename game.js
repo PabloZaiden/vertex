@@ -1,3 +1,5 @@
+import {stamina,punchCost,grabCost,rushCost} from './forms.js'
+const energy=stamina()
 import {controller} from './controller.js'
 import {mount} from './interface.js'
 import {operations} from './operations.js'
@@ -500,7 +502,7 @@ function reset(){
  dash=previous=buildingAim=null
  roll=recovery=shake=freeze=combo=chain=points=armor=streak=notice=0
  $('again').hidden=true
- trails(0,0);feedback.reset();missiles.clear();smokeFX.clear();city.reset()
+ energy.reset();trails(0,0);feedback.reset();missiles.clear();smokeFX.clear();city.reset()
  ops.init()
  const training=ops.drill==='combat'||ops.drill==='defense'||ops.drill==='squad'
  sky.reset(training?1:0)
@@ -645,7 +647,7 @@ for(const id of ['fire','hit','pad','throttle']){
  }
 }
 // Mobile browsers may suppress the second finger's compatibility click.
-for(const id of ['scan','jump','stance']){
+for(const id of ['scan','prevForm','jump','stance']){
  const el=$(id)
  el.onpointerdown=e=>{
  if(e.button===0){e.preventDefault();el.click()}
@@ -659,6 +661,7 @@ window.onkeydown=e=>{
  if(e.code==='KeyT')orbit.toggle()
  if(e.code==='KeyC')ops.scanNow()
  if(e.code==='KeyG')sky.change()
+ if(/^Digit[123]$/.test(e.code)&&sky.mode!==Number(e.code[5])-1)sky.change(Number(e.code[5])-1)
  if(e.code==='KeyH'&&sky.mode===2&&!$('grab').hidden)gripControl.down()
  if(e.code==='KeyL'&&!grab.active)$('stance').click()
  if(e.code==='KeyJ')pilot.jumpUp()
@@ -931,7 +934,7 @@ function hitEnemy(f,amount,close=false,special=false,contact=null){
  message('WAVE '+wave+' CLEARED');notice=2
  }
 }
-const hostile=hostiles({reflectHit(f){openGuard(f);hitEnemy(f,12,false,true)},pilotPosition:pos,deck:(p,y)=>pilot.floor(p,y),scene,glow,shots,cue,burst,blocked,combinePanels})
+const hostile=hostiles({windowSize:()=>sky.form.dodge,reflectHit(f){openGuard(f);hitEnemy(f,12,false,true)},pilotPosition:pos,deck:(p,y)=>pilot.floor(p,y),scene,glow,shots,cue,burst,blocked,combinePanels})
 const drawRadar=radar($('radar'),$('alert'),$('incoming'))
 const director=attackDirector()
 function shoot(f){
@@ -959,7 +962,7 @@ function incoming(dt){
  hostile.update(dt,pos,cam,receiveHit)
  const dodgeNow=sky.threats()
  pulse.update(dt,foes,shots.length>0)
- drawRadar(pos,yaw+orbit.x,foes,shots,orbit.target||previous,time,orbit.x)
+ drawRadar(pos,yaw+orbit.x,foes,shots,orbit.target||previous,time,orbit.x,sky.form.dodge)
  if(pulse.eta>0){
  $('alert').textContent='PULSE  /  '+(pulse.eta<.68?'DODGE NOW':pulse.eta.toFixed(1)+' s')
  $('alert').classList.toggle('urgent',pulse.eta<.68)
@@ -973,7 +976,7 @@ function dodge(){
  dash=null;queued=0;keys.punch=false
  const turn=driveX
  rollSide=Math.abs(turn)>.06?Math.sign(turn):-rollSide
- roll=rollDuration;recovery=Math.max(rollDuration,(sky.mode===1?.85:1.16)/ops.agility)
+ roll=rollDuration;recovery=Math.max(rollDuration,sky.form.recovery/ops.agility)
  const sidestep=foes.some(f=>f.type===7&&(f.wind>0&&f.wind<.55||f.pounce>0)&&f.g.position.distanceTo(pos)<16)
  const threatened=shots.some(s=>!s.evaded)
  const velocity=new V(0,0,-speed).applyEuler(new T.Euler(pitch,yaw,0,'YXZ'))
@@ -981,7 +984,7 @@ function dodge(){
  if(escaped||sidestep){
  if(escaped)dodgeTime=1
  else focusTime=.31
- recovery=rollDuration;armor=rollDuration+2.7
+ recovery=sky.form.recovery;armor=rollDuration+2.7
  cool=0
  if(chain>0)chain=Math.max(4,chain)
  director.rest(time+2.1)
@@ -1022,6 +1025,7 @@ function attack(dt,nearest,held){
  if(!turnTime&&!dash&&!grab.active&&melee<=0&&roll<=0&&(queued>0||held)){
 
  if(nearest){
+ if(!energy.spend(punchCost)){if(notice<=0)message("RESTORE STAMINA");return}
  nearest.chaseUntil=0;queued=0
  strikeIndex=link>0?strikeIndex%3+1:1
  const distance=pos.distanceTo(nearest.g.position)
@@ -1188,6 +1192,7 @@ function view(orient=true){
 const cameraRay=new V(),toEnemy=new V()
 function tick(dt){
  survival+=dt
+ energy.recover(dt)
  if(freeze>0){freeze-=dt;return}
  roll-=dt;recovery-=dt;armor-=dt;chain-=dt;streak-=dt;shake*=Math.exp(-dt*12)
  time+=dt;waterClock.value=time
@@ -1206,7 +1211,7 @@ function tick(dt){
  const useTilt=drag==null&&!pad.active
  const inputX=drag!=null?jx*touchGain:(pad.active?lx:useTilt?ax:0)+(keys.KeyD?1:0)-(keys.KeyA?1:0)
  const inputY=drag!=null?jy*touchGain*(fine?1:-1):(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
- const smooth=1-Math.exp(-dt*(fine&&Math.hypot(inputX,inputY)<.04?28:10))
+ const smooth=1-Math.exp(-dt*(fine&&Math.hypot(inputX,inputY)<.04?28:!fine&&sky.mode===1&&!(tilt&&useTilt)?6:10))
  driveX+=smooth*(clamp(inputX,-1,1)-driveX)
  driveY+=smooth*(clamp(inputY,-1,1)-driveY)
  if(rx||ry)orbit.look(-rx*dt*2.9,-ry*dt*1.85,cruise>0)
@@ -1220,7 +1225,7 @@ function tick(dt){
  const touchFlight=!fine&&drag!=null
  const manual=!fine&&(touchFlight||pad.active||!tilt)
  if(manual&&!inputX)driveX=0
- yaw-=driveX*dt*(sky.turnRate()+.36*surgeRoll)
+ yaw-=driveX*dt*((fine&&sky.mode===1?2.5:sky.turnRate())+.36*surgeRoll)
  if(touchFlight){
  // Relative stick travel changes the nose angle, neutral holds it.
  if(!inputY)driveY=0
@@ -1232,7 +1237,7 @@ function tick(dt){
  }
  if(pilot.ground)speed=0
  speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)*ops.agility))
- pilot.movePilot(dt,{hoverSpeed:sky.mode===1?14:7,yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
+ pilot.movePilot(dt,{hoverSpeed:sky.form.hover,yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
  active:!dash&&!grab.active&&(melee<=0||roll>0)})
  if(shock.visible){
  shockTime=Math.max(0,shockTime-dt)
@@ -1414,7 +1419,7 @@ function tick(dt){
  }
  $('enemyBox').hidden=!lock&&!aimPoint
  $('target').classList.toggle('broken',!!lock&&lock.open>0)
- $('dodge').style.setProperty('--cd',Math.min(100,100*Math.max(0,recovery)/1.16)+'%')
+ $('dodge').style.setProperty('--cd',Math.min(100,100*Math.max(0,recovery)/sky.form.recovery)+'%')
  $('dodgeText').textContent=recovery>0?recovery.toFixed(1)+' s':'DODGE'
  $('fire').classList.toggle('ready',armor>0)
  $('counter').hidden=armor<=0||roll>0
@@ -1430,17 +1435,17 @@ function tick(dt){
  }
  grabCandidate=lock&&lock.type!==3&&!lock.sentry&&pos.distanceTo(lock.g.position)<=42?lock:null
  const robot=sky.mode===2
- gripControl.update(robot&&grabCandidate&&grab.ready&&!pilot.ground&&!pilot.landing&&!dash&&roll<=0&&turnTime<=0,keys,pad)
+ gripControl.update(robot&&energy.value>=grabCost&&grabCandidate&&grab.ready&&!pilot.ground&&!pilot.landing&&!dash&&roll<=0&&turnTime<=0,keys,pad)
  if(grab.active){keys.punch=keys.trigger=false;queued=0}
  const launching=!!(keys.hit||keys.KeyE||pad.hit||keys.punch)
  const close=robot&&(!!dash||!!lock&&pos.distanceTo(lock.g.position)<=meleeReach())
  if(robot){
  keys.punch=false
- attack(dt,close?lock:null,close&&firing)
+ attack(dt,close?lock:null,close&&firing&&!launching&&!sky.locks.length)
  }
  motion.trace(dt,dash,strikeIndex,cam);debris.update(dt);fleetFX.update(dt);fragments.update(dt)
  if(grab.active)sky.cancel()
- sky.update(dt,firing&&!close&&!dash&&melee<=0,!grab.active&&launching,lock,close)
+ sky.update(dt,firing&&!close&&!dash&&melee<=0&&!(robot&&(launching||sky.locks.length)),!grab.active&&launching,lock,close)
  keys.trigger=keys.punch=false
  missiles.update(dt,cam);city.update(dt)
  incoming(dt);particles(dt);feedback.update(dt,cam)
@@ -1502,26 +1507,33 @@ const grab=grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blo
  message(kind==='enemy'?'DIRECT HIT':kind==='roof'?'ROOF SLAM':tower?'WALL SLAM':'POWER SLAM')
  notice=.9
  }})
-const gripControl=gripInput(grab,()=>{
- if(!playing||ops.paused||pilot.landing||pilot.ground||dash||roll>0||turnTime>0||!grab.start(grabCandidate,speed))return false
+function canRush(){
+ return sky.mode===2&&energy.value>=rushCost&&grab.ready&&!pilot.landing&&!pilot.ground&&!dash&&roll<=0&&turnTime<=0
+}
+function engage(subject,rush=false,second=null){
+ const cost=rush?rushCost:grabCost
+ if(sky.mode!==2||energy.value<cost)return false
+ if(!playing||ops.paused||pilot.landing||pilot.ground||dash||roll>0||turnTime>0||!grab.start(subject,speed,rush,second))return false
+ energy.spend(cost)
  setCruise(0);speed=0
  yaw+=orbit.x;pitch+=orbit.y;orbit.reset(true)
  buildingAim=null;notice=0
  return true
-})
+}
+const gripControl=gripInput(grab,()=>engage(grabCandidate))
 import {skybreak} from './skybreak.js'
-const sky=skybreak({aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({energy,canRush,rush:(first,second)=>engage(first,true,second),aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 const trails=exhaust(scene,[...sky.wakes,...[jets[0],jets[2]].map(anchor=>({
  anchor,power:()=>body.visible&&anchor.visible?body.scale.x*.52:0
 }))])
-const ops=operations({transform:()=>sky.change(),robot:()=>{if(sky.mode!==2)sky.change(2)},blocked,scene,glass,pos,foes,locomotion:pilot,sun,rim,
+const ops=operations({transform:(direction=1)=>sky.change((sky.mode+direction+3)%3),robot:()=>{if(sky.mode!==2)sky.change(2)},blocked,scene,glass,pos,foes,locomotion:pilot,sun,rim,
  release,restart:reset,
  spawn(routes,level){
  const units=fleet(level,routes);foes.push(...units);return units
  }})
 const pad=controller({
  playing:()=>playing,release,pause,focus:orbit.toggle,cycle:orbit.cycle,
- reverse,dodge,nova,scan:ops.scanNow,
+ reverse,dodge,nova,form:ops.scanNow,
  land(){if(!grab.active)$('stance').click()},
  grabButton:()=>0,
  jump(){
