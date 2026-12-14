@@ -2,14 +2,14 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 // Soft camera assists can follow a mission or a finisher. Explicit focus
 // owns the camera until the pilot releases it or tracking is lost.
-export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enabled}){
+export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enabled,autoMode=()=>false}){
  let pointer=null,lost=0,lookTime=0
  const button=document.getElementById('focus')
- const state={x:0,y:0,target:null,pinned:false,free:false,
+ const state={x:0,y:0,target:null,auto:false,pinned:false,free:false,
  reset(keepMode=false){
  pointer=null;state.x=state.y=lost=lookTime=0
  if(!keepMode||!state.pinned)state.target=null
- if(!keepMode){state.pinned=state.free=false}
+ if(!keepMode){state.auto=state.pinned=state.free=false}
  sync()
  },
  release(){pointer=null},
@@ -25,17 +25,19 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  // Retain the current framing and ease back behind the pilot in update().
  releaseView()
  lookTime=0
- state.free=true;state.pinned=false;state.target=null;lost=0
+ state.auto=false;state.free=true;state.pinned=false;state.target=null;lost=0
  sync()
  },
  toggle(){
  if(!enabled())return
- if(state.pinned){state.unlock();return}
+ if(state.pinned||state.auto){state.unlock();return}
+ if(autoMode()){state.auto=true;sync();return}
  const f=choose()
  if(f)state.pin(f)
  else onFocus(null)
  },
  next(old){
+ if(state.auto){state.target=null;state.pinned=false;lost=0;sync();return}
  const f=choose(old)
  if(f)state.pin(f)
  else state.unlock()
@@ -72,12 +74,16 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  state.y-=dy
  },
  update(dt,pos,yaw,pitch,flying=true){
+ if(state.auto&&!state.pinned){
+ const pick=choose()
+ if(pick)state.pin(pick)
+ }
  let f=state.target
  if(state.pinned&&f){
- const gone=f.h<=0||!foes.includes(f)||pos.distanceTo(f.g.position)>245
- const hidden=f.cloaked||blocked(pos,f.g.position)<1
+ const gone=f.h<=0||!foes.includes(f)||pos.distanceTo(f.g.position)>(state.auto?480:245)
+ const hidden=state.auto&&!f.visible||f.cloaked||blocked(pos,f.g.position)<1
  lost=hidden?lost+dt:0
- if(gone||lost>=1.1){
+ if(gone||lost>=(state.auto?.24:1.1)){
  state.next(f);f=state.target
  if(!f)return
  }
@@ -100,20 +106,20 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  }
  }}
  function sync(){
- button.setAttribute('aria-pressed',String(state.pinned))
- button.setAttribute('aria-label',state.pinned?'Release target':'Focus enemy')
- button.querySelector('span').textContent=state.pinned?'FREE':'FOCUS'
+ button.setAttribute('aria-pressed',String(state.auto||state.pinned))
+ button.setAttribute('aria-label',state.auto?'Disable auto focus':state.pinned?'Release target':'Focus enemy')
+ button.querySelector('span').textContent=state.auto?'AUTO':state.pinned?'FREE':'FOCUS'
  button.classList.remove('obscured')
  hud.classList.toggle('focused',state.pinned)
  }
  function available(f){
- return f.h>0&&!f.cloaked&&!f.grabbed&&pos.distanceTo(f.g.position)<=210&&blocked(pos,f.g.position)===1
+ return f.h>0&&!f.cloaked&&!f.grabbed&&pos.distanceTo(f.g.position)<=(state.auto?480:210)&&blocked(pos,f.g.position)===1
  }
  function choose(except){
  const {yaw,pitch}=view()
  let best=Infinity,pick=null
  for(const f of foes){
- if(f===except||!available(f))continue
+ if(f===except||state.auto&&!f.visible||!available(f))continue
  const p=f.g.position,d=pos.distanceTo(p)
  const dx=p.x-pos.x,dz=p.z-pos.z
  const angle=Math.hypot(wrap(Math.atan2(-dx,-dz)-yaw),Math.atan2(p.y-pos.y,Math.hypot(dx,dz))-pitch)
@@ -145,7 +151,7 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  const rect=hud.getBoundingClientRect()
  const f=select(e.clientX-rect.left,e.clientY-rect.top)
  if(f===state.target&&f&&state.pinned)state.unlock()
- else if(f)state.pin(f)
+ else if(f){state.auto=false;state.pin(f)}
  else if(!state.pinned)state.target=null
  }
  pointer=null

@@ -12,7 +12,7 @@ export function harbor(scene,environment,texture){
  }
  c.putImageData(pixels,0,0)
  })
- const water=new T.Mesh(new T.PlaneGeometry(3500,3500).rotateX(-Math.PI/2),new T.ShaderMaterial({
+ const water=new T.Mesh(new T.PlaneGeometry(6200,6200).rotateX(-Math.PI/2),new T.ShaderMaterial({
  uniforms:{sky:{value:environment},tint,clock,wave:{value:ripples}},
  vertexShader:`
  varying vec3 p;
@@ -87,5 +87,24 @@ export function harbor(scene,environment,texture){
  const matrix=new T.Matrix4()
  rows.forEach(([x,y,z,w,h,d],i)=>skyline.setMatrixAt(i,matrix.makeScale(w,h,d).setPosition(x,y,z)))
  scene.add(skyline)
+ // Offshore districts use the same 44 m collision grid as downtown.
+ const districts=[],outer=[]
+ for(let a=-2;a<=2;a++)for(let b=-3;b<=3;b++){
+ if(!a&&!b)continue
+ const cx=a*14+Math.round(random()*4-2),cz=b*14+Math.round(random()*4-2)
+ for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+ if(i*i+j*j>11+random()*10)continue
+ const x=(cx+i)*44+22,z=(cz+j)*44+22
+ if(Math.abs(x)<460&&Math.abs(z)<680)continue
+ const w=19+random()*12,d=18+random()*13,h=12+random()**2*106
+ outer.push({x,z,w,d,h})
+ districts.push([x,h/2,z,w,h,d],[x,.1,z,43,1,43])
+ }
+ }
+ const islands=new T.InstancedMesh(skyline.geometry,skyline.material,districts.length)
+ districts.forEach(([x,y,z,w,h,d],i)=>islands.setMatrixAt(i,matrix.makeScale(w,h,d).setPosition(x,y,z)))
+ islands.visible=false;scene.add(islands)
+ clock.outer=outer
+ clock.expand=active=>{skyline.visible=!active;islands.visible=active}
  return clock
 }

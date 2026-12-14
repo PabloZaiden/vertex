@@ -99,8 +99,8 @@ export function operations(api){
  }
  if(data.sky){
  $('record').textContent='SKYBREAK   /   TRANSFORM'
- $('info').textContent='Switch forms. Hold Lock to mark several targets or Focus to stack missiles. Release to fire. One missile reloads per second.'
- $('tip').textContent='G Form · F Gun · E Lock · R Flares · Q Dodge'
+ $('info').textContent='Jet escapes. Hybrid strafes. Robot punches and grabs. Hold Missiles to spread, release to fire. Tap a target to stack.'
+ $('tip').textContent='G Form · F Gun/Punch · H Grab · E Missiles · R Flares · Q Dodge'
  return
  }
  const d=districts[profile.chapter]

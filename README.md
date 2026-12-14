@@ -7,13 +7,20 @@
 | Action | Touch | Xbox / PlayStation | Keyboard |
 | --- | --- | --- | --- |
 | Cycle forms | Form | Y / △ or D-pad down | G |
-| Continuous fire | Gun | RB / R1 | F |
-| Hold to lock, release to launch | Lock | X / □ | E |
-| Focus one enemy | Focus | Right stick click | T |
+| Gun in Hybrid and Robot, melee in Robot within 38 m | Gun / Punch | RB / R1 | F |
+| Grab in airborne Robot within 42 m, release to throw | Grab | A / ✕ | H |
+| Hold to lock, release to launch | Missiles | X / □ | E |
+| Toggle auto focus | Focus | Right stick click | T |
 | Dodge | Dodge | B / ○ | Q |
 | Divert incoming missiles | Flares | D-pad up | R |
 
-Hold Lock to spread up to **10 missiles** across visible enemies. Focus first to stack multiple locks on one enemy. The number beside each target shows how many missiles will follow it. Release to fire in sequence. One missile reloads per second. The gun uses no missiles. Flares take six seconds to recharge and only activate when a missile is tracking you.
+**Auto focus** tracks a visible enemy and searches again after losing it. While tracking, the touch stick reverses vertical input. Camera drag keeps its normal direction. Tap an enemy directly to concentrate a salvo on it.
+
+Hold **Missiles** to spread up to ten missiles across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. One missile reloads per second. Eight flare charges regenerate one at a time every 1.25 seconds. Each use diverts incoming missiles and only spends a charge when threatened.
+
+- **Jet** reaches 270 km/h, marks targets fastest and can outrun pursuit above three-quarter throttle. Use missiles for passing attacks.
+- **Hybrid** reaches 160 km/h, strafes at up to 14 m/s and recovers from dodges fastest. Keep firing the gun even at close range.
+- **Robot** reaches 90 km/h. Its faster gun switches to punches at close range. Hold to chain hits. While airborne, hold Grab and aim with a drag, either stick or WASD. Release to throw.
 
 ## Play
 
@@ -33,7 +40,7 @@ Tap the speed readout to brake into hover. In hover, push forward to move where 
 
 **Outside Skybreak**, fire twice with a target locked to arm the shoulder pods. The next shot splits across up to three visible targets. A perfect dodge immediately arms the pods. Move clear of painted blast zones and evade a Hound when it crouches to pounce.
 
-On the touch stick, push up to climb and down to dive. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. In hover, push up to move forward and pull down to back up. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** in calibration.
+Outside Skybreak auto focus, push the touch stick up to climb and down to dive. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. In hover, push up to move forward and pull down to back up. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** in calibration.
 
 Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on. Outside Skybreak, hold Punch to chain attacks. Dodge just before impact to open a counterattack window. Land hits to charge Nova.
 

@@ -197,7 +197,7 @@ function route(f,t){
  p.y+=Math.sin(phase*1.46)*3
  return p
 }
-export function flyEnemy(f,dt,time,pos,blocked,shoot){
+export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  const p=f.g.position,dist=p.distanceTo(pos),spec=f.spec
  const clear=blocked(p,pos)===1
  f.active=f.patrol?f.patrol.fighting&&dist<171:dist<(f.stealth?98:148)
@@ -277,7 +277,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot){
  }
  // Limit pursuit along the line to the pilot, preserving lateral dodges.
  const approach=desired.dot(direction)
- if(approach>56)desired.addScaledVector(direction,56-approach)
+ if(approach>pursuit)desired.addScaledVector(direction,pursuit-approach)
  if(f.stun<=0)f.velocity.lerp(desired,1-Math.exp(-dt*(fast?7:5)))
  const next=p.clone().addScaledVector(f.velocity,dt)
  if(blocked(p,next,1.6)===1)p.copy(next)

@@ -501,6 +501,8 @@ function reset(){
  missiles.clear();smokeFX.clear();city.reset()
  ops.init()
  sky.reset(ops.sky)
+ lots=ops.sky?skyLots:centralLots
+ waterClock.expand(ops.sky)
  if(ops.sky){pos.set(0,164,148);setCruise(175);speed=175/3.6}
  if(ops.mode==='practice'){
  if(ops.drill==='movement')pos.set(0,17,144)
@@ -644,6 +646,7 @@ window.onkeydown=e=>{
  if(e.code==='KeyC')ops.scanNow()
  if(e.code==='KeyG'&&ops.sky)sky.change()
  else if(e.code==='KeyG'&&!$('grab').hidden)gripControl.down()
+ if(e.code==='KeyH'&&ops.sky&&sky.mode===2&&!$('grab').hidden)gripControl.down()
  if(e.code==='KeyL'&&!grab.active)$('stance').click()
  if(e.code==='KeyJ')pilot.jumpUp()
  }
@@ -653,7 +656,7 @@ window.onkeydown=e=>{
  return
  }
  keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)keys.punch=true;if(e.code==='Escape')pause();if(e.code==='KeyQ')dodge();if(e.code==='KeyR')nova()}
-window.onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyG')gripControl.up()}
+window.onkeyup=e=>{keys[e.code]=false;if(e.code===(ops.sky?'KeyH':'KeyG'))gripControl.up()}
 function remove(a,o){scene.remove(o.g);a.splice(a.indexOf(o),1)}
 // The two launch flashes are attached to the suit.
 const emitters=arms.map(arm=>{
@@ -740,7 +743,7 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
  }
  return closest
 },{
- foes,pos,blocked,
+ foes,pos,blocked,autoMode:()=>ops.sky,
  enabled:()=>playing&&!ops.paused&&!grab.active&&turnTime<=0,
  view:()=>({yaw:yaw+orbit.x,pitch:pitch+orbit.y}),
  releaseView(){buildingAim=previous=null},
@@ -769,7 +772,7 @@ function reinforcements(){
  const count=Math.min(12-foes.length,ops.sky?8:3+Math.floor(wave/2),8)
  const routes=[]
  for(let i=0;i<count;i++){
- const a=yaw+(i-(count-1)/2)*(ops.sky?.176:.52)+(ops.sky?0:wave*.29)
+ const a=yaw+(ops.sky&&wave>1&&speed>54?Math.PI:0)+(i-(count-1)/2)*(ops.sky?.176:.52)+(ops.sky?0:wave*.29)
  const d=ops.sky?148+(i%3)*14:225+(i%3)*36
  const type=i===0&&boss?3:ops.sky?[4,5,0,1][i%4]:[0,1,2,4,5,6][(i+wave)%6]
  routes.push([type,pos.x-Math.sin(a)*d,ops.sky?clamp(pos.y+(i%3-1)*12,145,205):184+i%3*10,pos.z-Math.cos(a)*d,0,wave*20+i])
@@ -967,7 +970,7 @@ function dodge(){
  dash=null;queued=0;keys.punch=false
  const turn=driveX
  rollSide=Math.abs(turn)>.06?Math.sign(turn):-rollSide
- roll=rollDuration;recovery=Math.max(rollDuration,1.16/ops.agility)
+ roll=rollDuration;recovery=Math.max(rollDuration,(ops.sky&&sky.mode===1?.85:1.16)/ops.agility)
  const sidestep=foes.some(f=>f.type===7&&(f.wind>0&&f.wind<.55||f.pounce>0)&&f.g.position.distanceTo(pos)<16)
  const threatened=shots.some(s=>!s.evaded)
  if(hostile.avoid()||sidestep){
@@ -1014,8 +1017,7 @@ function canReturn(){
  return !!(s&&!s.evaded&&!s.returning&&!s.zone&&s.t<=.65&&s.t>0&&roll<=0&&!dash&&!grab.active&&novaAge>=1)
 }
 function meleeReach(){return armor>0?56:38}
-function attack(dt,nearest,chase){
- const held=keys.hit||keys.KeyE||pad.hit
+function attack(dt,nearest,chase,held=keys.hit||keys.KeyE||pad.hit){
  if(keys.punch&&canReturn()){
  const s=shots[0],victim=s.source?.h>0?s.source:previous
  keys.trigger=keys.punch=false;queued=0
@@ -1077,22 +1079,26 @@ function attack(dt,nearest,chase){
 }
 const clamp=T.MathUtils.clamp
 // Towers are contained in their 44 m lots, including setback floors.
-const lots=Array.from({length:18*28},()=>[])
-for(const t of towers)lots[(Math.floor(t.x/44)+9)*28+Math.floor(t.z/44)+14].push(t)
+const centralLots=Array.from({length:72*100},()=>[])
+let lots=centralLots
+const lotIndex=(i,j)=>(i+36)*100+j+50
+for(const t of towers)centralLots[lotIndex(Math.floor(t.x/44),Math.floor(t.z/44))].push(t)
+const skyLots=centralLots.map(lot=>lot.slice())
+for(const t of waterClock.outer)skyLots[lotIndex(Math.floor(t.x/44),Math.floor(t.z/44))].push(t)
 const emptyLot=[]
 function currentLot(p){
- const i=Math.floor(p.x/44)+9,j=Math.floor(p.z/44)+14
- return i>=0&&i<18&&j>=0&&j<28?lots[i*28+j]:emptyLot
+ const i=Math.floor(p.x/44),j=Math.floor(p.z/44)
+ return i>=-36&&i<36&&j>=-50&&j<50?lots[lotIndex(i,j)]:emptyLot
 }
 // Every facade fits inside a 32 m footprint, leaving at least 6 m
 // to its lot boundary. Preserve the original traversal order for ties.
 function blocked(p,q,padding=0,contact=null){
  const dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z
  const inset=6-padding
- const left=Math.max(-9,Math.floor((Math.min(p.x,q.x)+inset)/44))
- const right=Math.min(8,Math.floor((Math.max(p.x,q.x)-inset)/44))
- const front=Math.max(-14,Math.floor((Math.min(p.z,q.z)+inset)/44))
- const back=Math.min(13,Math.floor((Math.max(p.z,q.z)-inset)/44))
+ const left=Math.max(-36,Math.floor((Math.min(p.x,q.x)+inset)/44))
+ const right=Math.min(35,Math.floor((Math.max(p.x,q.x)-inset)/44))
+ const front=Math.max(-50,Math.floor((Math.min(p.z,q.z)+inset)/44))
+ const back=Math.min(49,Math.floor((Math.max(p.z,q.z)-inset)/44))
  const minY=Math.min(p.y,q.y)
  let limit=1
  for(let i=left;i<=right;i++){
@@ -1105,7 +1111,7 @@ function blocked(p,q,padding=0,contact=null){
  high=Math.min(high,Math.floor((Math.max(z0,z1)-inset)/44))
  }
  for(let j=low;j<=high;j++){
- const lot=lots[(i+9)*28+j+14]
+ const lot=lots[lotIndex(i,j)]
  for(let k=0;k<lot.length;k++){
  const t=lot[k]
  if(minY>t.h+.28)continue
@@ -1204,7 +1210,7 @@ function tick(dt){
  const touchGain=.3+.7*Math.hypot(jx,jy)
  const useTilt=drag==null&&!pad.active
  const inputX=drag!=null?jx*touchGain:(pad.active?lx:useTilt?ax:0)+(keys.KeyD?1:0)-(keys.KeyA?1:0)
- const inputY=drag!=null?jy*touchGain:(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
+ const inputY=drag!=null?jy*touchGain*(ops.sky&&orbit.pinned?-1:1):(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
  const smooth=1-Math.exp(-dt*(fine&&Math.hypot(inputX,inputY)<.04?28:10))
  driveX+=smooth*(clamp(inputX,-1,1)-driveX)
  driveY+=smooth*(clamp(inputY,-1,1)-driveY)
@@ -1247,7 +1253,8 @@ function tick(dt){
  footCam+=((pilot.ground||pilot.jump?1:nearDeck)-footCam)*easeCam
  precision+=((standing?1:0)-precision)*easeCam
  $('pad').dataset.gait=pilot.ground?(pilot.move>5?'RUN':'WALK'):'HOVER'
- if(Math.abs(pos.x)>515||Math.abs(pos.z)>725){yaw+=Math.PI;pos.x=clamp(pos.x,-514,514);pos.z=clamp(pos.z,-724,724);message('Returning to the city')}
+ const limitX=ops.sky?1545:515,limitZ=ops.sky?2175:725
+ if(Math.abs(pos.x)>limitX||Math.abs(pos.z)>limitZ){yaw+=Math.PI;pos.x=clamp(pos.x,1-limitX,limitX-1);pos.z=clamp(pos.z,1-limitZ,limitZ-1);message('Returning to the city')}
  for(const port of ports){
  const deploy=volley>=2||armor>0||cool>ops.cooldown
  port.position.y+=((deploy?.69:.45)-port.position.y)*(1-Math.exp(-dt*11))
@@ -1318,12 +1325,15 @@ function tick(dt){
  arms[i].rotation.x+=1.65*k
  emitters[i].elbow.rotation.x+=.84*k
  }
- }else if(roll>0&&!standing)applyRoll(body,arms,legs,jets,pitch,bank,roll,rollSide)
+ }else if(roll>0&&(!standing||ops.sky))applyRoll(body,arms,legs,jets,pitch,bank,roll,rollSide)
  if(!grab.active&&!dash&&roll<=0)pilot.settlePose(dt,cruise)
  surfaces.update(dt,speed,cruise,bank,!!dash||grab.reaching,surgeRoll,!pilot.ground)
  motion.base(dt,!dash&&!grab.active&&roll<=0&&novaAge>1,speed,cam,pos)
  grab.pose()
- if(ops.sky)sky.pose(dt,sky.mode,pitch,bank,-rollSide*surgeRoll*2.1)
+ if(ops.sky){
+ const progress=1-Math.max(0,roll)/rollDuration
+ sky.pose(dt,sky.mode,pitch,bank,-rollSide*2*Math.PI*progress*progress*(3-2*progress))
+ }
  if(!grab.active){
  orbit.compensate(yaw-startYaw,pitch-startPitch)
  orbit.update(dt,pos,yaw,pitch,!hovering&&(!standing||pilot.move>.3))
@@ -1335,7 +1345,7 @@ function tick(dt){
  for(const f of foes){
  f.stealth=ops.stealth
  f.cloaked=f.commander===1&&ops.scan<=0&&time%6<3&&f.wind<=0
- if(!f.grabbed)flyEnemy(f,dt,time,pos,blocked,shoot)
+ if(!f.grabbed)flyEnemy(f,dt,time,pos,blocked,shoot,ops.sky?32:56)
  // A nearby enemy behind the pilot can engulf the camera at touchdown.
  f.hull.visible=!f.cloaked
  if(footCam>.12&&!f.grabbed){
@@ -1434,12 +1444,20 @@ function tick(dt){
  $('distance').textContent=nav.spec.name+'  '+Math.round(nav.g.position.distanceTo(pos))+' m'+(Math.abs(delta)>26?(delta>0?' ↗':' ↘'):'')
  }
  grabCandidate=lock&&lock.type!==3&&!lock.sentry&&pos.distanceTo(lock.g.position)<=42?lock:null
- gripControl.update(!ops.sky&&grabCandidate&&grab.ready&&!pilot.ground&&!pilot.landing&&!dash&&roll<=0&&novaAge>=1&&turnTime<=0,keys,pad)
+ const robot=ops.sky&&sky.mode===2
+ gripControl.update((!ops.sky||robot)&&grabCandidate&&grab.ready&&!pilot.ground&&!pilot.landing&&!dash&&roll<=0&&novaAge>=1&&turnTime<=0,keys,pad)
  if(grab.active){keys.punch=keys.trigger=false;queued=0}
+ const launching=!!(keys.hit||keys.KeyE||pad.hit||keys.punch)
+ const close=robot&&(!!dash||!!lock&&pos.distanceTo(lock.g.position)<=meleeReach())
  if(!ops.sky)attack(dt,nearest,chase)
+ else if(robot){
+ keys.punch=false
+ attack(dt,close?lock:null,null,close&&firing)
+ }
  motion.trace(dt,dash,strikeIndex,cam);debris.update(dt);fragments.update(dt)
  if(ops.sky){
- sky.update(dt,firing,!!(keys.hit||keys.KeyE||pad.hit||keys.punch),lock)
+ if(grab.active)sky.cancel()
+ sky.update(dt,firing&&!close&&!dash&&melee<=0,!grab.active&&launching,lock,close)
  keys.trigger=keys.punch=false
  }else if(!grab.active&&!dash&&melee<=.29&&roll<=0&&firing&&cool<=0){
  keys.trigger=false;cool=ops.cooldown
@@ -1550,7 +1568,7 @@ const gripControl=gripInput(grab,()=>{
  return true
 })
 import {skybreak} from './skybreak.js'
-const sky=skybreak({scene,hero,body,helmet,legs,arms,knees,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({busy:()=>grab.active||!!dash,scene,hero,body,helmet,legs,arms,knees,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 const ops=operations({transform:()=>sky.change(),robot:()=>{if(sky.mode!==2)sky.change(2)},dressBoss,burst,blocked,equip,scene,glass,pos,cam,foes,locomotion:pilot,materials,cue,sun,rim,glow,buildings,
  message,best:()=>clock(bestTime),speed:()=>speed,playing:()=>playing,release,restart:reset,throttle:setCruise,
  focus(f){if(f)orbit.pin(f);buildingAim=null},heal:n=>{hp=Math.min(100,hp+n)},unlock(){orbit.reset();previous=dash=buildingAim=null},
@@ -1566,12 +1584,14 @@ const pad=controller({
  playing:()=>playing,release,pause,map:ops.open,focus:orbit.toggle,cycle:orbit.cycle,
  reverse,dodge,nova,scan:ops.scanNow,
  land(){if(!grab.active)$('stance').click()},
+ grabButton:()=>ops.sky?0:3,
  jump(){
  if(grab.active)return
+ if(ops.sky&&sky.mode===2&&!$('grab').hidden){gripControl.down();return grab.active}
  if(pilot.ground)pilot.jumpUp()
  else if(ops.mode!=='practice'&&!$('objective').hidden)$('objective').click()
  },
- grab(){if(ops.sky){sky.change();return false}if(!$('grab').hidden)gripControl.down();return grab.active},
+ grab(){if(ops.sky){sky.change();return grab.active}if(!$('grab').hidden)gripControl.down();return grab.active},
  throw:gripControl.up,
  punch(){keys.punch=true},
  speed(delta){ops.auto=false;setCruise(throttle.valueAsNumber+delta)}

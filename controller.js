@@ -98,9 +98,9 @@ export function controller(api){
  if(edge(12))api.nova()
  if(edge(13))api.scan()
  if(edge(4))api.land()
- if(edge(0))api.jump()
+ if(edge(0)&&api.jump())state.grabbing=true
  if(edge(3))state.grabbing=api.grab()
- if(!held(3)&&state.grabbing){api.throw();state.grabbing=false}
+ if(!held(api.grabButton?.()??3)&&state.grabbing){api.throw();state.grabbing=false}
  state.fire=held(5)
  state.hit=held(2)
  if(edge(2))api.punch()

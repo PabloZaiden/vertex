@@ -4,11 +4,13 @@
 
 Skybreak abre por defecto. La prioridad es el combate por oleadas con transformación. La campaña anterior queda en Legacy con sus partidas guardadas. Las notas anteriores sobre progresión y campaña pasan a segundo plano.
 
-El modelo procedural original pliega las alas y reutiliza las piernas articuladas. Jet prioriza velocidad, Hybrid duplica la velocidad de hover y Robot permite aterrizar. Gun es independiente de los diez misiles. Mantener Lock reparte las marcas, Focus las concentra y soltar dispara en secuencia. Se recupera uno por segundo. Flares desvía las amenazas activas y tarda seis segundos en volver.
+Jet llega a 270 km/h y marca más rápido. A 205 km/h puede cortar la persecución. Hybrid llega a 160, se mueve en hover a 14 m/s y recupera el esquive en 0,85 s. Robot llega a 90 y a corta distancia cambia Gun por Punch. En vuelo permite agarrar con Grab, H o A / ✕ y lanzar al soltar. Los tres tienen giro evasivo completo, diez misiles con recarga individual de un segundo y ocho cargas de flares que se recuperan cada 1,25 s.
 
-**Próxima prueba** en celular y mando físicos. Comparar una oleada repartiendo marcas con otra usando Focus. Medir cuánto tiempo queda vacío el cargador y si se leen las alertas al transformar. Ajustar el balance después de esa prueba.
+Focus activa búsqueda automática y vuelve a adquirir objetivos visibles. Mientras sigue a un blanco invierte el eje vertical del joystick táctil. Missiles reparte las marcas incluso con foco automático. Para concentrarlas, tocar un enemigo directamente. Los anillos animados indican la cantidad asignada.
 
-Pasaron `npm run build` y las diez pruebas de `npm test`, incluido el HTML compilado en Chromium. Se verificaron diez marcas sobre ocho enemigos, foco individual, recarga, flares y mando simulado. Se corrigió el recorte del diagrama a 640 × 320.
+La zona de vuelo triplica cada dimensión horizontal. La bahía incorpora distritos de geometría simplificada con colisiones. El aterrizaje sigue limitado a la ciudad central. Próximo paso en celular y mando físicos, evaluar la transición automática entre Gun y Punch, el tiempo entre ataques y el costo gráfico de los distritos.
+
+Pasaron `npm run build` y las diez pruebas de `npm test`, incluido el HTML compilado en Chromium. Se verificaron diez marcas sobre ocho enemigos, foco individual, recarga, flares y mando simulado. Se probó también la recuperación de foco, escape a 205 km/h, golpe y agarre del Robot. Se separaron las colisiones de la bahía por modo. La prueba de giro con sensor simulado falló una vez y pasó al repetir combat.test.cjs por separado y continuar en serie.
 
 ## Historial anterior
 

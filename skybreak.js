@@ -3,6 +3,7 @@ import * as T from 'three'
 const V=T.Vector3
 const $=id=>document.getElementById(id)
 const names=['JET','HYBRID','ROBOT']
+const flareCapacity=8,flareInterval=1.25
 const capacity=10
 const maxSpeed=[270,160,90],turnSpeed=[1.52,2.5,2.04]
 
@@ -107,17 +108,18 @@ export function skybreak(api){
  glow(g,0,0,0,3.4,0xff9331);glow(g,0,0,0,1.7,0xffffda)
  return {g,v:new V()}
  })
- const state={mode:0,ammo:capacity,reload:0,flare:0,locks:[]}
+ const state={mode:0,ammo:capacity,reload:0,flares:flareCapacity,flare:0,locks:[]}
  let held=false,interval=0,gun=0,round=0,flash=0
  function cancel(){held=false;interval=0;state.locks.length=0}
  function reset(on){
  $('throttle').max=maxSpeed[0]
- cancel();Object.assign(state,{mode:0,ammo:capacity,reload:0,flare:0})
+ cancel();Object.assign(state,{mode:0,ammo:capacity,reload:0,flares:flareCapacity,flare:0})
  gun=round=flash=0
  for(const line of tracers){line.visible=false;line.life=0}
  for(const {g} of sparks)g.visible=false
  frame.reset(on)
  document.body.classList.toggle('sky',on)
+ $('fire').hidden=on
  $('fire').lastChild.textContent=on?'GUN':'MISSILES'
  $('scan').textContent=on?'FORM':'SCAN'
  $('nova').firstElementChild.textContent=on?'FLARES':'NOVA'
@@ -125,16 +127,18 @@ export function skybreak(api){
  $('skyStatus').hidden=!on
  }
  function change(mode=(state.mode+1)%3){
+ if(api.busy())return
  if(mode!==2&&(api.pilot.ground||api.pilot.landing))api.pilot.launch()
  state.mode=mode
+ $('fire').hidden=mode===0
  $('throttle').max=maxSpeed[mode]
  api.setCruise(mode===0?175:0)
  cue(mode===0?'boost':'clamp')
  api.message(names[mode]+['  /  HIGH SPEED','  /  VECTOR HOVER','  /  GROUND READY'][mode])
  }
  function flare(){
- if(state.flare>0||!shots.some(s=>!s.evaded)){api.message(state.flare>0?'FLARES RECHARGING':'NO INCOMING MISSILE');return}
- hostile.avoid();state.flare=6;flash=.96;cue('scan');api.message('FLARES  /  LOCK BROKEN')
+ if(!state.flares||!shots.some(s=>!s.evaded)){api.message(!state.flares?'FLARES RECHARGING':'NO INCOMING MISSILE');return}
+ hostile.avoid();state.flares--;flash=.96;cue('scan');api.message('FLARES  /  LOCK BROKEN')
  sparks.forEach(({g,v},i)=>{
  g.visible=true;g.position.copy(pos)
  v.set((i%2?1:-1)*(7+i*.9),6+Math.sin(i*4)*10,9+Math.cos(i)*7).applyQuaternion(cam.quaternion)
@@ -143,10 +147,14 @@ export function skybreak(api){
  function valid(f,acquire=true){
  return f.h>0&&(!acquire||f.visible)&&!f.cloaked&&pos.distanceTo(f.g.position)<220&&blocked(pos,f.g.position)===1
  }
- function update(dt,fire,locking,lock){
+ function update(dt,fire,locking,lock,close){
+ $('fire').lastChild.textContent=close?'PUNCH':'GUN'
  const {locks}=state
  gun-=dt
- state.flare=Math.max(0,state.flare-dt)
+ if(state.flares<flareCapacity){
+ state.flare+=dt
+ if(state.flare>=flareInterval){state.flares++;state.flare=state.flares===flareCapacity?0:state.flare-flareInterval}
+ }
  if(flash>0){
  flash=Math.max(0,flash-dt)
  for(const {g,v} of sparks){
@@ -157,19 +165,21 @@ export function skybreak(api){
  state.reload+=dt
  if(state.reload>=1){state.ammo++;state.reload=state.ammo===capacity?0:state.reload-1}
  }
+ const single=orbit.pinned&&!orbit.auto
  const open=Math.min(state.ammo,missiles.available())
  for(let i=locks.length-1;i>=0;i--){
- if(!valid(locks[i],false)||orbit.pinned&&locks[i]!==orbit.target)locks.splice(i,1)
+ if(!valid(locks[i],false)||single&&locks[i]!==orbit.target)locks.splice(i,1)
  }
  if(locking){
  interval-=dt
  if(interval<=0&&locks.length<open){
- const candidates=foes.filter(f=>(!orbit.pinned||f===orbit.target)&&valid(f))
+ const candidates=foes.filter(f=>(!single||f===orbit.target)&&valid(f))
  const score=f=>locks.filter(l=>l===f).length*4+Math.hypot(f.screen.x,f.screen.y-.18)
  candidates.sort((a,b)=>score(a)-score(b))
- if(candidates.length){locks.push(candidates[0]);cue('tick');interval=.105}
+ if(candidates.length){locks.push(candidates[0]);cue('tick');interval=state.mode===0?.085:.105}
  }
  for(const f of new Set(locks)){
+ f.mark.hidden=!f.visible
  f.mark.classList.add('painted')
  f.mark.textContent='×'+locks.filter(l=>l===f).length
  }
@@ -185,8 +195,8 @@ export function skybreak(api){
  }
  held=locking
  for(const line of tracers){line.life-=dt;line.visible=line.life>0}
- if(fire&&gun<=0){
- gun=.095
+ if(state.mode!==0&&fire&&gun<=0){
+ gun=state.mode===2?.075:.095
  const line=tracers[round++%tracers.length]
  const start=ports[round%2].getWorldPosition(new V())
  const target=lock&&valid(lock)&&Math.hypot(lock.screen.x,lock.screen.y-.18)<(state.mode===2?.45:.32)?lock:null
@@ -197,15 +207,15 @@ export function skybreak(api){
  line.life=.048;line.visible=true;cue('cannon',round%2?1:-1)
  if(target&&fraction===1)hitEnemy(target,1,false,true)
  }
- $('hitText').textContent=locking?'×'+locks.length:'LOCK'
- $('novaCharge').textContent=state.flare?Math.ceil(state.flare)+'s':'READY'
- $('nova').style.setProperty('--energy',100*(1-state.flare/6)+'%')
- $('nova').classList.toggle('charged',!state.flare)
+ $('hitText').textContent='MISSILES'
+ $('novaCharge').textContent=state.flares+' / '+flareCapacity
+ $('nova').style.setProperty('--energy',100*state.flares/flareCapacity+'%')
+ $('nova').classList.toggle('charged',state.flares>0)
  const status=names[state.mode]+'   /   '+state.ammo+' OF '+capacity+'   ·   '+locks.length+' LOCKED'
  if($('skyStatus').textContent!==status)$('skyStatus').textContent=status
  $('skyStatus').style.setProperty('--reload',(state.ammo===capacity?100:state.reload*100)+'%')
  if($('app').classList.contains('usingPad')){
- const text='Y / △ FORM   ·   X / □ LOCK   ·   RB / R1 GUN\n↑ FLARES '+$('novaCharge').textContent+'   ·   B / ○ DODGE'
+ const text='Y / △ FORM   ·   X / □ MISSILES'+(close?'   ·   RB PUNCH':state.mode?'   ·   RB GUN':'')+'\n↑ FLARES '+$('novaCharge').textContent+'   ·   B / ○ DODGE'+($('grab').hidden?'':'   ·   A / ✕ GRAB')
  if($('padReadout').textContent!==text)$('padReadout').textContent=text
  }
  }

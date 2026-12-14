@@ -33,8 +33,10 @@ export function mount(){
  #menu #modes [data-mode=sky][aria-pressed=false]{color:#ffd18e}
  #skyStatus{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font:bold 11px monospace;letter-spacing:.7px;color:#ffdfa0;background:#031429ca;padding:6px 9px;white-space:pre;pointer-events:none}
  #skyStatus:after{content:'';position:absolute;bottom:0;left:0;height:2px;background:var(--ice);width:var(--reload)}
+ .sky #hud #fire[hidden]+#hit{right:4px}
  .sky #hud .contact.painted{color:#ffea95;font:bold 14px monospace;text-shadow:0 1px 3px black}
- .sky #hud .contact.painted:before{width:24px;height:24px;border:2px solid #ffcf59;border-radius:50%;background:#ffb52633;box-shadow:0 0 9px #ffaa44}
+ @keyframes skyLock{from{scale:1.45;rotate:45deg;opacity:.48}to{scale:1;rotate:0deg;opacity:1}}
+ .sky #hud .contact.painted:before{bottom:100%;translate:-50% 15%;transform:none;animation:skyLock .48s ease-out infinite alternate;width:24px;height:24px;border:2px solid #ffcf59;border-radius:50%;background:#ffb52633;box-shadow:0 0 9px #ffaa44}
  .sky #atlas,.sky #hit svg,.sky #counter{display:none!important}
  .sky #hud #hit{color:#ffe3a3;background:#352510cc;border:2px solid #ffc56e;font-size:12px}
  .sky #hud #scan{color:#9ff7ff;border-color:var(--ice)}

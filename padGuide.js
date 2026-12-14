@@ -88,9 +88,9 @@ export function padGuide(){
  $('xbox').setAttribute('aria-pressed',String(!ps))
  $('ps').setAttribute('aria-pressed',String(ps))
  const sky=document.body.classList.contains('sky')
- const air=[[1,'Dodge'],[5,'Gun'],[2,'Hold lock'],[3,'Transform'],[12,'Flares'],[13,'Transform'],[14,'Switch target'],[9,'Pause']]
- $('padMap').innerHTML=list(moves)+diagram(ps)+list(sky?air:actions)
- panel.querySelector('.padTip').textContent=sky?'Hold Lock to spread missiles · Focus to stack · Release to launch':'Hover follows view · Release right stick to hold view · Aim Grab with either stick'
+ const air=[[1,'Dodge'],[5,'Gun / punch'],[2,'Missiles'],[3,'Transform'],[12,'Flares'],[13,'Transform'],[14,'Switch target'],[9,'Pause']]
+ $('padMap').innerHTML=list(sky?moves.map(([i,name])=>[i,i===0?'Grab / jump':i===11?'Auto focus':name]):moves)+diagram(ps)+list(sky?air:actions)
+ panel.querySelector('.padTip').textContent=sky?'Hold Missiles to spread · Robot punches up close · Hold Grab to aim':'Hover follows view · Release right stick to hold view · Aim Grab with either stick'
  buttons=[...panel.querySelectorAll('[data-key]')]
  sticks=[...panel.querySelectorAll('[data-axis]')]
  }
