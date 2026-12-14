@@ -133,7 +133,7 @@ export function animateRig(f,dt,phase,power){
  const speed=f.type===5?34:12
  w.pin.rotation.z=T.MathUtils.damp(w.pin.rotation.z,-w.side*(failed?2.76:angle),speed,dt)
  w.pin.rotation.x=T.MathUtils.damp(w.pin.rotation.x,failed?-.72:tilt,speed,dt)
- w.signal.visible=!failed&&f.wind>0
+ w.signal.visible=!failed&&(f.wind>0||!!f.locking)
  w.signal.scale.setScalar(1+power*5)
  }
  if(f.type===5)for(const vane of f.vanes)vane.rotation.z-=vane.userData.side*beat*.19

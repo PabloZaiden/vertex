@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## Skybreak · Aviso y evasión de misiles · 14 de diciembre de 2026
+
+En Practice → Defense, el aviso de tres segundos comprende dos con rombo ámbar y uno de vuelo visible. La posición de salida se toma del rival al lanzar. Anti durante el aviso reserva munición de inmediato y dispara al salir el misil. Si el rival cae o es agarrado antes de lanzar, el aviso se cancela. La munición reservada sigue la recarga normal. Dodge antes del rojo mantiene el seguimiento. Dentro del último segundo rompe cada lock elegible, aplica una pausa parcial de 240 ms y deja pasar el misil sin explosión. Las amenazas cubiertas muestran cian salvo que ya sea tarde para interceptar.
+
+Pasaron npm run build, encounters.test.mjs, skybreak.test.cjs y combat.test.cjs. Verificados el límite de un segundo, dos amenazas desfasadas, salida sin explosión, cancelación previa, Anti anticipado y tardío y las tres salvas del ejercicio. Se revisaron capturas en Chromium y el HTML local. Falta evaluar en teléfono físico la legibilidad de la estela y el instante de la cámara lenta a velocidad máxima.
+
 ## Skybreak · Soltar el joystick con gyro · 14 de diciembre de 2026
 
 En vuelo con empuje, al soltar el stick táctil el gyro toma la orientación actual del dispositivo como neutra y conserva el ángulo de la nariz. Al mover el teléfono, la inclinación se aplica desde ese ángulo. Hover, reinicio y Recenter limpian la referencia de inclinación. Se mantiene el mapeo existente.

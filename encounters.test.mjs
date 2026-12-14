@@ -61,3 +61,39 @@ forecast=sweep.project(start,new T.Vector3(0,-19,0),null,path)
 assert.equal(forecast.kind,'ground')
 assert.ok(Math.abs(path[forecast.count-1].y-2.4)<1e-6)
 console.log('OK — throw swept through enemy, facade and street')
+
+// A lock is visible before the missile. Test both sides of the timing
+// boundary and a mixed volley where one threat is still too early.
+{
+ const pending=[],events=[]
+ const threat=hostiles({scene,glow:noop,shots:pending,cue:noop,burst:()=>events.push('burst'),blocked,pilotPosition:pos,deck:()=>0})
+ const step=count=>{while(count--)threat.update(1/60,pos,cam,()=>events.push('hit'))}
+ f.g.position.copy(pos);f.g.position.z-=72
+ threat.fire(f,true)
+ step(119)
+ assert.equal(pending[0].g.visible,false)
+ assert.equal(threat.avoid(),false)
+ step(1)
+ assert.equal(pending[0].g.visible,true)
+ assert.equal(pending[0].t,1)
+ threat.fire(f,true)
+ assert.equal(threat.avoid(),true)
+ assert.deepEqual(pending.map(s=>s.evaded),[true,false])
+ const before=pending[0].g.position.clone()
+ step(12)
+ assert.ok(pending[0].g.position.distanceTo(before)>10)
+ step(50)
+ assert.equal(pending.length,1)
+ assert.deepEqual(events,[])
+ step(119)
+ assert.deepEqual(events,['hit'])
+ threat.fire(f,true)
+ step(120)
+ threat.avoid()
+ step(65)
+ assert.deepEqual(events,['hit'])
+ threat.fire(f,true)
+ f.h=0;step(1)
+ assert.equal(pending.length,0)
+ console.log('OK — delayed launch, one-second dodge, silent flyby, independent locks and cancellation')
+}

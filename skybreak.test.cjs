@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={get slow(){return focusTime},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -31,11 +31,13 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const [a,b]=foes.filter(f=>f.type===4)
  if(!b||a.rig.lane===b.rig.lane)throw Error('Manta formation')
  a.g.position.copy(pos);a.g.position.z-=60
- const fly=()=>flyEnemy(a,1/60,0,pos,()=>1,()=>true,32)
+ const fly=()=>flyEnemy(a,1/60,0,pos,()=>1,f=>api.hostile.fire(f,true),32)
  a.wind=.3;fly()
  if(!a.rig.wings.every(w=>w.signal.visible))throw Error('Manta warning')
  a.wind=.001;fly()
- if(!a.rig.pass)throw Error('Manta pass')
+ if(a.rig.pass||!a.locking)throw Error('Manta must wait for launch')
+ for(let i=0;i<120;i++)api.hostile.update(1/60,pos,api.cam,()=>{})
+ if(!a.rig.pass||a.locking)throw Error('Manta pass')
  hitEnemy(a,3)
  const w=a.rig.broken
  if(a.h!==5||!w.heat.visible||w.cover.parent!==scene||w.blade.parent!==w.pin)throw Error('Manta cowling')
@@ -184,7 +186,11 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.evaluate(()=>api.sky.ammo===17&&api.shots.length===3&&api.shots.every(s=>s.flare&&!s.evaded)))
  assert.equal(await p.locator('#dodge.ready').count(),0)
  assert.equal(await p.locator('#skyLocks .cover').count(),3)
- await step(10);await shot('intercept')
+ assert.ok(await p.evaluate(()=>api.shots.every(s=>!s.g.visible&&!s.flare.started)))
+ await p.evaluate(()=>{for(const s of api.shots)s.t=1.05})
+ await step(10)
+ assert.ok(await p.evaluate(()=>api.shots.length===3&&api.shots.every(s=>s.airborne&&s.flare.started)))
+ await shot('intercept')
  await step(22)
  assert.ok(await p.evaluate(()=>!api.shots.some(s=>s.flare)))
  await p.keyboard.down('e');await step(60)
@@ -202,12 +208,17 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const f=foes[0];f.g.position.copy(pos);f.g.position.z-=50
  f.h=20;f.spec.hp=20;hostile.fire(f,true)
  })
+ await step(1)
+ assert.equal(await p.locator('#skyLocks .pending').count(),1)
+ await p.tap('#dodge');await step(1)
+ assert.ok(await p.evaluate(()=>!api.shots[0].evaded&&!api.slow))
+ await step(75)
  await p.evaluate(()=>{api.shots[0].t=.14;api.sky.deploy();api.step(1)})
  assert.equal(await p.locator('#dodge.ready').count(),1)
  assert.equal(await p.locator('#skyLocks .urgent').count(),1)
  await p.tap('#dodge');await step(2)
  assert.ok(await p.isHidden('#skyLocks'))
- assert.ok(await p.evaluate(()=>api.shots.every(s=>s.evaded)&&api.sky.ammo===19))
+ assert.ok(await p.evaluate(()=>api.shots.length===1&&api.shots[0].evaded&&api.slow>0&&api.sky.ammo===19))
  await step(55)
  await p.evaluate(()=>{const {foes,pos,orbit}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=80;orbit.pin(foes[0]);api.step(24)})
  await p.keyboard.down('f');await step(26);await p.keyboard.up('f')

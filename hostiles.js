@@ -1,6 +1,7 @@
 import {streak} from './streak.js'
 import * as T from 'three'
 const V=T.Vector3
+export const dodgeWindow=1
 // Procedural game assets shared by all hostile flights.
 export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,burst,blocked}){
  const prefab=streak(glow,true)
@@ -24,16 +25,28 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  tick.rotation.z=angle;tick.position.set(-Math.sin(angle)*5.07,Math.cos(angle)*5.07,0)
  danger.add(tick)
  }
- function fire(f,swarm=false){
- if(shots.length>=(swarm?3:1))return false
- const s=pool.find(item=>!shots.includes(item))
- if(!s)return false
- const start=f.g.position.clone()
+ function launch(s){
+ const f=s.source
+ const start=s.start.copy(f.g.position)
  if(f.rig){
  const arm=f.wings[f.rig.lane>0?1:0]
  const port=arm.localToWorld(new V(0,-2,.45))
  if(blocked(start,port)===1)start.copy(port)
  }
+ s.g.position.copy(start);s.g.quaternion.copy(f.g.quaternion)
+ s.g.scale.setScalar(1)
+ s.g.visible=s.tail.visible=s.airborne=true
+ s.history.forEach(v=>v.copy(start))
+ f.locking=null
+ f.recoil=.22
+ if(f.rig)f.rig.pass=f.type===4?1.26:.92
+ cue('alert')
+ }
+ function fire(f,swarm=false){
+ if(shots.length>=(swarm?3:1))return false
+ const s=pool.find(item=>!shots.includes(item))
+ if(!s)return false
+ const start=f.g.position.clone()
  s.zone=null
  if(!swarm&&(f.type===6||f.type===2||f.commander===3)){
  const floor=deck(pilotPosition,pilotPosition.y)
@@ -43,54 +56,74 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  }
  }
  const sign=f.side||1
- const bend=new V(sign*9,7+4*(f.id%3),sign*7).applyQuaternion(f.g.quaternion)
- Object.assign(s,{flare:null,source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:3,evaded:false})
+ const bend=new V(sign*3,2+f.id%3,sign*2).applyQuaternion(f.g.quaternion)
+ Object.assign(s,{flare:null,source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:dodgeWindow,airborne:false,evaded:false})
  s.g.position.copy(start);s.g.quaternion.copy(f.g.quaternion)
- s.tail.visible=true;scene.add(s.g)
- s.history.forEach(v=>v.copy(start));shots.push(s)
+ s.g.visible=s.tail.visible=false;scene.add(s.g)
+ f.locking=s
+ shots.push(s)
  cue('locked')
  return true
  }
  function drop(s){
+ if(s.source.locking===s)s.source.locking=null
  danger.visible=false;scene.remove(s.g);s.tail.visible=false;shots.splice(shots.indexOf(s),1)
  }
  function returnShot(victim){
  const s=shots[0]
+ if(!s.airborne)launch(s)
  s.returning=true;s.evaded=true;s.victim=victim
  s.start=s.g.position.clone()
  s.bend.set(0,2,0);s.life=s.t=.46
  }
- function avoid(){
- let perfect=false
+ function avoid(side=1){
+ let escaped=false
  for(const s of shots){
- if(s.evaded)continue
- if(s.t<=.65)perfect=true
- danger.visible=false;s.evaded=true
- s.escape=new V(0,0,1).applyQuaternion(s.g.quaternion)
- s.t=Math.min(.58,s.t)
+ if(s.evaded||s.t>dodgeWindow||s.t<=0)continue
+ if(!s.airborne)launch(s)
+ // Freeze a point just past the old course. After the break the visual
+ // travels in a straight line, even if the pilot changes direction.
+ const delta=pilotPosition.clone().sub(s.g.position)
+ const lateral=new V(-delta.z,0,delta.x).normalize()
+ if(!lateral.lengthSq())lateral.set(1,0,0)
+ delta.addScaledVector(lateral,side*2.8)
+ const speed=Math.max(85,delta.length()/Math.max(.12,s.t))
+ s.escape=delta.setLength(speed)
+ s.t=Math.min(.96,s.t+.44)
+ s.evaded=escaped=true
+ s.flare=null
+ danger.visible=false
  }
- return perfect
+ return escaped
  }
  function update(dt,pos,cam,hurt){
  const right=new V().setFromMatrixColumn(cam.matrixWorld,0)
  for(const s of [...shots]){
- const prev=s.g.position.clone()
  s.t-=dt
+ // The first two seconds are a lock only. Follow the source until release.
+ if(!s.airborne){
+ if(s.source.h<=0||s.source.grabbed){drop(s);continue}
+ if(s.t>dodgeWindow+1e-8){s.g.position.copy(s.source.g.position);continue}
+ s.t=Math.min(dodgeWindow,s.t)
+ launch(s)
+ }
+ const prev=s.g.position.clone()
  if(s.flare&&!s.evaded){
+ if(!s.flare.started)s.flare.begin()
  s.flare.elapsed+=dt
  if(s.flare.elapsed>=s.flare.duration&&s.t>0){
  burst(prev);drop(s);cue('confirm');continue
  }
  }
- const n=Math.min(1,1-s.t/s.life)
+ const u=Math.min(1,1-s.t/s.life)
+ const n=s.returning?u:u*(.64+.36*u)
  if(s.zone){
  warning.opacity=.68+.29*Math.sin(n*n*47)
  timer.scale.setScalar(1-n)
  }
- const point=s.returning?s.start.clone().lerp(s.victim?.g.position||s.source.g.position,n).addScaledVector(s.bend,Math.sin(Math.PI*n)):s.evaded?prev.clone().addScaledVector(s.escape,72*dt):s.start.clone().lerp(s.zone||pos,n).addScaledVector(s.bend,Math.sin(Math.PI*n))
- if(!s.evaded&&s.t<=.7&&s.t+dt>.7)cue('alert')
+ const point=s.returning?s.start.clone().lerp(s.victim?.g.position||s.source.g.position,n).addScaledVector(s.bend,Math.sin(Math.PI*n)):s.evaded?prev.clone().addScaledVector(s.escape,dt):s.start.clone().lerp(s.zone||pos,n).addScaledVector(s.bend,Math.sin(Math.PI*n))
  const limit=blocked(prev,point)
- if(limit<1){burst(prev.lerp(point,limit));drop(s);continue}
+ if(limit<1){if(!s.evaded)burst(prev.lerp(point,limit));drop(s);continue}
  if(point.distanceToSquared(prev)>.000001)s.g.lookAt(point)
  s.g.position.copy(point)
  if(s.t<=0){
@@ -99,15 +132,16 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  burst(point,true)
  if(point.distanceTo(pos)<6.35)hurt(s.damage)
  }else if(!s.evaded)hurt(s.damage)
- else burst(point)
  drop(s);continue
  }
+ const fade=s.evaded?T.MathUtils.smoothstep(s.t,0,.19):1
+ s.g.scale.setScalar(fade*T.MathUtils.smoothstep(point.distanceTo(cam.position),.35,2.5))
  const attr=s.tail.geometry.attributes.position
  const path=s.history
  for(let i=path.length-1;i>0;i--)path[i].lerp(path[i-1],1-Math.exp(-dt*50))
  path[0].copy(point)
  for(let i=0;i<path.length;i++){
- const v=path[i],w=.14+.042*i
+ const v=path[i],w=fade*(.037+.006*i)
  for(const sign of [-1,1])attr.setXYZ(i*2+(sign+1)/2,v.x+sign*w*right.x,v.y+sign*w*right.y,v.z+sign*w*right.z)
  }
  attr.needsUpdate=true

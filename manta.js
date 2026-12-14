@@ -73,7 +73,7 @@ export function animateManta(f,dt,phase,power){
  const spread=hanging?1.89:1.02+power*.54-pass*.48+.075*Math.sin(phase*2)
  wing.pin.rotation.z=T.MathUtils.damp(wing.pin.rotation.z,-wing.side*spread,13,dt)
  wing.pin.rotation.x=T.MathUtils.damp(wing.pin.rotation.x,hanging?-.66:-.19-.48*pass+.56*power,13,dt)
- wing.signal.visible=f.wind>0&&!hanging
+ wing.signal.visible=(f.wind>0||!!f.locking)&&!hanging
  wing.signal.scale.setScalar(1.2+power*4.8)
  }
 }

@@ -377,7 +377,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  f.g.quaternion.slerp(facing,1-Math.exp(-dt*6))
  f.hull.rotation.z=Math.sin(time*1.8+f.id)*.11+f.stun*1.45+f.velocity.dot(side)*.014
  f.hull.rotation.x=f.stun*1.17
- const charge=f.wind>0?Math.max(0,1-f.wind/spec.delay):0
+ const charge=f.locking ? .58+.42*T.MathUtils.smoothstep(2-f.locking.t,0,1) : Math.max(0,f.wind>0?1-f.wind/spec.delay:0)
  // Let the arms return over several frames while warning lights shut off instantly.
  f.poseCharge=charge>0?charge:T.MathUtils.damp(f.poseCharge||0,0,11,dt)
  const power=f.poseCharge
@@ -439,7 +439,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  }
  }
  f.wait-=dt
- f.ready=!f.raid&&chasing&&dist<(f.type===7?15:110)&&f.stun<=0&&f.wait<=0
+ f.ready=!f.locking&&!f.raid&&chasing&&dist<(f.type===7?15:110)&&f.stun<=0&&f.wait<=0
  if(!chasing||f.stun>0){
  f.wind=0
  if(f.rig)for(const wing of f.rig.wings)wing.signal.visible=false
@@ -449,7 +449,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  f.wind-=dt
  if(f.wind<=0){
  if(f.rig)for(const wing of f.rig.wings)wing.signal.visible=false
- if(f.type===7){f.pounce=.49;f.aim.copy(pos)}else if(shoot(f)&&f.rig)f.rig.pass=f.type===4?1.26:.92
+ if(f.type===7){f.pounce=.49;f.aim.copy(pos)}else shoot(f)
  f.wait=f.enraged?1.2:2.4
  }
  }

@@ -18,7 +18,7 @@
 
 Release **Missiles** without a lock to fire a single unguided shot at the reticle. Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share 20 missiles. One reloads every 0.2 seconds, so an empty rack refills in four seconds. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
 
-Small diamonds above your aircraft show incoming locks. Amber means an enemy is locking on, red means a missile is airborne, and cyan means an anti-missile is on its way. The diamond disappears when the threat is gone. Hold the stick with one thumb and Missiles with the other. Release Missiles to fire while you continue steering.
+Each diamond above your aircraft counts down a three-second threat. Amber marks the first two seconds. Tap **Anti** now to reserve an interceptor that fires at launch. Cyan means covered. Red marks the final second of an uncovered threat. **Dodge** during that second to break its lock and watch it fly past in brief slow motion. An early roll leaves the lock active. Each threat has its own timer. Hold the stick with one thumb and Missiles with the other. Release Missiles to fire while you continue steering.
 
 - **Jet** reaches 270 km/h, marks targets fastest and can outrun pursuit above three-quarter throttle. Use missiles for passing attacks.
 - **Hybrid** reaches 160 km/h, moves in hover at up to 14 m/s and recovers from dodges fastest. Keep firing the gun even at close range.

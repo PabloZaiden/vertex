@@ -1,3 +1,4 @@
+import {dodgeWindow} from './hostiles.js'
 import {airLoads,wingRig} from './flightRig.js'
 import {streak} from './streak.js'
 import {bearing,fairing,stencil} from './plating.js'
@@ -390,27 +391,30 @@ export function skybreak(api){
  incoming.length=Math.min(incoming.length,state.ammo)
  state.ammo-=incoming.length
  state.locks.length=Math.min(state.ammo,state.locks.length)
- cue('intercept',incoming.length)
  for(const [index,s] of incoming.entries()){
- const side=nextSide++%2,start=new V()
- outlets[side].emit(start,true)
- const bend=new V((side?1:-1)*(4.5+index),3+index,2).applyQuaternion(api.hero.quaternion)
- s.flare={start,bend,elapsed:0,duration:T.MathUtils.clamp(s.t*.25,.16,.52)}
+ const side=nextSide++%2
+ // Reserve ammo on lock. Sample the current outlet only on departure.
+ s.flare={started:false,elapsed:0,duration:T.MathUtils.clamp(s.t*.25,.16,.42),
+ begin(){
+ this.started=true
+ this.start=new V()
+ outlets[side].emit(this.start,true)
+ this.bend=new V((side?1:-1)*(4.5+index),3+index,2).applyQuaternion(api.hero.quaternion)
+ cue('intercept',1)
+ }}
  }
- api.message(incoming.some(s=>s.t<=s.flare.duration)?'TOO CLOSE  /  DODGE':'INTERCEPTING  ×'+incoming.length)
+ api.message(incoming.some(s=>s.t<=s.flare.duration)?'TOO CLOSE  /  DODGE':(incoming.some(s=>!s.airborne)?'ANTI READY  ×':'INTERCEPTING  ×')+incoming.length)
  }
  const marker=new V(),warning=$('skyLocks')
  function threats(){
  const active=shots.filter(s=>!s.evaded)
- const urgent=s=>s.t<=(s.flare?s.flare.duration-s.flare.elapsed:.65)||!s.flare&&!state.ammo&&s.t<=reloadInterval-state.reload+.16
- const pending=foes.filter(f=>f.wind>0&&f.h>0).length
- warning.hidden=!active.length&&!pending
+ const urgent=s=>s.t<=(s.flare?s.flare.duration-s.flare.elapsed:dodgeWindow)
+ warning.hidden=!active.length
  if(!warning.hidden){
  marker.copy(pos).project(cam)
  warning.style.left=(50+marker.x*50)+'%'
  warning.style.top=(50-marker.y*50)+'%'
- const states=active.map(s=>urgent(s)?'urgent':s.flare?'cover':'live')
- for(let i=0;i<pending;i++)states.push('pending')
+ const states=active.map(s=>urgent(s)?'urgent':s.flare?'cover':s.airborne?'live':'pending')
  const key=states.join(' ')
  if(warning.dataset.states!==key){
  warning.dataset.states=key
@@ -420,8 +424,8 @@ export function skybreak(api){
  // Sample the curved departure path behind each interceptor.
  sparks.forEach(({g,shell},i)=>{
  const shot=active[Math.floor(i/5)],effect=shot?.flare
- g.visible=!!effect
- if(!effect)return
+ g.visible=!!effect?.started
+ if(!effect?.started)return
  const k=i%5,t=Math.max(0,effect.elapsed/effect.duration-k*.045)
  g.position.lerpVectors(effect.start,shot.g.position,t)
  g.position.addScaledVector(effect.bend,Math.sin(Math.PI*t))

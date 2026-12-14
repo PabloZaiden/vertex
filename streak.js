@@ -39,6 +39,6 @@ export function streak(glow,hostile){
  plume.name='plume'
  root.add(plume)
  glow(root,0,0,-.69,1.96,hostile?0xff4011:0xff9636)
- if(hostile)root.scale.setScalar(1.93)
+ if(hostile)root.scale.set(.65,.65,1.16)
  return root
 }

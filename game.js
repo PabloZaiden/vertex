@@ -926,8 +926,7 @@ const hostile=hostiles({reflectHit(f){openGuard(f);hitEnemy(f,12,false,true)},pi
 const drawRadar=radar($('radar'),$('alert'),$('incoming'))
 const director=attackDirector()
 function shoot(f){
- if(roll>0||!hostile.fire(f,true))return false
- f.recoil=.22
+ if(!hostile.fire(f,true))return false
  director.fired(time,wave,f,true)
  return true
 }
@@ -968,8 +967,9 @@ function dodge(){
  roll=rollDuration;recovery=Math.max(rollDuration,(sky.mode===1?.85:1.16)/ops.agility)
  const sidestep=foes.some(f=>f.type===7&&(f.wind>0&&f.wind<.55||f.pounce>0)&&f.g.position.distanceTo(pos)<16)
  const threatened=shots.some(s=>!s.evaded)
- if(hostile.avoid()||sidestep){
- focusTime=.31
+ const escaped=hostile.avoid(rollSide)
+ if(escaped||sidestep){
+ focusTime=escaped?.24:.31
  recovery=rollDuration;armor=rollDuration+2.7
  cool=0
  if(chain>0)chain=Math.max(4,chain)
@@ -977,7 +977,7 @@ function dodge(){
  message('PERFECT DODGE');notice=.72
  cue('roll',rollSide);cue('confirm')
  }else{
- if(threatened){message('MISSILE EVADED');notice=.67}
+ if(threatened){message('TOO EARLY  /  LOCK ACTIVE');notice=.67}
  cue('roll',rollSide)
  }
 }
@@ -1361,7 +1361,6 @@ function tick(dt){
  if((!ops.drill||ops.drill==='squad')&&!pulse.source&&shots.length<3&&roll<=0){
  const attacker=director.choose(time,foes,pos)
  if(attacker){
- cue('locked')
  cue('enemy'+attacker.type,clamp(attacker.screen.x,-1,1)*.58)
  }
  }
