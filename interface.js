@@ -5,7 +5,7 @@ export function mount(){
  <div id="playType" role="group" aria-label="Play type">
  <button id="fullGame" data-mode="sky">Skybreak</button><button id="practice" aria-controls="drills">Practice</button></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
- <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button></div></div>`)
+ <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button><button data-drill="squad">Squad</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
  <div id="skyLocks" hidden aria-label="Incoming locks"></div><div id="skyStatus" hidden></div>
  <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>

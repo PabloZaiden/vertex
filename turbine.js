@@ -199,6 +199,11 @@ export function turbine(ctx){
  }
  function cue(event,side=0){
  switch(event){
+ case 'enemy0':play('drive',.24,1.12,side);play(choose('latch'),.17,.93,side,.11);break
+ case 'enemy1':play('vent',.26,.64,side);play('drive',.18,.74,side,.16);break
+ case 'enemy3':play('rush',.28,.57,side);play(choose('latch'),.22,.61,side,.18);break
+ case 'enemy4':play('swipe',.26,.95,side);break
+ case 'enemy5':play('vent',.19,1.44,side);play('swipe',.15,1.34,side,.08);break
  case 'transform':
  play('mark1',.36,.71,-.35)
  play('slide',.52,1-side*.08)

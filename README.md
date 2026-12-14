@@ -54,11 +54,18 @@ Open **Controller** from the title or pause screen to see the live Xbox or PlayS
 
 ## Practice
 
-All three drills support Jet, Hybrid and Robot. Tap **Form** to cycle forms. The button at the top restarts the current drill.
+All four drills support Jet, Hybrid and Robot. Tap **Form** to cycle forms. The button at the top restarts the current drill.
 
 - [Flight](https://pablozaiden.github.io/vertex/?practice=flight) starts in Jet with no enemies. Try a high-speed pass, transform into Hybrid to hover, then land in Robot.
 - [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Try a missile spread or switch to Robot and grab the nearest target.
 - [Defense](https://pablozaiden.github.io/vertex/?practice=defense) starts in Hybrid. Nearby attackers take turns firing volleys of one, two and three missiles. Stay within range, watch the diamonds and practice Anti and Dodge.
+- **Squad** starts in Hybrid against Reaper, Wasp, Sentinel, Manta and Eclipse together. Open Practice and select Squad to replay the same formation without reinforcements.
+
+## Reading the enemy
+
+Reaper swings its curved shoulder blades outward and cuts across your path. Wasp beats its wings and climbs away after firing. Sentinel spreads its teal panels, holds position and then backs off. Manta banks across your flight path. Eclipse tilts its ring during the windup and accelerates at half health.
+
+Free shots can clip moving wing sections. A lost cover exposes a smoking joint. Losing the main foil reduces maneuverability. Locked shots aim at the body. Falling wrecks are harmless.
 
 ## Development
 

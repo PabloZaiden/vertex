@@ -1,5 +1,15 @@
 # Continuidad de Vertex
 
+## Skybreak · Flota y práctica Squad · 14 de diciembre de 2026
+
+Practice → Squad o `?practice=squad` inicia en Hybrid contra las cinco clases de las oleadas actuales, sin refuerzos. Reaper abre las cuchillas de los hombros y cruza bajo. Wasp bate las alas y trepa. Sentinel frena con los paneles abiertos y retrocede. Manta conserva las pasadas alternadas. Eclipse expande el aro y acelera en la segunda fase. Hay avisos sonoros distintos con las grabaciones ya incluidas, salida desde el brazo, retroceso y escapes que responden a la velocidad. Se conservan los controles, las reservas y el daño base. Los modelos archivados de la campaña quedan fuera de Squad.
+
+El disparo libre detecta secciones móviles por esferas, con desgaste por lado. El disparo fijado sigue al centro del rival. En ambos casos la vida global puede causar desprendimientos. Al 62,5 % de vida se pierde una cubierta y al 25 % un ala. Los impactos directos sobre un lado pueden adelantar ambas etapas. El contacto de cada pieza se retira al desprenderla. El fuselaje, el aro de Eclipse y los fragmentos caen sin provocar daño adicional. Siguen vigentes los límites de cuatro fuselajes y 24 fragmentos. El remate con agarre conserva su tratamiento propio.
+
+Se ejecutaron npm run build y las nueve pruebas. La primera ejecución de check.cjs agotó el tiempo de carga. Se repitió con registro de errores y completó el recorrido táctil. Se repitieron skybreak.test.cjs y audio.test.cjs tras los ajustes. Se verificaron 15 capturas cercanas, el menú Squad, seis segundos de combate, la fase II, contacto de ala, límite de restos, reinicio y niveles de los avisos en audio fuera de línea. El servidor local entregó el HTML generado.
+
+Próximo paso en teléfono físico, comparar el aviso de cada clase desde la cámara de juego y el costo de varias bajas en una salva completa. Escuchar los cinco avisos con el parlante del teléfono y ajustar el balance con la alerta de peligro.
+
 ## Skybreak · Manta y daño progresivo · 14 de diciembre de 2026
 
 Las Manta de una formación arrancan por lados y alturas alternados. Al cargar despliegan las alas e iluminan los extremos. Tras disparar cruzan durante 1,26 s y cambian de lado. En combate, seguir una Manta intacta y espaciar tres impactos de 3 puntos para revisar los cambios. Con 5 de 8 pierde una cubierta y humea. Con 2 pierde el ala principal del mismo lado, se inclina y reduce su movilidad. El lado se estima desde la posición del jugador. Las etapas dependen de la vida y las piezas no tienen colisiones individuales.

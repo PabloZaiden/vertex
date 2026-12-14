@@ -29,6 +29,11 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  const s=pool.find(item=>!shots.includes(item))
  if(!s)return false
  const start=f.g.position.clone()
+ if(f.rig){
+ const arm=f.wings[f.rig.lane>0?1:0]
+ const port=arm.localToWorld(new V(0,-2,.45))
+ if(blocked(start,port)===1)start.copy(port)
+ }
  s.zone=null
  if(!swarm&&(f.type===6||f.type===2||f.commander===3)){
  const floor=deck(pilotPosition,pilotPosition.y)

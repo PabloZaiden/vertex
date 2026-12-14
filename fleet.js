@@ -1,4 +1,6 @@
-import {mantaWing,bindManta,steerManta,animateManta} from './manta.js'
+import {profiles,flightRig,steerRig,animateRig} from './enemy-rigs.js'
+import {bindRig} from './flight-damage.js'
+import {mantaWing,steerManta,animateManta} from './manta.js'
 import {bearing,fairing,stencil} from './plating.js'
 import {reaper} from './reaper.js'
 import * as T from 'three'
@@ -145,7 +147,7 @@ function chassis(hull,crawler){
  combinePanels(bladeRoot)
  mantaWing(pin,side,{group,part,shell,glow,combinePanels,stencil})
  }
- combinePanels(pin)
+ if(!profiles[type]||i>0)combinePanels(pin)
  }
  }
  const leg=group(hull);leg.name='leg'+side;leg.position.set(.43*side,-.67,0)
@@ -198,7 +200,7 @@ function chassis(hull,crawler){
  bearing(part,leg,0,-.827,.638,.194,.194,trim)
  }
  combinePanels(leg)
- combinePanels(arm)
+ if(!profiles[type])combinePanels(arm)
  }
  if(type===4){
  bearing(part,hull,0,1.897,.704,.258,.258,red)
@@ -230,12 +232,24 @@ function chassis(hull,crawler){
  combinePanels(rotor)
  }
  }
+ if(type===4||profiles[type]){
+ const colors=[0xff6220,0x36deff,0,0xffb126,0xff5522,0xc4ff47]
+ for(const side of [-1,1]){
+ const pod=group(hull)
+ pod.name='exhaust';pod.position.set(side*.72,.48,-.91)
+ bearing(part,pod,0,0,0,.39,.27,steel)
+ pod.rotation.y=Math.PI
+ combinePanels(pod)
+ const jet=glow(pod,0,0,.27,1.4,colors[type]);jet.name='plume'
+ }
+ }
+ flightRig(hull,type,{group,part,shell,glow,combinePanels})
  combinePanels(hull)
  scene.remove(root);warmModels.push(root)
  return root
  })
  return (wave,formation=routes)=>{
- let slot=0
+ const slots=types.map(()=>0)
  return formation.map(([type,x,y,z,length,id])=>{
  const g=templates[type].clone(),base=types[type]
  const level=Math.min(12,wave-1)
@@ -250,7 +264,11 @@ function chassis(hull,crawler){
  legs:[g.getObjectByName('leg-1'),g.getObjectByName('leg1')],
  wings:[g.getObjectByName('wing-1'),g.getObjectByName('wing1')],
  breakTime:0,slip:0,side:id%2?1:-1,wind:0,wait:.62+id%3*.34,stun:0,active:false,aim:new V(),velocity:new V(),screen:new V()}
- if(type===4)bindManta(f,slot++%2?1:-1)
+ const pivots=type===4?vanes:f.hull.children.filter(node=>node.name==='pivot')
+ if(pivots.length){
+ bindRig(f,slots[type]++%2?1:-1,pivots)
+ f.rig.jets=hullJets(f.hull)
+ }
  g.position.copy(route(f,0))
  return f
  })
@@ -261,6 +279,9 @@ function route(f,t){
  p.z+=Math.sin(phase)*f.length
  p.y+=Math.sin(phase*1.46)*3
  return p
+}
+function hullJets(hull){
+ return hull.children.filter(node=>node.name==='exhaust').map(pod=>pod.getObjectByName('plume'))
 }
 export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  const p=f.g.position,dist=p.distanceTo(pos),spec=f.spec
@@ -279,22 +300,20 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  const closing=T.MathUtils.clamp((dist-distanceGoal)*1.95,-spec.pace*.72,spec.pace)
  desired.copy(direction).multiplyScalar(closing)
  // Crossing passes, circling escorts, and brief retreats between attacks.
- if(f.manta){
+ if(f.type===4&&f.rig){
  steerManta(f,phase,dist,desired,direction,side)
- }else if(f.type===5){
- desired.addScaledVector(side,Math.sin(phase)*18)
- desired.y+=Math.cos(phase)*14
- // After firing, sweep across the pilot instead of diving into them.
- if(f.wait>1&&dist<45)desired.addScaledVector(side,16*f.side)
+ }else if(f.rig){
+ steerRig(f,desired,side,direction,phase,dist)
  }else{
  desired.addScaledVector(side,f.side*(f.type===2?7:13)+Math.sin(phase)*6)
  desired.y+=Math.cos(phase)*(f.type===1?11:5)
  }
- if(!f.manta&&f.wind>0)desired.multiplyScalar(.78)
- if(!f.manta&&f.breakTime>0){
+ if(f.type!==4&&f.wind>0)desired.multiplyScalar(.78)
+ if(f.type!==4&&f.breakTime>0){
  desired.addScaledVector(side,f.side*(fast?45:30))
  desired.y+=f.side*21
  }
+ if(f.rig&&f.type!==4&&f.rig.stage)desired.multiplyScalar(f.rig.stage===2?.55:.84)
  // Ease out of close passes, leaving room to catch them with turbo.
  const retreat=1-T.MathUtils.smoothstep(dist,10,26)
  desired.addScaledVector(direction,-retreat*14)
@@ -358,20 +377,26 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  f.g.quaternion.slerp(facing,1-Math.exp(-dt*6))
  f.hull.rotation.z=Math.sin(time*1.8+f.id)*.11+f.stun*1.45+f.velocity.dot(side)*.014
  f.hull.rotation.x=f.stun*1.17
- const power=f.wind>0?1-f.wind/spec.delay:0
- if(!f.manta)for(const vane of f.vanes??[]){
+ const charge=f.wind>0?Math.max(0,1-f.wind/spec.delay):0
+ // Let the arms return over several frames while warning lights shut off instantly.
+ f.poseCharge=charge>0?charge:T.MathUtils.damp(f.poseCharge||0,0,11,dt)
+ const power=f.poseCharge
+ if(f.type!==4)for(const vane of f.vanes??[]){
  const {angle,side}=vane.userData
  vane.rotation.z=angle+side*(.09*Math.sin(phase*2)+power*.42)
  vane.rotation.x=-.13-.011*Math.min(40,f.velocity.length())+.42*power
  }
- f.eye.scale.setScalar(1.55+power*4)
+ f.eye.scale.setScalar(1.35+charge*2.55)
  if(f.crest){
  const unfold=f.enraged?1.16:1
  f.crest.scale.x+=(unfold+power*.19-f.crest.scale.x)*(1-Math.exp(-7*dt))
  f.crest.rotation.z=f.commander===4?time*.9:Math.sin(phase)*.06
  f.crest.rotation.x=.14*Math.sin(phase*1.25)-power*.19
  }
- if(f.rotor)f.rotor.rotation.z+=dt*(f.enraged?2.8:.54)*(1+power*2)
+ if(f.rotor){
+ f.rotor.rotation.z+=dt*(f.enraged?2.8:.54)*(1+power*2)
+ f.rotor.scale.setScalar(T.MathUtils.damp(f.rotor.scale.x,(f.enraged?1.17:1)+power*.06,5,dt))
+ }
  f.wings.forEach((w,i)=>{
  const sign=i?1:-1
  const sweep=Math.sin(phase*2.1)*sign
@@ -384,7 +409,17 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  f.hull.rotation.z+=f.side*f.recoil*.55
  f.recoil=Math.max(0,f.recoil-dt*1.12)
  }
- if(f.manta)animateManta(f,dt,phase,power)
+ if(f.type===4&&f.rig)animateManta(f,dt,phase,power)
+ else if(f.rig)animateRig(f,dt,phase,power)
+ if(f.rig){
+ const thrust=.65+Math.min(1.75,f.velocity.length()*.04)+.12*Math.sin(phase*25)
+ for(let i=0;i<2;i++){
+ const jet=f.rig.jets[i],wing=f.rig.wings[i]
+ const size=thrust*(wing.stage===2?.32:1)
+ jet.scale.set(size,size*1.3,1)
+ jet.parent.rotation.x=.25+Math.min(.74,Math.abs(f.velocity.y)*.019)
+ }
+ }
  f.hull.position.y=.19*Math.sin(phase*2)
  if(f.sentry){
  f.hull.rotation.x=0;f.hull.rotation.z*=.2
@@ -405,11 +440,16 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  }
  f.wait-=dt
  f.ready=!f.raid&&chasing&&dist<(f.type===7?15:110)&&f.stun<=0&&f.wait<=0
- if(!chasing||f.stun>0){f.wind=0;return}
+ if(!chasing||f.stun>0){
+ f.wind=0
+ if(f.rig)for(const wing of f.rig.wings)wing.signal.visible=false
+ return
+ }
  if(f.wind>0){
  f.wind-=dt
  if(f.wind<=0){
- if(f.type===7){f.pounce=.49;f.aim.copy(pos)}else if(shoot(f)&&f.manta)f.manta.pass=1.26
+ if(f.rig)for(const wing of f.rig.wings)wing.signal.visible=false
+ if(f.type===7){f.pounce=.49;f.aim.copy(pos)}else if(shoot(f)&&f.rig)f.rig.pass=f.type===4?1.26:.92
  f.wait=f.enraged?1.2:2.4
  }
  }

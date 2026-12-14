@@ -11,9 +11,9 @@ const {buildSync}=require('esbuild')
  const script=buildSync({entryPoints:['turbine.js'],bundle:true,globalName:'audioBank',loader:{'.mulaw':'binary','.pcm':'binary'},write:false}).outputFiles[0].text
  await page.addScriptTag({content:script})
  const levels=await page.evaluate(async()=>{
- const ctx=new OfflineAudioContext(1,44100*14,44100)
+ const ctx=new OfflineAudioContext(1,44100*24,44100)
  const engine=audioBank.turbine(ctx)
- const events=['cannon','mark','locked','transform','launch','intercept','salvo']
+ const events=['cannon','mark','locked','transform','launch','intercept','salvo','enemy0','enemy1','enemy3','enemy4','enemy5']
  const stops=events.map((_,i)=>ctx.suspend(.05+i*1.9))
  const render=ctx.startRendering()
  for(const [i,name] of events.entries()){
@@ -22,7 +22,7 @@ const {buildSync}=require('esbuild')
  const signal=(await render).getChannelData(0)
  return events.map((_,i)=>Math.max(...signal.slice((.05+i*1.9)*44100,(.25+i*1.9)*44100)))
  })
- assert.ok(levels.every(n=>n>.025&&n<.98),'Gun, lock and incoming audio peaks '+levels)
+ assert.ok(levels.every(n=>n>.025&&n<.98),'Gun, lock, incoming and enemy audio peaks '+levels)
  for(const kind of ['wall','ground','roof','enemy','stress']){
  const result=await page.evaluate(async({kind,exportPCM})=>{
  let seed=37

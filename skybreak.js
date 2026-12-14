@@ -502,8 +502,9 @@ export function skybreak(api){
  end.lerp(start,1-fraction)
  line.position.lerpVectors(start,end,.5);line.lookAt(end);line.scale.z=start.distanceTo(end)
  line.life=.048;line.visible=true;cue('cannon',round%2?1:-1)
- const struck=target&&fraction===1?target:firstContact(foes,start,end)
- if(struck)hitEnemy(struck,1/6,false,true)
+ const impact={}
+ const struck=target&&fraction===1?target:firstContact(foes,start,end,impact)
+ if(struck)hitEnemy(struck,1/6,false,true,impact)
  }
  $('hitText').textContent='MISSILES'
  $('novaCharge').textContent=String(state.ammo)

@@ -3,19 +3,37 @@ import * as T from 'three'
 const V=T.Vector3
 export const salvoCapacity=20
 const steps=7
-// Reuse a small pool of animated projectiles and fading ribbons.
-export function firstContact(foes,start,end){
- const segment=new T.Line3(start,end),point=new V()
+// Test the moving wing sections only after a broad pass near the hull.
+// The optional detail object belongs to this segment, never to the enemy.
+export function firstContact(foes,start,end,detail={}){
+ const segment=new T.Line3(start,end),point=new V(),center=new V()
  let first=null,nearest=Infinity
+ function probe(f,c,r,wing){
+ segment.closestPointToPoint(c,true,point)
+ const offset=point.distanceToSquared(c)
+ if(offset>r*r)return
+ const entry=Math.max(0,start.distanceTo(point)-Math.sqrt(r*r-offset))
+ if(entry>=nearest)return
+ nearest=entry;first=f;detail.wing=wing
+ }
  for(const f of foes){
  if(f.h<=0||f.grabbed)continue
- const center=f.g.position
- segment.closestPointToPoint(center,true,point)
- const distance=point.distanceToSquared(start)
- if(distance<nearest&&point.distanceToSquared(center)<(2.7*f.spec.scale)**2){
- nearest=distance;first=f
+ const scale=f.spec.scale
+ segment.closestPointToPoint(f.g.position,true,point)
+ if(point.distanceToSquared(f.g.position)>(7*scale)**2)continue
+ probe(f,f.g.position,2.7*scale,null)
+ if(!f.rig)continue
+ for(const w of f.rig.wings){
+ if(w.cover.parent===w.pin)probe(f,w.cover.localToWorld(center.set(0,0,.54)),.66*scale,w)
+ if(w.blade.parent!==w.pin)continue
+ w.pin.updateWorldMatrix(true,false)
+ for(let y=1.36;y<w.span;y+=.67){
+ center.set(0,y,0).applyMatrix4(w.pin.matrixWorld)
+ probe(f,center,.56*scale,w)
  }
  }
+ }
+ if(first)detail.point=end.clone().sub(start).setLength(nearest).add(start)
  return first
 }
 export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
@@ -120,7 +138,8 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  const contact={}
  const fraction=blocked(o.probe,p,0,contact)
  if(fraction<1)p.lerp(o.probe,1-fraction+.001)
- const crossed=!target&&firstContact(foes,o.probe,p)
+ const impact={}
+ const crossed=!target&&firstContact(foes,o.probe,p,impact)
  o.probe.copy(p)
  // Blend from the moving wing to the unchanged collision path. Even at
  // close range, finish the blend before contact and leave smoke at the bay.
@@ -140,7 +159,7 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  model.position.copy(p)
  if(crossed||t===1||fraction<1){
  model.visible=false
- if(crossed)hitEnemy(crossed,o.power)
+ if(crossed)hitEnemy(crossed,o.power,false,false,impact)
  else if(fraction===1&&target&&target.h>0&&target.g.position.distanceTo(p)<4.2)hitEnemy(target,o.power)
  else if(contact.building)strike(contact.building,p)
  else burst(p)

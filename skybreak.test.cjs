@@ -7,8 +7,8 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
- const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={hitEnemy,flyEnemy,mantaFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
+ window.api={firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -27,24 +27,24 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.tap('#touch');await step(5)
  await shot('jet')
  await p.evaluate(()=>{
- const {foes,scene,hitEnemy,flyEnemy,mantaFX,pos}=api
- const [a,b]=foes.filter(f=>f.manta)
- if(!b||a.manta.lane===b.manta.lane)throw Error('Manta formation')
+ const {foes,scene,hitEnemy,flyEnemy,fleetFX,pos}=api
+ const [a,b]=foes.filter(f=>f.type===4)
+ if(!b||a.rig.lane===b.rig.lane)throw Error('Manta formation')
  a.g.position.copy(pos);a.g.position.z-=60
  const fly=()=>flyEnemy(a,1/60,0,pos,()=>1,()=>true,32)
  a.wind=.3;fly()
- if(!a.manta.wings.every(w=>w.signal.visible))throw Error('Manta warning')
+ if(!a.rig.wings.every(w=>w.signal.visible))throw Error('Manta warning')
  a.wind=.001;fly()
- if(!a.manta.pass)throw Error('Manta pass')
+ if(!a.rig.pass)throw Error('Manta pass')
  hitEnemy(a,3)
- const w=a.manta.broken
+ const w=a.rig.broken
  if(a.h!==5||!w.heat.visible||w.cover.parent!==scene||w.blade.parent!==w.pin)throw Error('Manta cowling')
  hitEnemy(a,3)
- if(a.h!==2||w.blade.parent!==scene||b.manta.stage!==0)throw Error('Manta wing')
+ if(a.h!==2||w.blade.parent!==scene||b.rig.stage!==0)throw Error('Manta wing')
  const before=api.kills
  hitEnemy(a,3);hitEnemy(a,3)
  if(a.hull.parent!==scene||foes.includes(a)||api.kills!==before+1)throw Error('Manta down')
- a.hull.position.set(0,0,0);mantaFX.update(.05)
+ a.hull.position.set(0,0,0);fleetFX.update(.05)
  if(a.hull.parent)throw Error('Manta crash')
  hitEnemy(b,12)
  api.reset();api.step(5)
@@ -261,6 +261,43 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.keyboard.press('Escape')
  await p.tap('#practice')
  assert.equal(await p.evaluate(()=>!api.body.visible&&api.ops.drill==="flight"&&api.sky.mode===0),true)
+ await p.tap('[data-drill=squad]')
+ await p.evaluate(()=>{
+ const {foes,scene,hitEnemy,flyEnemy,pos,firstContact,reset}=api
+ if(foes.length!==5||new Set(foes.map(f=>f.type)).size!==5)throw Error('Squad roster')
+ api.step(360)
+ if(!api.shots.length||foes.some(f=>!Number.isFinite(f.g.position.length())))throw Error('Squad encounter')
+ reset()
+ const hulls=[]
+ for(const f of [...foes]){
+ f.g.position.copy(pos);f.g.position.z-=60
+ f.wind=f.spec.delay*.5
+ flyEnemy(f,1/60,0,pos,()=>1,()=>true,32)
+ if(!f.rig.wings.every(w=>w.signal.visible))throw Error('Warning '+f.spec.name)
+ const w=f.rig.wings[0]
+ if(f.type===4){
+ f.g.quaternion.identity();f.hull.rotation.set(0,0,0)
+ w.pin.rotation.set(0,0,Math.PI/2)
+ const a=w.pin.localToWorld(pos.clone().set(0,4,-3))
+ const b=w.pin.localToWorld(pos.clone().set(0,4,3))
+ const impact={}
+ if(firstContact([f],a,b,impact)!==f||impact.wing!==w)throw Error('Moving wing contact')
+ hitEnemy(f,4,false,false,impact)
+ if(firstContact([f],a,b))throw Error('Detached wing contact')
+ }else{
+ hitEnemy(f,Math.ceil(f.spec.hp*.5))
+ if(!f.rig.broken?.heat.visible||f.type===3&&!f.enraged)throw Error('Damage '+f.spec.name)
+ hitEnemy(f,f.h-1)
+ }
+ if(f.rig.stage!==2||f.rig.broken.blade.parent!==scene)throw Error('Wing loss '+f.spec.name)
+ hitEnemy(f,20)
+ hulls.push(f.hull)
+ }
+ if(foes.length||hulls.filter(h=>h.parent===scene).length!==4)throw Error('Wreck cap')
+ reset()
+ if(hulls.some(h=>h.parent)||foes.some(f=>f.rig.stage))throw Error('Squad reset')
+ })
+ await p.tap('[data-drill=flight]')
  await p.evaluate(async()=>{
  Object.defineProperty(window,'DeviceOrientationEvent',{value:{requestPermission:async()=>'granted'}})
  document.getElementById('motion').click()

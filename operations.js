@@ -1,6 +1,7 @@
 import {scenery} from './scenery.js'
 const $=id=>document.getElementById(id)
 const drills={
+ squad:'Face all five enemy types. Watch their wings before they strike. Eclipse shifts gears at half health.',
  flight:'Explore without enemies. Cycle through Jet, Hybrid and Robot. Land on a street or rooftop and launch again.',
  combat:'Three moving targets. Hold Missiles to spread locks. Switch to Robot near the lead target to punch or grab.',
  defense:'Practice against waves of one, two and three missiles. Tap Anti to intercept or Dodge to break the locks.'
@@ -24,6 +25,9 @@ export function operations(api){
  $('objective').hidden=!data.drill
  $('objective').textContent='Restart drill'
  round=0;nextAttack=2
+ if(data.drill==='squad'){
+ api.spawn([[0,-17,160,95],[5,34,170,80],[4,-48,175,68],[1,60,176,48],[3,0,179,39]].map((row,i)=>[...row,0,i+1]),1)
+ }
  if(data.drill==='combat'||data.drill==='defense'){
  const combat=data.drill==='combat'
  const targets=combat?[[0,0,164,122],[1,-34,170,65],[4,36,161,54]]:[[0,0,164,58],[1,-53,172,72],[4,53,162,72]]
@@ -37,6 +41,10 @@ export function operations(api){
  $('mission').textContent='PRACTICE  /  '+data.drill.toUpperCase()
  if(data.drill==='flight')return
  if(!foes.length){$('objective').textContent='Repeat drill';return}
+ if(data.drill==='squad'){
+ $('objective').textContent=foes.length+' / 5  ·  Restart'
+ return
+ }
  if(data.drill==='combat'){
  $('objective').textContent=foes.length+' / 3  ·  Restart'
  return
