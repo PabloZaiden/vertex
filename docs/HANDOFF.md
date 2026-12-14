@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## Skybreak · Modelo articulado · 14 de diciembre de 2026
+
+Jet tiene un fuselaje de secciones curvas, cabina de material físico, tomas y tramos de ala articulados. Dos vástagos conectan el lomo con los motores durante el cambio de forma. Hybrid y Robot comparten casco, hombreras móviles, antebrazos vinculados al codo y placas de torso y piernas. Manta lleva aletas dobles, óptica central y nuevas protecciones. Los perfiles, cojinetes y la textura de juntas, relieve y rugosidad se generan en plating.js. No cambian colisiones ni controles.
+
+Revisión visual con cámara de inspección del juego desde dos ángulos por forma y rival. Se corrigió el cruce de las puntas de ala detrás del casco. El resultado sigue siendo estilizado. La transformación todavía usa cambios de escala y falta revisar intersecciones en movimiento y modelar la cabina por dentro. Próxima comparación sugerida en celular con Manta cerca, cambios de forma y veinte estelas. Medir temperatura y tiempo por cuadro antes de extender el detalle al resto de la flota.
+
+Pasaron las nueve pruebas de npm test durante la revisión. Tras los últimos ajustes de hombros y plegado, se regeneró index.html, se inspeccionó Robot y se midió el HTML final con bench.cjs. En el cuadro 13 se pasó de 200 a 214 llamadas de dibujo y de 521.541 a 545.497 triángulos. SwiftShader compartió recursos con las pruebas, por lo que el tiempo no es representativo del teléfono.
+
 ## Skybreak · Arte y sonido de combate · 14 de diciembre de 2026
 
 Se mantuvieron escenario, controles, daño y tiempos de juego. Jet tiene turbinas animadas por velocidad y alerones con respuesta a inclinación y giro. Hybrid y Robot comparten blindaje segmentado nuevo. Manta, Wasp y Sentinel mueven las alas durante la carga. Los dos bandos comparten el nuevo modelo visual de proyectil. Las explosiones grandes usan varias capas con profundidad dentro del límite de 64 instancias.

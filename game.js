@@ -1460,7 +1460,7 @@ const gripControl=gripInput(grab,()=>{
  return true
 })
 import {skybreak} from './skybreak.js'
-const sky=skybreak({aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash,scene,hero,body,helmet,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 const ops=operations({transform:()=>sky.change(),robot:()=>{if(sky.mode!==2)sky.change(2)},blocked,scene,glass,pos,foes,locomotion:pilot,sun,rim,
  release,restart:reset,
  spawn(routes,level){

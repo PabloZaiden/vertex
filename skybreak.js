@@ -1,3 +1,4 @@
+import {bearing,fairing} from './plating.js'
 import * as T from 'three'
 import {firstContact,salvoCapacity as capacity} from './comets.js'
 
@@ -8,7 +9,7 @@ const reloadInterval=4/capacity
 const maxSpeed=[270,160,90],turnSpeed=[1.52,2.5,2.04]
 
 // The same swept wings and twin engine housings fold onto the robot's back.
-function airframe({hero,body,helmet,arms,legs,knees,shell,group,part,glow,combinePanels}){
+function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,glow,combinePanels}){
  const root=group(hero),keel=group(root),wings=[],engines=[]
  const mechanisms=[],box=new T.BoxGeometry(),slate=0x566e87
  const pearl=0xd5e4ef,ink=0x172840,trim=0xff682b,ice=0xb9f6ff
@@ -18,32 +19,71 @@ function airframe({hero,body,helmet,arms,legs,knees,shell,group,part,glow,combin
  geo.rotateX(Math.PI/2)
  part(parent,color,0,y,0,1,1,1,geo)
  }
- panel(keel,[[0,-3.45],[.58,-1.36],[.85,.86],[.48,1.85],[-.48,1.85],[-.85,.86],[-.58,-1.36]],.14,.4,pearl)
- panel(keel,[[0,-2.81],[.38,-1.26],[.33,1.38],[0,1.83],[-.33,1.38],[-.38,-1.26]],.21,.08,ink)
- const canopy=part(keel,0x1a7195,0,.22,-1.09,.74,.67,2.38,new T.SphereGeometry(.5,20,12))
- canopy.rotation.x=-.09
- part(keel,ice,0,.39,.47,.074,.055,1.19)
+ const alloy=0x8293a4,carbon=0x0b121c
+ function skin(parent,color,profile,power){
+ return part(parent,color,0,0,0,1,1,1,fairing(profile,power))
+ }
+ skin(keel,ink,[[-3.95,.012,-.084,-.103],[-3.28,.209,.056,-.214],[-2.31,.44,.24,-.31],[-1.12,.65,.37,-.38],[.55,.793,.31,-.32],[1.41,.55,.195,-.26],[1.97,.125,.046,-.113]],.84)
+ skin(keel,pearl,[[-3.37,.193,.046,-.167],[-2.68,.375,.206,-.203],[-1.8,.562,.268,-.243],[-.57,.765,.29,-.234],[.56,.85,.22,-.205],[1.36,.53,.16,-.16]],.54)
+ skin(keel,carbon,[[-2.75,.056,.234,.16],[-2.02,.36,.398,.175],[-1.13,.466,.456,.194],[-.12,.405,.417,.19],[1.67,.22,.19,-.09],[2.18,.023,-.009,-.079]])
+ const glass=skin(keel,0x164960,[[-2.57,.042,.266,.184],[-2.08,.246,.443,.194],[-1.56,.356,.637,.212],[-1.12,.384,.711,.238],[-.74,.372,.704,.221],[-.36,.345,.61,.18],[.15,.271,.405,.17]],1)
+ glass.material=new T.MeshPhysicalMaterial({color:0x0d394a,metalness:.51,roughness:.115,clearcoat:1,clearcoatRoughness:.063,envMapIntensity:1.6})
+ for(const [z,w,h] of [[-1.57,.355,.645],[-.72,.377,.715],[-.344,.348,.619]]){
+ const arch=part(keel,ink,0,(h+.215)/2,z,w,(h-.215)/2,.67,new T.TorusGeometry(1,.061,6,24,Math.PI))
+ arch.rotation.x=.32
+ }
+ skin(keel,slate,[[-.34,.357,.624,.39],[-.25,.361,.62,.281],[.26,.371,.55,.213],[1.02,.27,.37,.161],[1.91,.057,.101,.02]])
+ for(let i=0;i<10;i++){
+ const z=.21+i*.105
+ part(keel,carbon,0,.618-z*.24,z,.451-z*.132,.06,.083,box).rotation.x=.53
+ }
  for(const s of [-1,1]){
+ skin(keel,alloy,[[-2.31,.019,.26,.161,s*.32],[-1.34,.086,.331,.186,s*.446],[.16,.12,.386,.176,s*.492],[1.55,.034,.203,.061,s*.335]])
+ skin(keel,ink,[[.76,.058,.233,-.23,s*.608],[1.29,.225,.224,-.212,s*.491],[1.78,.141,.106,-.14,s*.351]])
+ for(let j=0;j<5;j++)part(keel,alloy,s*(.534-.032*j),.213-.02*j,1.29+j*.087,.269,.037,.052,box).rotation.x=.44
+ part(keel,ice,s*.415,.155,1.639,.21,.032,.03,box)
  const wing=group(root),engine=group(root)
  wings.push(wing);engines.push(engine)
  const sheet=(points,y,d,c)=>panel(wing,points.map(([x,z])=>[s*x,z]),y,d,c)
- sheet([[0,-1.49],[3.93,1.32],[3.81,1.58],[1.57,1.24],[.55,1.87],[0,1.44]],.07,.155,pearl)
- sheet([[.27,-.98],[3.66,1.36],[2.37,1.1],[.34,.08]],.11,.046,ink)
- sheet([[1.05,.54],[2.32,1.08],[1.57,1.06],[.54,1.5]],.12,.05,trim)
- sheet([[3.02,.74],[3.95,1.31],[3.81,1.59],[3.36,1.52]],.13,.15,trim)
- part(wing,ice,s*3.8,.14,1.4,.18,.072,.14)
- part(wing,slate,s*2.45,.019,1.31,1.79,.092,.117,box).rotation.y=-s*.148
+ // The outer wing pivots on the spar, independently of the inboard flap.
+ const tip=group(wing)
+ tip.position.set(s*2.46,.062,.55)
+ const outer=(points,y,d,c)=>panel(tip,points.map(([x,z])=>[s*(x-2.46),z-.55]),y-.062,d,c)
+ sheet([[0,-1.94],[.97,-1.04],[2.44,.266],[2.44,1.345],[1.58,1.2],[.58,1.73],[0,1.17]],.069,.123,0xa9bbcb)
+ sheet([[.69,-1.17],[2.435,.372],[2.435,.593],[.7,-.612]],.099,.032,ink)
+ sheet([[.76,-.55],[2.432,.68],[2.432,1.027],[1.49,.746],[.89,.201]],.103,.049,pearl)
+ sheet([[.9,.16],[2.434,1.072],[2.434,1.179],[1.38,.78]],.11,.033,trim)
+ sheet([[.91,.357],[1.542,.953],[1.347,1.285],[.98,1.474]],.107,.037,slate)
+ outer([[2.48,.302],[4.56,1.915],[4.458,2.062],[3.61,1.625],[2.48,1.36]],.066,.087,pearl)
+ outer([[2.49,.419],[4.433,1.862],[3.419,1.415],[2.49,.969]],.093,.039,ink)
+ outer([[2.49,1.115],[3.642,1.55],[2.49,1.242]],.11,.027,trim)
+ outer([[3.971,1.445],[4.56,1.915],[4.458,2.064],[4.11,1.872]],.085,.113,trim)
+ part(tip,ice,s*1.997,.043,1.416,.125,.039,.082,box).rotation.y=-s*.58
+ for(let j=0;j<3;j++)part(tip,j===2?trim:pearl,s*(.236+j*.096),.063,.3+j*.063,.053,.011,.305,box).rotation.y=s*.49
+ for(let j=0;j<6;j++){
+ part(wing,j%2?ink:alloy,s*2.46,.076,.396+j*.151,.1,.1,.145,new T.CylinderGeometry(.5,.5,1,10)).rotation.x=Math.PI/2
+ }
+ combinePanels(tip)
+ part(wing,slate,s*2.04,.019,1.26,.96,.092,.117,box).rotation.y=-s*.148
+ // Telescoping shafts bridge the dorsal yoke and folding nacelles.
+ const hinge=group(root),ram=group(root)
+ const pivot=new V(),up=new V(0,1,0)
+ const sleeve=new T.CylinderGeometry(1,1,1,12)
+ part(hinge,ink,0,.144,0,.106,.288,.106,sleeve)
+ for(const y of [.04,.17,.26])part(hinge,y===.17?trim:alloy,0,y,0,.112,.033,.112,sleeve)
+ part(ram,alloy,0,.5,0,.056,1,.056,sleeve)
+ part(ram,ink,0,1,0,.079,.068,.079,sleeve)
+ combinePanels(ram);combinePanels(hinge)
  const flap=group(wing),rotor=group(engine)
- mechanisms.push({flap,rotor,light:glow(engine,0,0,2.41,1,0x389cff)})
+ mechanisms.push({tip,flap,rotor,hinge,ram,pivot,up,light:glow(engine,0,0,2.41,1,0x389cff)})
+ flap.scale.x=.51
  flap.position.set(s*1.64,.045,1.187)
  panel(flap,[[0,0],[s*1.65,.25],[s*1.48,.46],[s*.06,.32]],0,.063,ink)
  panel(flap,[[s*.08,.05],[s*1.5,.27],[s*1.44,.39],[s*.12,.29]],.025,.02,slate)
- sheet([[.4,-.76],[3.03,1.09],[1.52,.47],[.42,-.23]],.146,.02,slate)
  for(let j=0;j<6;j++){
  const x=1.04+j*.103
  part(wing,ink,s*x,.151,.36+j*.058,.054,.017,.29,box).rotation.y=s*.32
  }
- for(let j=0;j<3;j++)part(wing,j===2?trim:pearl,s*(2.5+j*.13),.157,1.09+j*.05,.065,.018,.28,box).rotation.y=s*.36
  // Faceted intake, armoured spine and a recessed rotating turbine.
  const tube=(parent,color,z,a,b,len,open=false)=>{
  const m=part(parent,color,0,0,z,1,1,1,new T.CylinderGeometry(a,b,len,16,1,open))
@@ -68,6 +108,15 @@ function airframe({hero,body,helmet,arms,legs,knees,shell,group,part,glow,combin
  }
  part(engine,ink,0,.412,.2,.267,.093,2.56)
  for(let j=0;j<9;j++)part(engine,slate,0,.47,-.92+j*.109,.223,.034,.045,box).rotation.x=.38
+ for(let j=0;j<5;j++){
+ const y=-.12+j*.045
+ part(engine,slate,0,y,-2.026,.283,.014,.044,box).rotation.x=.33
+ }
+ skin(engine,carbon,[[-2.02,.18,.064,-.19],[-1.44,.41,.309,-.304],[-.81,.478,.383,-.37],[.59,.475,.37,-.375],[1.57,.387,.252,-.341]],.57)
+ for(const side of [-1,1]){
+ skin(engine,pearl,[[-1.93,.029,.088,-.193,side*.221],[-1.33,.13,.32,-.21,side*.349],[-.34,.151,.395,-.244,side*.361],[.98,.113,.299,-.174,side*.387],[1.44,.02,.128,-.043,side*.396]])
+ for(let i=0;i<6;i++)part(engine,ink,side*.397,.309,-1.01+i*.084,.166,.058,.047,box).rotation.z=-side*.64
+ }
  const fin=group(engine)
  fin.position.set(.06*s,.35,.32)
  fin.rotation.set(0,-Math.PI/2,-s*.39,'ZXY')
@@ -85,36 +134,80 @@ function airframe({hero,body,helmet,arms,legs,knees,shell,group,part,glow,combin
  function mount(bone){
  const g=group(bone);armor.push(g);return g
  }
+ const guards=[]
  const helm=mount(helmet),chest=mount(body)
- part(helm,ink,0,.308,-.14,.51,.32,.44)
- part(helm,ice,0,.313,-.372,.42,.055,.025)
- part(helm,pearl,0,.48,-.04,.41,.163,.54)
+ skin(helm,carbon,[[-.416,.065,.38,.19],[-.346,.243,.473,.129],[-.146,.296,.519,.064],[.126,.253,.513,.091],[.256,.126,.379,.196]])
+ skin(helm,pearl,[[-.482,.027,.432,.39],[-.353,.176,.536,.413],[-.193,.237,.58,.42],[.118,.211,.548,.388],[.273,.139,.358,.27]],.75)
+ skin(helm,ink,[[-.517,.014,.441,.392],[-.319,.053,.567,.454],[-.089,.067,.602,.548],[.171,.044,.526,.43]])
+ skin(helm,slate,[[-.49,.043,.271,.105],[-.421,.106,.303,.061],[-.287,.153,.21,.083]])
  for(let i=0;i<2;i++){
  const s=i?1:-1
- part(helm,trim,s*.24,.42,0,.045,.47,.122).rotation.z=-s*.2
- shell(helm,s,pearl,[[.02,.49],[.22,.52],[.29,.36],[.176,.35],[.018,.405]],-.415,.35)
- shell(helm,s,slate,[[.24,.35],[.31,.31],[.19,.1],[.08,.07],[.15,.26]],-.399,.39)
- shell(helm,s,ink,[[0,.278],[.14,.26],[.08,.08],[0,.055]],-.42,.2)
- for(let j=0;j<3;j++)part(helm,slate,s*.061,.22-j*.041,-.427,.088,.016,.021,box)
- const pauldron=mount(arms[i])
- shell(pauldron,s,ink,[[-.18,.21],[.23,.23],[.39,-.09],[.18,-.23],[-.18,-.12]],-.302,.614)
- shell(pauldron,s,pearl,[[-.19,.22],[.08,.34],[.36,.24],[.48,-.035],[.28,-.09],[.04,.097],[-.18,.07]],-.365,.73)
- for(const face of [-1,1]){
- for(let j=0;j<4;j++)part(pauldron,slate,s*(.092+j*.057),.197-j*.024,face*.38,.032,.123,.021,box).rotation.z=-s*.31
- part(pauldron,trim,s*.135,-.061,face*.323,.31,.043,.027,box).rotation.z=-s*.32
+ const cut=(bone,c,path,z,d=.041,b=.006)=>shell(bone,s,c,path,z,d,b)
+ cut(helm,ice,[[.023,.342],[.199,.381],[.174,.339],[.057,.311]],-.443,.105)
+ cut(helm,ink,[[.009,.362],[.21,.424],[.181,.379],[.02,.341]],-.441,.141)
+ cut(helm,pearl,[[.232,.356],[.298,.294],[.185,.095],[.091,.075],[.166,.218]],-.409,.294)
+ cut(helm,slate,[[.215,.331],[.251,.29],[.16,.143],[.133,.163]],-.423)
+ for(let j=0;j<3;j++)part(helm,carbon,s*.044,.217-j*.047,-.486,.073,.023,.026,box).rotation.z=s*.23
+ part(helm,alloy,s*.275,.318,-.008,.214,.107,.214,new T.CylinderGeometry(.5,.5,1,16)).rotation.z=Math.PI/2
+ part(helm,ink,s*.324,.318,-.008,.151,.031,.151,new T.CylinderGeometry(.5,.5,1,16)).rotation.z=Math.PI/2
+ cut(helm,trim,[[.24,.354],[.375,.698],[.329,.392],[.298,.31]],-.083,.089)
+ const pauldron=mount(arms[i]),guard=mount(arms[i])
+ guards.push(guard)
+ skin(pauldron,carbon,[[-.32,.126,.159,-.116,s*.09],[-.207,.273,.229,-.223,s*.054],[.133,.312,.233,-.199,s*.092],[.324,.172,.091,-.142,s*.101]])
+ skin(guard,pearl,[[-.343,.107,.156,.057,s*.087],[-.269,.273,.251,-.024,s*.11],[-.121,.34,.326,.016,s*.152],[.171,.327,.311,-.097,s*.157],[.331,.201,.206,-.041,s*.141]],.49)
+ cut(guard,slate,[[.099,.26],[.316,.19],[.481,-.072],[.429,-.133],[.199,.008]],-.275,.564)
+ cut(guard,ink,[[-.12,.173],[.091,.217],[.324,.113],[.268,.019],[-.113,.044]],-.359,.081)
+ for(let j=0;j<5;j++)part(guard,alloy,s*(.005+.048*j),.136-.01*j,-.373,.022,.087,.021,box).rotation.z=-s*.29
+ cut(guard,trim,[[.296,.135],[.409,.028],[.427,-.071],[.368,-.044]],-.334,.646)
+ bearing(part,pauldron,s*.042,-.071,-.325,.117,-.117,trim)
+ const shoulder=mount(emitters[i].launcher)
+ bearing(part,shoulder,0,0,-.249,.079,-.079,alloy)
+ for(let j=0;j<3;j++)part(shoulder,carbon,0,.076,-.19+.042*j,.13,.017,.023,box)
+ // Independent forearm and upper arm plates leave the elbow pivot free.
+ cut(pauldron,slate,[[.071,-.147],[.179,-.216],[.154,-.421],[.082,-.494],[.012,-.414]],-.153,.251)
+ for(const x of [-.063,.012]){
+ part(pauldron,alloy,x,-.34,-.14,.023,.306,.023,new T.CylinderGeometry(1,1,1,8))
+ part(pauldron,carbon,x,-.267,-.143,.036,.158,.036,new T.CylinderGeometry(1,1,1,8))
  }
+ for(let j=0;j<3;j++)part(pauldron,j===1?slate:carbon,0,-.463-j*.031,0,.153,.026,.16,new T.CylinderGeometry(1,1,1,12))
+ const fore=mount(emitters[i].elbow)
+ bearing(part,fore,0,-.016,-.149,.095,-.095,alloy)
+ skin(fore,slate,[[-.193,.065,-.076,-.404],[-.138,.166,-.041,-.505],[.075,.186,-.061,-.5],[.189,.088,-.157,-.476]])
+ cut(fore,pearl,[[.004,-.093],[.175,-.038],[.218,-.209],[.122,-.48],[.026,-.429]],-.212,.288)
+ cut(fore,ink,[[.041,-.13],[.136,-.099],[.153,-.192],[.079,-.383]],-.224)
+ for(let j=0;j<3;j++)part(fore,j===0?trim:slate,s*.096,-.162-.042*j,-.236,.08,.019,.021,box)
+ for(let j=0;j<3;j++)part(fore,j===1?alloy:ink,0,-.483-j*.034,0,.141,.027,.148,new T.CylinderGeometry(1,1,1,12))
  const thigh=mount(legs[i]),shin=mount(knees[i])
- shell(thigh,s,slate,[[-.13,-.09],[.15,-.06],[.21,-.28],[.129,-.58],[-.11,-.53]],-.214,.424)
- shell(shin,s,ink,[[-.158,.02],[.16,.045],[.224,-.39],[.15,-.75],[-.137,-.7]],-.21,.45)
- shell(shin,s,pearl,[[-.14,-.11],[.08,.01],[.207,-.21],[.082,-.65],[-.045,-.52]],-.28,.11)
- part(shin,slate,s*.18,-.058,0,.205,.094,.205,new T.CylinderGeometry(.5,.5,1,12)).rotation.z=Math.PI/2
- for(let j=0;j<5;j++)part(shin,j?slate:ice,0,-.25-j*.071,.256,.241,.037,.051,box).rotation.x=.3
- shell(chest,s,ink,[[0,.53],[.32,.6],[.52,.34],[.27,-.08],[0,.019]],-.341,.19)
- shell(chest,s,pearl,[[.02,.46],[.28,.56],[.51,.399],[.352,.19],[.06,.12]],-.4,.13)
- shell(chest,s,slate,[[.058,.38],[.39,.445],[.349,.303],[.128,.227]],-.422,.025)
- part(chest,ice,s*.207,.301,-.443,.217,.034,.025,box).rotation.z=s*.31
- for(let j=0;j<4;j++)shell(chest,s,j===3?trim:slate,[[.019,.051],[.316,.137],[.235,-.044],[.019,-.082]].map(([x,y])=>[x,y-j*.133]),-.325+j*.014,.165,.008)
+ skin(thigh,ink,[[-.223,.069,-.123,-.388],[-.136,.186,-.046,-.51],[.056,.211,-.058,-.576],[.206,.131,-.123,-.389]])
+ cut(thigh,carbon,[[-.176,-.063],[.068,-.028],[.134,-.167],[-.051,-.213]],-.258,.074)
+ for(let j=0;j<3;j++)part(thigh,j===2?trim:alloy,s*(.004+j*.032),-.134,-.269,.016,.091,.017,box).rotation.z=s*.41
+ cut(thigh,slate,[[-.123,-.124],[.056,-.067],[.152,-.249],[.073,-.479],[-.083,-.414]],-.239,.104)
+ cut(thigh,alloy,[[.123,-.128],[.202,-.197],[.179,-.454],[.091,-.512]],-.166,.292)
+ for(let j=0;j<3;j++)part(thigh,carbon,s*.017,-.329-j*.042,-.25,.134,.024,.018,box).rotation.z=-s*.183
+ skin(shin,slate,[[-.259,.071,-.152,-.573],[-.163,.187,-.018,-.719],[.033,.231,.035,-.669],[.201,.188,-.101,-.624],[.287,.125,-.234,-.51]])
+ cut(shin,ink,[[-.115,.024],[.149,-.037],[.116,-.382],[.016,-.707],[-.091,-.631]],-.281,.123)
+ cut(shin,pearl,[[.056,-.142],[.203,-.065],[.226,-.321],[.058,-.641]],-.249,.22)
+ cut(shin,alloy,[[-.117,.066],[.074,.102],[.135,-.042],[.057,-.212],[-.104,-.168]],-.32,.147)
+ bearing(part,shin,0,-.045,-.322,.103,-.103,trim)
+ for(let j=0;j<3;j++)part(shin,j===0?trim:slate,0,-.318-j*.047,-.293,.11,.024,.018,box)
+ for(let j=0;j<5;j++)part(shin,j?carbon:ice,0,-.25-j*.064,.29,.221,.036,.037,box).rotation.x=.33
+ for(const x of [-.076,.076]){
+ part(shin,alloy,x,-.153,.18,.027,.434,.027,new T.CylinderGeometry(1,1,1,8))
+ part(shin,carbon,x,-.289,.18,.041,.256,.041,new T.CylinderGeometry(1,1,1,8))
  }
+ skin(chest,ink,[[-.425,.082,.342,.111,s*.141],[-.331,.201,.534,.019,s*.217],[-.21,.266,.597,-.095,s*.231],[.08,.184,.431,.062,s*.229]])
+ skin(chest,pearl,[[-.466,.028,.349,.29,s*.135],[-.408,.114,.46,.236,s*.207],[-.298,.213,.591,.241,s*.284],[-.186,.159,.618,.343,s*.304]])
+ cut(chest,slate,[[.077,.284],[.426,.431],[.346,.164],[.124,.054]],-.419,.189)
+ cut(chest,carbon,[[.128,.242],[.377,.343],[.321,.211],[.155,.133]],-.437)
+ for(let j=0;j<5;j++)part(chest,j===0?ice:alloy,s*(.158+j*.039),.201+j*.017,-.451,.016,.079,.031,box).rotation.z=s*.2
+ for(let j=0;j<4;j++){
+ const y=-.128*j
+ cut(chest,j===3?ink:slate,[[.014,.036+y],[.303,.152+y],[.253,.005+y],[.037,-.092+y]],-.334+j*.014,.149)
+ part(chest,carbon,s*.132,y+.017,-.349+j*.014,.201,.017,.018,box).rotation.z=s*.362
+ }
+ cut(chest,slate,[[.098,-.371],[.311,-.34],[.408,-.563],[.265,-.696],[.139,-.608]],-.289,.34)
+ }
+ bearing(part,chest,0,.174,-.455,.127,-.127,ice)
  for(const g of armor)combinePanels(g)
  let form=0
  function pose(dt,mode,pitch,bank,roll,speed=0){
@@ -129,18 +222,27 @@ function airframe({hero,body,helmet,arms,legs,knees,shell,group,part,glow,combin
  keel.rotation.x=1.45*fold
  for(let i=0;i<2;i++){
  const s=i?1:-1,w=wings[i],e=engines[i]
- const {flap,rotor,light}=mechanisms[i]
+ const {tip,flap,rotor,hinge,ram,pivot,up,light}=mechanisms[i]
+ guards[i].position.set(s*(.04*fold+.078*Math.sin(form*Math.PI)),.027+.044*Math.abs(Math.sin(arms[i].rotation.x)),0)
+ guards[i].rotation.z=-s*(.086+.17*fold+.09*bank*s)
+ tip.rotation.z=s*(.08+.23*legs-3.23*fold)
  const thrust=T.MathUtils.clamp(speed/75,0,1)
  rotor.rotation.z+=s*dt*(3+19*thrust)
  light.scale.setScalar(.85+thrust*.91)
  if(!dt)flap.rotation.x=legs*.31
  flap.rotation.x=T.MathUtils.damp(flap.rotation.x,T.MathUtils.clamp(pitch*.52+s*bank,-.67,.67)+legs*.31,12,dt)
  w.position.set(s*(.65-.36*fold),.08+.21*legs,.07)
- w.rotation.set(0,-s*(.25*legs+.46*fold),s*(.09+.38*legs+.7*fold))
- w.scale.setScalar(1-.29*legs-.49*fold)
+ w.rotation.set(0,-s*(.25*legs-.19*fold),s*(.09+.38*legs+.54*fold))
+ w.scale.setScalar(1-.24*legs-.41*fold)
  e.position.set(s*(1.06-.43*fold),-.07,.04)
  e.rotation.x=1.11*legs+.44*fold
  e.scale.setScalar(1-.32*legs-.42*fold)
+ hinge.position.set(.29*s,.23,.918).multiply(keel.scale).applyQuaternion(keel.quaternion)
+ pivot.set(-s*.21,.288,1.106).multiply(e.scale).applyQuaternion(e.quaternion).add(e.position).sub(hinge.position)
+ ram.scale.y=pivot.length()
+ hinge.quaternion.setFromUnitVectors(up,pivot.normalize())
+ ram.quaternion.copy(hinge.quaternion)
+ ram.position.copy(hinge.position)
  }
  }
  function reset(mode){

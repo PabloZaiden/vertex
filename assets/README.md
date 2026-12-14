@@ -35,3 +35,5 @@ The articulated airframe, armour, fleet vanes, projectile meshes and combustion 
 - [Stephan, Fireworks, PDSounds](https://commons.wikimedia.org/wiki/File:Fireworks.ogg), public domain. SHA-256 `57ef5943e3cd0a119b4feb310353f95cdb8708267441cc4140d8102e30be763b`.
 
 To regenerate, put both original Ogg files in the same folder as the extracted Kenney `Audio` directory. With FFmpeg on PATH, run `node tools/combat-sound.cjs /path/to/folder` and `npm run build`. The game uses the checked-in PCM and cue offsets without network access.
+
+The fuselage and limb fairings, canopy, bearings, hinged wings, articulated dorsal struts and Manta armour are original Vertex meshes built from profiles in `skybreak.js`, `fleet.js` and `plating.js`. The 1024×1024 panel texture is generated from a fixed seed in memory. Its linear RGB channels encode cavity shading, height and roughness. The shader projects it in local coordinates so it follows each moving part.

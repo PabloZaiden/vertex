@@ -1,3 +1,4 @@
+import {bearing,fairing} from './plating.js'
 import {reaper} from './reaper.js'
 import * as T from 'three'
 const V=T.Vector3
@@ -131,6 +132,12 @@ function chassis(hull,crawler){
  vane(red,[[-.206,.33],[.057,.87],[-.125,.41]],.273,.021)
  part(pin,steel,0,.29,.22,.81,.81,.85,ring)
  for(let k=0;k<5;k++)part(pin,steel,-side*.25,.56+.139*k,.301,.277,.056,.073,new T.BoxGeometry()).rotation.z=-side*.43
+ if(type===4){
+ vane(armor,[[.282,.17],[.746,.231],[1.051,.751],[.608,.573]],-.141,.241)
+ vane(steel,[[.538,.277],[.714,.3],[.966,.693],[.77,.537]],.098,.051)
+ vane(trim,[[.766,.426],[.99,.682],[.813,.566]],.162,.027)
+ for(let k=0;k<6;k++)part(pin,0x93a4b6,side*.531,1.186+.143*k,.184,.216,.052,.061,new T.BoxGeometry()).rotation.z=-side*.51
+ }
  combinePanels(pin)
  }
  }
@@ -142,7 +149,6 @@ function chassis(hull,crawler){
  part(leg,dark,0,-2.12,-.27,.57,.34,.92)
  part(leg,red,0,-2.28,-.36,.31,.14,.37)
  glow(leg,0,-2.39,-.41,1.33,0xff562e)
- combinePanels(leg)
  const arm=group(hull);arm.name='wing'+side;arm.position.set(side*1.18,1.03,0)
  plate(arm,armor,side*.1,.04,0,heavy?1.31:1,heavy?1.26:.98,1.05,.84).rotation.z=-side*.29
  shell(arm,side,armor,[[-.31,.29],[.26,heavy?.87:.61],[.64,.27],[.81,-.32],[.38,-.51],[-.21,-.24]],.19,.26,.055)
@@ -159,7 +165,38 @@ function chassis(hull,crawler){
  part(arm,dark,side*.31,-1.72,.05,.6,1.85,.77)
  part(arm,red,side*.31,-2.65,.05,.43,.19,.5)
  }
+ if(type===4){
+ const box=new T.BoxGeometry(),silver=0x92a7ba,night=0x13192b
+ const skin=(bone,c,profile)=>part(bone,c,0,0,0,1,1,1,fairing(profile,.62))
+ const cut=(bone,c,path,z,d=.06)=>shell(bone,side,c,path,z,d,.011)
+ skin(hull,armor,[[-.54,.36,1.43,.1,side*.64],[.06,.69,1.64,.14,side*.68],[.59,.6,1.52,.47,side*.652],[.811,.382,1.3,.694,side*.587],[.936,.226,1.19,.861,side*.541]])
+ cut(hull,silver,[[.171,1.245],[.864,1.566],[1.29,1.286],[.989,1.277],[.372,1.042]],.858)
+ cut(hull,night,[[.252,1.037],[.828,1.238],[.811,.991],[.399,.788]],.935)
+ for(let j=0;j<6;j++)part(hull,j===1?trim:silver,side*(.38+.07*j),.955+.026*j,.993,.036,.166,.049,box).rotation.z=-side*.28
+ cut(hull,armor,[[.022,2.518],[.534,2.266],[.757,2.368],[.416,1.986],[.139,2.057]],.483,.121)
+ cut(hull,silver,[[.038,2.433],[.348,2.284],[.455,2.117],[.21,2.197]],.614)
+ cut(hull,trim,[[.476,2.144],[.826,2.68],[.616,2.127],[.446,1.937]],.223,.12)
+ cut(hull,night,[[.122,1.841],[.535,1.961],[.459,1.575],[.237,1.435]],.54)
+ for(let j=0;j<3;j++)part(hull,silver,side*.323,1.751-j*.066,.626,.216,.032,.066,box).rotation.z=side*.31
+ cut(hull,steel,[[.048,.025],[.743,.283],[.732,-.365],[.412,-.737],[.077,-.467]],.414,.151)
+ for(let j=0;j<4;j++)part(hull,j===0?trim:night,side*.348,-.078-j*.097,.592,.421,.058,.044,box).rotation.z=side*.379
+ bearing(part,arm,.223*side,-.074,.603,.292,.292,trim)
+ cut(arm,silver,[[-.186,.352],[.216,.566],[.677,.283],[.773,-.012],[.493,.154]],.456)
+ skin(arm,night,[[-.213,.164,-.767,-1.377],[.083,.386,-.76,-1.973],[.621,.412,-1.142,-2.017],[.799,.25,-1.424,-1.993]])
+ cut(arm,armor,[[-.31,-1.196],[.131,-1.017],[.427,-1.326],[.27,-1.916],[.028,-1.792]],.784,.094)
+ cut(arm,silver,[[.016,-1.174],[.276,-1.324],[.144,-1.712],[-.173,-1.278]],.888)
+ bearing(part,arm,.061*side,-1.415,.963,.168,.168,trim)
+ for(let j=0;j<3;j++)part(arm,j===0?trim:steel,side*(j*.169-.173),-2.04,.831,.129,.373,.148,box).rotation.x=.25
+ cut(leg,armor,[[-.272,-.104],[.134,-.147],[.404,-.633],[.189,-1.079],[-.112,-.951]],.475,.139)
+ bearing(part,leg,0,-.827,.638,.194,.194,trim)
+ }
+ combinePanels(leg)
  combinePanels(arm)
+ }
+ if(type===4){
+ bearing(part,hull,0,1.897,.704,.258,.258,red)
+ bearing(part,hull,0,.692,.872,.341,.341,trim)
+ part(hull,red,0,1.898,.814,.203,.16,.09,gem)
  }
  if(type===3){
  const rotor=group(hull);rotor.name='rotor'
