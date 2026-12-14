@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -27,11 +27,30 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.tap('#touch');await step(5)
  await shot('jet')
  await p.evaluate(()=>{
+ const {reset,foes,sky,cam,ports,pos,missiles}=api
+ const enemy=foes[0]
+ const hp=enemy.h
+ for(const f of foes)f.visible=false
+ sky.update(1/60,false,true,null,false)
+ sky.update(1/60,false,false,null,false)
+ if(sky.ammo!==19)throw Error('Expected a single free shot')
+ const end=pos.clone().set(0,.18,.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(260).add(cam.position)
+ ports[0].getWorldPosition(enemy.g.position).lerp(end,.35)
+ for(let i=0;i<45;i++)missiles.update(1/60,cam)
+ if(enemy.h!==hp-3)throw Error('Free shot missed crossing target')
+ reset();api.step(5)
+ })
+ await p.evaluate(()=>{
  const {reset,step,sky,stick,release,hostile,shots,foes,orbit,setCruise}=api
- for(const mode of [0,1]){
+ for(const mode of [0,1,2]){
  reset();sky.change(mode);setCruise(130);stick(0,1);step(8)
  if(api.pitch()>=0||orbit.pinned)throw Error('Inverted flight stick '+mode)
  release()
+ const held=api.pitch()
+ step(22)
+ if(api.pitch()!==held)throw Error('Touch pitch recentered '+mode)
+ setCruise(0)
+ if(Number(document.getElementById('throttle').value)!==(mode===0?35:0))throw Error('Throttle minimum')
  }
  reset();step(3)
  sky.ammo=2;sky.locks.push(foes[0],foes[1])
@@ -144,9 +163,9 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.isHidden('#skyLocks'))
  assert.ok(await p.evaluate(()=>api.shots.every(s=>s.evaded)&&api.sky.ammo===19))
  await step(55)
- await p.evaluate(()=>{const {foes,pos,orbit}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=55;orbit.pin(foes[0]);api.step(24)})
+ await p.evaluate(()=>{const {foes,pos,orbit}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=80;orbit.pin(foes[0]);api.step(24)})
  await p.keyboard.down('f');await step(26);await p.keyboard.up('f')
- assert.ok(await p.evaluate(()=>api.foes[0].h<18&&api.sky.ammo===20),'Gun should hit without spending missiles')
+ assert.ok(await p.evaluate(()=>api.foes[0].h===19&&api.sky.ammo===20),'Six gun hits should cost one HP and no missiles')
  await p.evaluate(()=>{
  const {pad,step,sky}=api
  const device={index:0,connected:true,mapping:'standard',id:'test',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({value:0,pressed:false}))}

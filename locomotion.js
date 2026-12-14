@@ -75,7 +75,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  state.jump=8;state.ground=false;state.landing=true
  cue('jump')
  }
- function move(dt,{hoverSpeed=7,yaw,pitch,viewYaw,viewPitch,x,y,speed,cruise,roll,side,active}){
+ function move(dt,{hoverSpeed=7,yaw,pitch,x,y,speed,cruise,roll,side,active}){
  state.impact=Math.max(0,state.impact-dt)
  if(cruise>0&&(state.ground||state.landing)){
  liftOff(.56)
@@ -88,14 +88,12 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  const surface=floor(pos,pos.y+.5)
  const input=Math.min(1,Math.hypot(x,y))
  clock+=dt
- // Use the view basis only in hover. Keep the suit heading for powered flight.
+ // Both grounded and airborne walking use the same heading and braking.
  const amount=Math.max(0,(input-.055)/.945)
- const reverse=onFoot?T.MathUtils.smoothstep(-y,0,.45*Math.max(input,.01)):0
+ const reverse=T.MathUtils.smoothstep(-y,0,.45*Math.max(input,.01))
  const hover=low&&!state.landing&&!onFoot
- const gain=amount/Math.max(input,.001)
- state.slide=hover?x*gain:0
- const target=hover?y*gain:slow?amount*(1-2*reverse):0
- pace=hover?target:T.MathUtils.damp(pace,target,amount<.01?35:18,dt)
+ const target=slow?amount*(1-2*reverse):0
+ pace=T.MathUtils.damp(pace,target,amount<.01?35:18,dt)
  if(Math.abs(pace)>.03)direction=Math.sign(pace)
  if(active){
  pos.addScaledVector(carry,dt)
@@ -117,12 +115,8 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  pos.addScaledVector(forward,dt*pace*6)
  }
  }else if(slow){
- if(hover){
- const horizontal=Math.cos(viewPitch)
- forward.set(-Math.sin(viewYaw)*horizontal,Math.sin(viewPitch),-Math.cos(viewYaw)*horizontal)
- right.set(Math.cos(viewYaw),0,-Math.sin(viewYaw))
- pos.addScaledVector(forward,dt*hoverSpeed*pace).addScaledVector(right,dt*hoverSpeed*state.slide)
- }else pos.addScaledVector(forward,dt*pace*(pace<0?3:6.25))
+ const walkSpeed=hover?hoverSpeed:6.25
+ pos.addScaledVector(forward,dt*pace*walkSpeed*(pace<0?.48:1))
  if(state.jump){
  // Zero denotes no jump, so keep the ballistic phase alive at the apex.
  state.jump=state.jump-dt*25||-Number.EPSILON
@@ -228,7 +222,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  }
  }else{
  body.rotation.x=-.08+pitch*.23-.21*state.lift-.32*pace
- body.rotation.z=-bank*.22-state.slide*.18-roll*side*.85
+ body.rotation.z=-bank*.22-roll*side*.85
  helmet.rotation.x=pitch*.52
  legs[0].rotation.x+=.24
  knees[0].rotation.x-=.29

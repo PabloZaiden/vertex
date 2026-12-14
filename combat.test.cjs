@@ -42,6 +42,12 @@ function blockedAll(p,q,padding=0,contact=null){
  for(let i=0;i<780;i++)tick(1/60)
  if(ops.drill!=='flight'||foes.length||sky.mode!==0)throw Error('Flight must stay clear')
  })
+ await page.tap('#hit')
+ await page.evaluate(()=>{
+ test.tick(1/60);test.tick(1/60)
+ if(test.sky.ammo!==19)throw Error('No free shot')
+ test.reset()
+ })
  const collisionTimes=await page.evaluate(()=>{
  const {blocked,blockedAll}=test
  let seed=901

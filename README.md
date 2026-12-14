@@ -2,7 +2,7 @@
 
 **Continuing development?** Start with [the agent guide](AGENTS.md), [current state and next playtest](docs/HANDOFF.md) and [environment setup](docs/DEVELOPMENT.md). The [long-term production plan](docs/PLAN-AAA.md) describes the target experience.
 
-**Skybreak** opens by default. Fight waves of moving enemies in a transforming aircraft. Switch from Jet for speed to Hybrid for camera-relative hover or Robot for close combat and landing.
+**Skybreak** opens by default. Fight waves of moving enemies in a transforming aircraft. Switch from Jet for speed to Hybrid for level hover or Robot for close combat and landing.
 
 | Action | Touch | Xbox / PlayStation | Keyboard |
 | --- | --- | --- | --- |
@@ -16,13 +16,13 @@
 
 **Auto focus** tracks enemies within 1,200 m in every direction. It keeps tracking behind you and through cover, and finds another enemy if the current one dies or leaves the radius. Tap an enemy directly to concentrate a salvo on it. Missile acquisition still requires a clear view within 220 m.
 
-Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share 20 missiles. One reloads every 0.2 seconds, so an empty rack refills in four seconds. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
+Release **Missiles** without a lock to fire a single unguided shot at the reticle. Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. Attack and defense share 20 missiles. One reloads every 0.2 seconds, so an empty rack refills in four seconds. **Anti** spends one missile per incoming threat, starting with the most urgent. It can use missiles you are still marking for attack. Dodge if you run out or intercept too late.
 
 Small diamonds above your aircraft show incoming locks. Amber means an enemy is locking on, red means a missile is airborne, and cyan means an anti-missile is on its way. The diamond disappears when the threat is gone. Hold the stick with one thumb and Missiles with the other. Release Missiles to fire while you continue steering.
 
 - **Jet** reaches 270 km/h, marks targets fastest and can outrun pursuit above three-quarter throttle. Use missiles for passing attacks.
-- **Hybrid** reaches 160 km/h, strafes at up to 14 m/s and recovers from dodges fastest. Keep firing the gun even at close range.
-- **Robot** reaches 90 km/h. Its faster gun switches to punches at close range. Hold to chain hits. While airborne, hold Grab and aim with a drag, either stick or WASD. Release to throw.
+- **Hybrid** reaches 160 km/h, moves in hover at up to 14 m/s and recovers from dodges fastest. Keep firing the gun even at close range.
+- **Robot** reaches 90 km/h. Six gun hits cost one health point in either armed form. Its faster gun switches to punches at close range. Hold to chain hits. While airborne, hold Grab and aim with a drag, either stick or WASD. Release to throw.
 
 ## Play
 
@@ -32,15 +32,15 @@ Choose **Skybreak** or **Practice** from the main or pause menu. Practice uses t
 
 The standalone `index.html` includes the game and its textures. After installing dependencies, run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
-Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold any speed from 0 to 270 km/h. On a keyboard, use ↑ and ↓ to adjust speed in 5 km/h steps, Space for full throttle, and Left Shift to hover.
+Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold speed. Jet has a minimum of 35 km/h. Hybrid and Robot can brake to zero. On a keyboard, use ↑ and ↓ for 5 km/h steps, Space for full throttle and Left Shift to brake.
 
 Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to resume tilt steering.
 
-In Flight, Tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
+In Flight, tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
 
-Tap the speed readout to brake into hover. In hover, push forward to move where you look, including up or down. Pull back to reverse and move sideways relative to the camera. Stick travel controls hover speed up to 7 m/s (14 m/s in Hybrid). Return the stick or calibrated phone to neutral to stop. Use the throttle to leave hover and steer into a climb or dive. Land from height for a shockwave. Jump on foot or walk off a ledge to hover.
+Tap the speed readout to brake. In Hybrid and Robot, hover works like walking in the air. Push up to advance, pull back to reverse and steer left or right to turn. Altitude stays level. Return the stick to neutral to stop. Use the throttle to fly again.
 
-In Jet and Hybrid, pull the touch stick down to climb and push up to dive. Robot reverses the vertical axis only while tracking a target. Dragging the camera keeps its normal axes. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. In hover, the touch stick follows the same inversion rule. With a gamepad, push up to move forward. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** under **Tilt settings** in the menu.
+In powered flight, pull the touch stick down to climb and push up to dive in all three forms. Release to hold your heading and pitch. Dragging the camera keeps its normal axes. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. With a gamepad, push up to move forward. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** under **Tilt settings** in the menu.
 
 Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on.
 

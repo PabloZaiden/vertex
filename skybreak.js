@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {salvoCapacity as capacity} from './comets.js'
+import {firstContact,salvoCapacity as capacity} from './comets.js'
 
 const V=T.Vector3
 const $=id=>document.getElementById(id)
@@ -112,6 +112,7 @@ export function skybreak(api){
  let held=false,interval=0,gun=0,round=0
  function cancel(){held=false;interval=0;state.locks.length=0}
  function reset(mode){
+ $('throttle').min=mode===0?35:0
  $('throttle').max=maxSpeed[mode]
  cancel();Object.assign(state,{mode,ammo:capacity,reload:0})
  gun=round=0
@@ -132,6 +133,7 @@ export function skybreak(api){
  if(mode!==2&&(api.pilot.ground||api.pilot.landing))api.pilot.launch()
  state.mode=mode
  $('fire').hidden=mode===0
+ $('throttle').min=mode===0?35:0
  $('throttle').max=maxSpeed[mode]
  api.setCruise(mode===0?175:0)
  cue(mode===0?'boost':'clamp')
@@ -185,6 +187,11 @@ export function skybreak(api){
  function valid(f,acquire=true){
  return f.h>0&&(!acquire||f.visible)&&!f.cloaked&&pos.distanceTo(f.g.position)<220&&blocked(pos,f.g.position)===1
  }
+ function freeAim(distance){
+ const point=api.aim()
+ if(point)return point.clone().lerp(pos,-.02)
+ return new V(0,.18,.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(distance).add(cam.position)
+ }
  function update(dt,fire,locking,lock,close){
  $('fire').lastChild.textContent=close?'PUNCH':'GUN'
  const {locks}=state
@@ -206,7 +213,7 @@ export function skybreak(api){
  const candidates=foes.filter(f=>(!single||f===orbit.target)&&valid(f))
  const score=f=>locks.filter(l=>l===f).length*4+Math.hypot(f.screen.x,f.screen.y-.18)
  candidates.sort((a,b)=>score(a)-score(b))
- if(candidates.length){locks.push(candidates[0]);cue('tick');interval+=state.mode===0?.11:.145}
+ if(candidates.length){locks.push(candidates[0]);cue('mark',locks.length);interval+=state.mode===0?.11:.145}
  }
  for(const f of new Set(locks)){
  f.mark.hidden=!f.visible
@@ -219,7 +226,12 @@ export function skybreak(api){
  const port=ports[sent%2],s=sent%2?1:-1
  if(missiles.launch(port.getWorldPosition(new V()),f.g.position.clone(),f,s*(.72+.21*Math.floor(sent/2)),3,sent*.036,port,locks.filter(item=>item===f).length))sent++
  }
- if(sent){state.ammo-=sent;cue('salvo');api.message('RIPPLE  /  '+sent+' AWAY')}
+ if(!locks.length&&open){
+ const start=ports[0].getWorldPosition(new V())
+ if(missiles.launch(start,freeAim(260),null,0,3)){
+ state.ammo--;cue('launch')
+ }
+ }else if(sent){state.ammo-=sent;cue('salvo');api.message('RIPPLE  /  '+sent+' AWAY')}
  else api.message(open?'NO CLEAR LOCK':'RACK EMPTY')
  cancel()
  }
@@ -230,12 +242,13 @@ export function skybreak(api){
  const line=tracers[round++%tracers.length]
  const start=ports[round%2].getWorldPosition(new V())
  const target=lock&&valid(lock)&&Math.hypot(lock.screen.x,lock.screen.y-.18)<(state.mode===2?.45:.32)?lock:null
- const end=target?target.g.position.clone():new V(0,.18,.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(170).add(cam.position)
+ const end=target?target.g.position.clone():freeAim(170)
  const fraction=blocked(start,end)
  end.lerp(start,1-fraction)
  line.position.lerpVectors(start,end,.5);line.lookAt(end);line.scale.z=start.distanceTo(end)
  line.life=.048;line.visible=true;cue('cannon',round%2?1:-1)
- if(target&&fraction===1)hitEnemy(target,1,false,true)
+ const struck=target&&fraction===1?target:firstContact(foes,start,end)
+ if(struck)hitEnemy(struck,1/6,false,true)
  }
  $('hitText').textContent='MISSILES'
  $('novaCharge').textContent=String(state.ammo)

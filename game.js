@@ -470,14 +470,15 @@ let yaw,pitch,speed,hp,kills,time,playing=false,cool,melee,damage,notice=0,tilt=
 const throttle=$('throttle')
 let cruise
 function setCruise(kmh){
- kmh=Math.min(kmh,Number(throttle.max))
+ const minimum=Number(throttle.min)
+ kmh=Math.max(minimum,Math.min(kmh,Number(throttle.max)))
  if(kmh>0&&grab.active)gripControl.cancel()
  if(cruise!=null&&throttle.valueAsNumber===kmh&&cruise===kmh/3.6)return
  throttle.value=kmh
  const target=throttle.valueAsNumber
  cruise=target/3.6
  $('setSpeed').textContent=target+' km/h'
- $('lever').style.setProperty('--level',100*target/Number(throttle.max)+'%')
+ $('lever').style.setProperty('--level',100*(target-minimum)/(Number(throttle.max)-minimum)+'%')
  $('lever').style.setProperty('--glow',target===Number(throttle.max)?'#ffbc72':'var(--ice)')
 }
 $('setSpeed').onpointerdown=e=>{
@@ -618,7 +619,8 @@ for(const id of ['fire','hit','pad','throttle']){
  if(pointers.get(id)!==e.pointerId)return
  if(id==='throttle'){
  const rect=el.getBoundingClientRect()
- setCruise(Math.round(clamp((rect.bottom-e.clientY-19)/(rect.height-38),0,1)*Number(el.max)/5)*5)
+ const fraction=clamp((rect.bottom-e.clientY-19)/(rect.height-38),0,1)
+ setCruise(Math.round((Number(el.min)+fraction*(el.max-el.min))/5)*5)
  }
  if(id!=='pad')return
  const b=el.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.max(31,Math.hypot(x,y))
@@ -627,7 +629,7 @@ for(const id of ['fire','hit','pad','throttle']){
  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
  if(pointers.get(id)!==e.pointerId)return
  pointers.delete(id);keys[id]=false
- if(id==='pad'){drag=null;jx=jy=0;$('stick').style.transform=''}
+ if(id==='pad'){drag=null;jx=jy=driveX=driveY=0;$('stick').style.transform=''}
  if(id==='hit'&&e.type!=='pointerup'){keys.punch=false;sky.cancel()}
  }
 }
@@ -717,7 +719,7 @@ for(const bone of [body,helmet,...ports,...boots,...knees,...legs,...arms,...emi
 tailorSuit({body,helmet,arms,legs,knees,elbows:emitters.map(e=>e.elbow),ports})
 const up=new V(0,1,0)
 const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,cue})
-const missiles=comets({scene,glow,blocked,hitEnemy,burst,strike:city.strike})
+const missiles=comets({scene,glow,foes,blocked,hitEnemy,burst,strike:city.strike})
 let buildingAim=null,bank=0
 const pullFocus=$('pullFocus'),pullFree=$('pullFree')
 function pitchSign(){
@@ -853,7 +855,9 @@ function hitEnemy(f,amount,close=false,special=false){
  if(shield){amount*=.25;if(notice<=0)message('Shield · reduced damage')}
  f.lastStrike=close
  }
- f.h-=Math.max(1,Math.round(amount*ops.attack*(close?ops.melee:1)))
+ const damage=amount<1&&special?amount:Math.max(1,Math.round(amount*ops.attack*(close?ops.melee:1)))
+ // Keep partial gun hits exact across mixed attacks.
+ f.h=Math.round((f.h-damage)*6)/6
 
  const force=f.g.position.clone().sub(pos).normalize()
  if(close){
@@ -1157,12 +1161,12 @@ function tick(dt){
  const [lx,ly,rx,ry]=pad.axes
  const onFoot=pilot.ground||!!pilot.jump
  const standing=fine&&(speed<4||onFoot||pilot.landing)
- // Hover follows the view without steering it. Use the aim angles before chase-camera framing offsets.
+ // At zero throttle the stick controls walking or level hover.
  const hovering=fine&&!onFoot&&!pilot.landing
  const touchGain=.3+.7*Math.hypot(jx,jy)
  const useTilt=drag==null&&!pad.active
  const inputX=drag!=null?jx*touchGain:(pad.active?lx:useTilt?ax:0)+(keys.KeyD?1:0)-(keys.KeyA?1:0)
- const inputY=drag!=null?jy*touchGain*((sky.mode!==2||orbit.pinned)?-1:1):(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
+ const inputY=drag!=null?jy*touchGain*(fine?1:-1):(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
  const smooth=1-Math.exp(-dt*(fine&&Math.hypot(inputX,inputY)<.04?28:10))
  driveX+=smooth*(clamp(inputX,-1,1)-driveX)
  driveY+=smooth*(clamp(inputY,-1,1)-driveY)
@@ -1172,17 +1176,22 @@ function tick(dt){
  const turn=reverseStep(dt)
  bank+=(clamp((hovering?0:driveX)+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
  if(grab.active){orbit.release()}
- else if(!hovering){
- const padFlight=pad.active&&drag==null&&!fine
- if(!padFlight||inputX)yaw-=driveX*dt*((sky.turnRate())+.36*surgeRoll)
- else driveX=0
- const level=fine&&(onFoot||pilot.landing)
- if(!padFlight||inputY)pitch+=((level?0:driveY*1.04)-pitch)*dt*5
- else driveY=0
+ else{
+ const touchFlight=!fine&&drag!=null
+ const manual=!fine&&(touchFlight||pad.active||!tilt)
+ if(manual&&!inputX)driveX=0
+ yaw-=driveX*dt*(sky.turnRate()+.36*surgeRoll)
+ if(touchFlight){
+ // Relative stick travel changes the nose angle, neutral holds it.
+ if(!inputY)driveY=0
+ pitch=clamp(pitch+driveY*dt*1.42,-1.18,1.18)
+ }else if(fine||inputY||!manual&&ay){
+ pitch+=((fine?0:driveY*1.04)-pitch)*dt*5
+ }else driveY=0
  }
  if(pilot.ground)speed=0
  speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)*ops.agility))
- pilot.movePilot(dt,{hoverSpeed:sky.mode===1?14:7,yaw,pitch,viewYaw:yaw+orbit.x,viewPitch:clamp(pitch+orbit.y,-1.25,1.29),x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
+ pilot.movePilot(dt,{hoverSpeed:sky.mode===1?14:7,yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
  active:!dash&&!grab.active&&(melee<=0||roll>0)})
  if(shock.visible){
  shockTime=Math.max(0,shockTime-dt)
@@ -1451,7 +1460,7 @@ const gripControl=gripInput(grab,()=>{
  return true
 })
 import {skybreak} from './skybreak.js'
-const sky=skybreak({busy:()=>grab.active||!!dash,scene,hero,body,helmet,legs,arms,knees,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash,scene,hero,body,helmet,legs,arms,knees,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 const ops=operations({transform:()=>sky.change(),robot:()=>{if(sky.mode!==2)sky.change(2)},blocked,scene,glass,pos,foes,locomotion:pilot,sun,rim,
  release,restart:reset,
  spawn(routes,level){

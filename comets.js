@@ -3,7 +3,21 @@ const V=T.Vector3
 export const salvoCapacity=20
 const steps=7
 // Reuse a small pool of animated projectiles and fading ribbons.
-export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
+export function firstContact(foes,start,end){
+ const segment=new T.Line3(start,end),point=new V()
+ let first=null,nearest=Infinity
+ for(const f of foes){
+ if(f.h<=0||f.grabbed)continue
+ const center=f.g.position
+ segment.closestPointToPoint(center,true,point)
+ const distance=point.distanceToSquared(start)
+ if(distance<nearest&&point.distanceToSquared(center)<(2.7*f.spec.scale)**2){
+ nearest=distance;first=f
+ }
+ }
+ return first
+}
+export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike}){
  const template=new T.Group()
  const shell=new T.MeshStandardMaterial({color:0xbfcddc,roughness:.28,metalness:.67})
  const bright=new T.MeshBasicMaterial({color:0xffbb56})
@@ -72,6 +86,7 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  const arc=new V().subVectors(finish,start).cross(new V(0,1,0)).normalize()
  arc.multiplyScalar(side*Math.min(6,.12*span));arc.y=Math.min(5,.09*span)
  // Keep the arc inside a clear street when flying between facades.
+ if(!target)arc.setScalar(0)
  const mid=start.clone().lerp(finish,.5).add(arc)
  if(blocked(start,mid)<1||blocked(mid,finish)<1)arc.multiplyScalar(.12)
  Object.assign(item,{active:true,marked,delay,socket,start,finish,target,arc,power,lost:false,age:0,fade:0,duration:T.MathUtils.clamp(span/112,.19,1.12)})
@@ -112,13 +127,15 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  const contact={}
  const fraction=blocked(model.position,p,0,contact)
  if(fraction<1)p.lerp(model.position,1-fraction+.001)
+ const crossed=!target&&firstContact(foes,model.position,p)
  const clouds=Math.ceil(p.distanceTo(model.position)/.88)
  for(let i=0;i<clouds;i++)puff(model.position.clone().lerp(p,i/clouds))
  model.lookAt(p)
  model.position.copy(p)
- if(t===1||fraction<1){
+ if(crossed||t===1||fraction<1){
  model.visible=false
- if(fraction===1&&target&&target.h>0&&target.g.position.distanceTo(p)<4.2)hitEnemy(target,o.power)
+ if(crossed)hitEnemy(crossed,o.power)
+ else if(fraction===1&&target&&target.h>0&&target.g.position.distanceTo(p)<4.2)hitEnemy(target,o.power)
  else if(contact.building)strike(contact.building,p)
  else burst(p)
  }

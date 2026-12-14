@@ -14,6 +14,29 @@ for(const [name,[at,length]] of Object.entries(cues)){
  clips[name]=pcm
 }
 
+// Short synthesized cues keep long bursts clear of the impact samples.
+function synth(name,seconds,sample){
+ clips[name]=Float32Array.from({length:Math.ceil(rate*seconds)},(_,i)=>{
+ const t=i/rate
+ return sample(t)*Math.min(1,i/18,(seconds-t)*200)
+ })
+}
+const wave=cycles=>Math.sin(2*Math.PI*cycles)
+for(let i=0;i<3;i++){
+ let seed=71+i*347,low=0
+ synth('burst'+i,.148,t=>{
+ seed=seed*16807%2147483647
+ const noise=seed/1073741824-1
+ low+=.34*(noise-low)
+ const punch=wave(115*t+2.2*(1-Math.exp(-95*t)))
+ const snap=(noise-low)*Math.exp(-185*t)
+ const metal=wave(735*t)*Math.exp(-110*Math.abs(t-.026))
+ return Math.tanh(1.5*punch*Math.exp(-34*t)+2.1*low*Math.exp(-43*t)+snap+.22*metal)
+ })
+}
+synth('mark',.085,t=>(wave(850*t+1.7*(1-Math.exp(-80*t)))+.22*wave(1700*t))*Math.exp(-46*t))
+synth('acquired',.2,t=>(wave(1320*t)+.55*wave(1760*t))*Math.exp(-18*t))
+
 export function turbine(ctx){
  const sounds={}
  for(const [name,pcm] of Object.entries(clips)){
@@ -146,10 +169,14 @@ export function turbine(ctx){
  ambient.gain.setTargetAtTime(1,ctx.currentTime+.32,.12)
  play('warning',.19);play('warning',.17,1.19,0,.125)
  break
- case 'locked':play('warning',.092,.86,side);break
+ case 'locked':play('mark',.125,.62,side);play('mark',.115,.51,side,.084);break
+ case 'mark':
+ play('mark',.107,2**(Math.floor((side-1)/4)*2/12))
+ if(side===20)play('acquired',.105,1,0,.045)
+ break
  case 'confirm':play('tick',.089,1.09);play('tick',.067,1.63,0,.072);break
  case 'scan':play('vent',.21,.76);play('tick',.11,1.22,0,.061);break
- case 'cannon':play('tick',.18,1.6,side*.23);play(choose('hit'),.11,1.9,side*.23);break
+ case 'cannon':play(choose('burst'),.37,vary(),side*.18);break
  case 'tick':play('tick',.085,vary());break
  }
  }
