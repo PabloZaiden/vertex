@@ -1189,7 +1189,7 @@ function tick(dt){
  const [lx,ly,rx,ry]=pad.axes
  const onFoot=pilot.ground||!!pilot.jump
  const standing=fine&&(speed<4||onFoot||pilot.landing)
- // Hover translates in the horizontal plane without steering the chase camera.
+ // Hover follows the view without steering it. Use the aim angles before chase-camera framing offsets.
  const hovering=fine&&!onFoot&&!pilot.landing
  const touchGain=.3+.7*Math.hypot(jx,jy)
  const useTilt=drag==null&&!pad.active
@@ -1198,7 +1198,7 @@ function tick(dt){
  const smooth=1-Math.exp(-dt*(fine&&Math.hypot(inputX,inputY)<.04?28:10))
  driveX+=smooth*(clamp(inputX,-1,1)-driveX)
  driveY+=smooth*(clamp(inputY,-1,1)-driveY)
- if(rx||ry)orbit.look(-rx*dt*2.9,-ry*dt*1.85)
+ if(rx||ry)orbit.look(-rx*dt*2.9,-ry*dt*1.85,cruise>0)
  const surgeRoll=envelope(roll)
  const startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
@@ -1208,13 +1208,16 @@ function tick(dt){
  if(grab.active){orbit.release()}
  else if(guided){yaw=guided.yaw;pitch=guided.pitch}
  else if(!hovering){
- yaw-=driveX*dt*(1.8+.36*surgeRoll)
+ const padFlight=pad.active&&drag==null&&!fine
+ if(!padFlight||inputX)yaw-=driveX*dt*(1.8+.36*surgeRoll)
+ else driveX=0
  const level=fine&&(onFoot||pilot.landing)
- pitch+=((level?0:driveY*1.04)-pitch)*dt*5
+ if(!padFlight||inputY)pitch+=((level?0:driveY*1.04)-pitch)*dt*5
+ else driveY=0
  }
  if(pilot.ground)speed=0
  speed+=(cruise-speed)*(1-Math.exp(-dt*(cruise<speed?4.5:2.8)*ops.agility))
- pilot.movePilot(dt,{yaw,pitch,x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
+ pilot.movePilot(dt,{yaw,pitch,viewYaw:yaw+orbit.x,viewPitch:clamp(pitch+orbit.y,-1.25,1.29),x:driveX,y:driveY,speed,cruise,roll:surgeRoll,side:rollSide,
  active:novaAge>.85&&!dash&&!grab.active&&(melee<=0||roll>0)})
  if(shock.visible){
  shockTime=Math.max(0,shockTime-dt)

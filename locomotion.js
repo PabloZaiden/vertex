@@ -75,7 +75,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  state.jump=8;state.ground=false;state.landing=true
  cue('jump')
  }
- function move(dt,{yaw,pitch,x,y,speed,cruise,roll,side,active}){
+ function move(dt,{yaw,pitch,viewYaw,viewPitch,x,y,speed,cruise,roll,side,active}){
  state.impact=Math.max(0,state.impact-dt)
  if(cruise>0&&(state.ground||state.landing)){
  liftOff(.56)
@@ -88,7 +88,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  const surface=floor(pos,pos.y+.5)
  const input=Math.min(1,Math.hypot(x,y))
  clock+=dt
- // Hover uses both axes in the suit frame. Free look never rotates these axes.
+ // Use the view basis only in hover. Keep the suit heading for powered flight.
  const amount=Math.max(0,(input-.055)/.945)
  const reverse=onFoot?T.MathUtils.smoothstep(-y,0,.45*Math.max(input,.01)):0
  const hover=low&&!state.landing&&!onFoot
@@ -118,6 +118,9 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  }
  }else if(slow){
  if(hover){
+ const horizontal=Math.cos(viewPitch)
+ forward.set(-Math.sin(viewYaw)*horizontal,Math.sin(viewPitch),-Math.cos(viewYaw)*horizontal)
+ right.set(Math.cos(viewYaw),0,-Math.sin(viewYaw))
  pos.addScaledVector(forward,dt*7*pace).addScaledVector(right,dt*7*state.slide)
  }else pos.addScaledVector(forward,dt*pace*(pace<0?3:6.25))
  if(state.jump){
@@ -160,7 +163,7 @@ export function locomotion({pos,lot,separateCars,body,helmet,legs,knees,boots,ar
  }else if(!state.landing)pos.y=Math.max(pos.y,deck+feet+(state.lift>0?0:1.5))
  const dx=pos.x-was.x,dz=pos.z-was.z
  velocity.set(dx,0,dz).multiplyScalar(dt?1/dt:0)
- state.move=velocity.length()
+ state.move=hover?Math.hypot(dx,pos.y-was.y,dz)/dt:velocity.length()
  if(onFoot&&roll<=0)state.step+=Math.min(state.move,6.25)*dt*T.MathUtils.lerp(4.55,2.04,T.MathUtils.smoothstep(state.move,1.8,5.9))
  weight=T.MathUtils.damp(weight,onFoot?Math.min(1,state.move/1.25):0,18,dt)
  shadow.position.set(pos.x,deck+.035,pos.z)

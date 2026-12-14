@@ -53,7 +53,7 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  }
  if(pick)state.pin(pick)
  },
- look(dx,dy){
+ look(dx,dy,hold=false){
  if(state.pinned||!enabled())return
  // Camera deltas are always upright. Clamp the world angle, not the
  // offset from the suit, so looking down still works during a climb.
@@ -62,7 +62,7 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  state.y+=Math.max(-1.25,Math.min(1.29,pitch+dy))-pitch
  state.target=null
  state.free=true
- lookTime=1.15
+ lookTime=hold?Infinity:1.15
  releaseView()
  },
  compensate(dx,dy){

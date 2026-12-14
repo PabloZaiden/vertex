@@ -106,7 +106,11 @@ function blockedAll(p,q,padding=0,contact=null){
  await page.evaluate(({focused,hover})=>{
  const {release,reset,pos,orbit,foes,tick,setCruise}=test
  release();reset();pos.set(0,160,100)
- if(focused)orbit.pin(foes[0])
+ if(focused){
+ if(hover){foes[0].g.position.set(0,180,50);foes[0].stun=foes[0].wait=10}
+ orbit.pin(foes[0])
+ if(hover)for(let i=0;i<45;i++)tick(1/60)
+ }
  if(!hover)setCruise(160)
  tick(1/60)
  },{focused,hover})
@@ -126,7 +130,7 @@ function blockedAll(p,q,padding=0,contact=null){
  throw Error('Camera drag affected flight or flipped camera Y '+JSON.stringify(result))
  return
  }
- if(result.focused!==focused||(hover?(result.z-100)*(down?1:-1)<1||result.pitch!==0||Math.abs(result.alt-160)>.001:(result.alt-160)*sign<1||result.pitch*sign<.12))
+ if(result.focused!==focused||(hover?(result.z-100)*(down?1:-1)<1||result.pitch!==0||(focused?(result.alt-160)*sign<.25:Math.abs(result.alt-160)>.001):(result.alt-160)*sign<1||result.pitch*sign<.12))
  throw Error('Vertical steering '+JSON.stringify({focused,down,drag,climb,hover,result}))
  return result.pitch
  }
@@ -538,10 +542,15 @@ function blockedAll(p,q,padding=0,contact=null){
  device.axes=[0,0,-.65,-.8];run(18)
  check(test.cam.rotation.y>.4&&test.cam.rotation.x>.18,'right stick left and up')
  check(state().yaw===0&&state().pitch===0&&pos.x===0&&pos.y===174,'right stick steered flight')
+ const heldLook=[orbit.x,orbit.y]
+ device.axes.fill(0);run(150)
+ check(Math.abs(orbit.x-heldLook[0])<.001&&Math.abs(orbit.y-heldLook[1])<.001,'right stick recentered after release')
  device.axes=[-.48,.83,.65,.8];run(32)
  check(state().pitch>.35&&state().yaw>.15&&pos.y>176,'left stick pull to climb')
  check(test.cam.rotation.x<-.23&&test.cam.rotation.y<-.2,'right stick down while climbing and turning')
- device.axes.fill(0)
+ const heldCourse=state()
+ device.axes.fill(0);run(12)
+ check(state().yaw===heldCourse.yaw&&state().pitch===heldCourse.pitch,'left stick leveled flight on release')
  run(1,5);check(pad.fire,'missile button')
  run(1,1);check(!pad.fire&&state().roll>0&&!test.pilot.landing,'B / circle dodge')
  run(1,9);check(!state().playing,'pause')
