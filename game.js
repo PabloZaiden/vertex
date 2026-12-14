@@ -490,7 +490,7 @@ throttle.oninput=()=>{setCruise(throttle.value)}
 function reset(){
  throttle.max=270;setCruise(50)
  footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
- shock.visible=false;shockTime=focusTime=0;debris.clear();fragments.reset();motion.reset()
+ shock.visible=false;shockTime=focusTime=0;debris.clear();mantaFX.clear();fragments.reset();motion.reset()
  pulse.reset();director.reset();hostile.clear();pilot.reset();grab.reset()
  for(let a of [foes,fx]){a.forEach(o=>scene.remove(o.g));a.length=0}
  $('contacts').replaceChildren()
@@ -831,7 +831,10 @@ function particles(dt){
 }
 import {choreography,wreckage} from './action.js'
 const motion=choreography({body,arms,legs,knees,helmet,emitters,scene,ports})
-const debris=wreckage(scene,(p,h)=>pilot.floor(p,h))
+import {mantaDamage} from './manta.js'
+const wreckFloor=(p,h)=>pilot.floor(p,h)
+const debris=wreckage(scene,wreckFloor)
+const mantaFX=mantaDamage({scene,smoke:smokeFX,burst,debris,blocked,floor:wreckFloor})
 let focusTime=0
 function openGuard(f){
  f.open=2.6;f.pressure=0;f.wind=0;f.pounce=0;f.stun=.43;f.ready=false
@@ -873,6 +876,7 @@ function hitEnemy(f,amount,close=false,special=false){
  shake=Math.max(shake,feedback.hit(f,damage>=1))
  }
  if(f.h>0){
+ if(f.manta)mantaFX.damage(f,force)
  if(f.type===3&&!f.enraged&&f.h<=f.spec.hp/2){
  f.enraged=true;f.wait=1.25;f.wind=0
  burst(f.g.position,true);shake=.17
@@ -881,7 +885,8 @@ function hitEnemy(f,amount,close=false,special=false){
  burst(f.g.position.clone().addScaledVector(force,-1.42*f.spec.scale),false,close)
  return
  }
- if(f.wings&&f.legs&&pos.distanceTo(f.g.position)<145)debris.scatter(f,force)
+ if(f.manta&&!f.grabbed)mantaFX.down(f,force)
+ else if(f.wings&&f.legs&&pos.distanceTo(f.g.position)<145)debris.scatter(f,force)
  burst(f.g.position,true,close,f.grabbed)
  shake=.18;freeze=close?.106:0
  combo=chain>0?Math.min(combo+1,5):1;chain=8
@@ -911,7 +916,9 @@ const hostile=hostiles({reflectHit(f){openGuard(f);hitEnemy(f,12,false,true)},pi
 const drawRadar=radar($('radar'),$('alert'),$('incoming'))
 const director=attackDirector()
 function shoot(f){
- if(roll<=0&&hostile.fire(f,true))director.fired(time,wave,f,true)
+ if(roll>0||!hostile.fire(f,true))return false
+ director.fired(time,wave,f,true)
+ return true
 }
 import {pulseAttack} from './encounters.js'
 const pulse=pulseAttack({scene,pos,cue,blocked,hurt:receiveHit,avoid:()=>roll>0,
@@ -1297,6 +1304,7 @@ function tick(dt){
  f.cloaked=f.commander===1&&ops.scan<=0&&time%6<3&&f.wind<=0
  if(!f.grabbed)flyEnemy(f,dt,time,pos,blocked,shoot,32)
  // A nearby enemy behind the pilot can engulf the camera at touchdown.
+ if(f.manta)mantaFX.trail(f,dt)
  f.hull.visible=!f.cloaked
  if(footCam>.12&&!f.grabbed){
  toEnemy.subVectors(f.g.position,cam.position)
@@ -1392,7 +1400,7 @@ function tick(dt){
  keys.punch=false
  attack(dt,close?lock:null,close&&firing)
  }
- motion.trace(dt,dash,strikeIndex,cam);debris.update(dt);fragments.update(dt)
+ motion.trace(dt,dash,strikeIndex,cam);debris.update(dt);mantaFX.update(dt);fragments.update(dt)
  if(grab.active)sky.cancel()
  sky.update(dt,firing&&!close&&!dash&&melee<=0,!grab.active&&launching,lock,close)
  keys.trigger=keys.punch=false

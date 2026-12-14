@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## Skybreak · Manta y daño progresivo · 14 de diciembre de 2026
+
+Las Manta de una formación arrancan por lados y alturas alternados. Al cargar despliegan las alas e iluminan los extremos. Tras disparar cruzan durante 1,26 s y cambian de lado. En combate, seguir una Manta intacta y espaciar tres impactos de 3 puntos para revisar los cambios. Con 5 de 8 pierde una cubierta y humea. Con 2 pierde el ala principal del mismo lado, se inclina y reduce su movilidad. El lado se estima desde la posición del jugador. Las etapas dependen de la vida y las piezas no tienen colisiones individuales.
+
+Pasaron npm run build y las nueve pruebas de npm test. Skybreak verifica formación, aviso, pasada, desprendimientos, baja única, choque y reinicio. Se revisaron cinco capturas en primer plano y se comprobó que el servidor local entrega el index.html generado.
+
+La baja es inmediata. Hasta cuatro fuselajes caen con humo y estallan al chocar o desaparecen a los cuatro segundos. Los restos son visuales. Un enemigo agarrado conserva el remate anterior. Sin cambios de controles. Próximo paso en teléfono físico, verificar que la carga se reconozca a distancia sin HUD y medir el costo de varias caídas durante una salva antes de pasar a Reaper.
+
 ## Skybreak · Maniobras y confirmación de impacto · 14 de diciembre de 2026
 
 Jet tiene alerones diferenciales, aerofrenos, timones, flexión amortiguada y escape que responde al empuje. En Jet e Hybrid las compuertas se abren al marcar. Cada salida visual usa el ala correspondiente al momento del disparo. Robot usa los hombros. Los antimisiles muestran destellos celestes y los misiles ámbar. La salida visual converge con el recorrido de colisión en hasta 180 ms. Se conservaron la puntería, el daño y los tiempos. Los impactos a distancia sacuden levemente la cámara, inclinan al rival y muestran una marca breve sobre él. La respuesta nueva respeta la preferencia de movimiento reducido.

@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={hitEnemy,flyEnemy,mantaFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -26,6 +26,31 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await shot('menu')
  await p.tap('#touch');await step(5)
  await shot('jet')
+ await p.evaluate(()=>{
+ const {foes,scene,hitEnemy,flyEnemy,mantaFX,pos}=api
+ const [a,b]=foes.filter(f=>f.manta)
+ if(!b||a.manta.lane===b.manta.lane)throw Error('Manta formation')
+ a.g.position.copy(pos);a.g.position.z-=60
+ const fly=()=>flyEnemy(a,1/60,0,pos,()=>1,()=>true,32)
+ a.wind=.3;fly()
+ if(!a.manta.wings.every(w=>w.signal.visible))throw Error('Manta warning')
+ a.wind=.001;fly()
+ if(!a.manta.pass)throw Error('Manta pass')
+ hitEnemy(a,3)
+ const w=a.manta.broken
+ if(a.h!==5||!w.heat.visible||w.cover.parent!==scene||w.blade.parent!==w.pin)throw Error('Manta cowling')
+ hitEnemy(a,3)
+ if(a.h!==2||w.blade.parent!==scene||b.manta.stage!==0)throw Error('Manta wing')
+ const before=api.kills
+ hitEnemy(a,3);hitEnemy(a,3)
+ if(a.hull.parent!==scene||foes.includes(a)||api.kills!==before+1)throw Error('Manta down')
+ a.hull.position.set(0,0,0);mantaFX.update(.05)
+ if(a.hull.parent)throw Error('Manta crash')
+ hitEnemy(b,12)
+ api.reset();api.step(5)
+ if(b.hull.parent||w.cover.parent||w.blade.parent)throw Error('Manta reset')
+ })
+
  await p.evaluate(()=>{
  const {hero,sky,reset,step}=api
  const parts=name=>hero.getObjectsByProperty('name',name)

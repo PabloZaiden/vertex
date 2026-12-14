@@ -51,6 +51,13 @@ export function aftermath(scene){
  a.age=0;a.duration=(big?2.3:.78)*(.62+random()*.6)
  }
  }
+ function trail(origin,burning){
+ const a=pool[cursor++%count]
+ a.p.copy(origin)
+ a.v.set(random()-.5,1+random(),random()-.5)
+ a.size=(burning?2.75:1.85)*(.8+random()*.4)
+ a.phase=random();a.age=burning?.056:.315;a.duration=burning?1.42:1.12
+ }
  function update(dt){
  let i=0
  for(const a of pool){
@@ -64,5 +71,5 @@ export function aftermath(scene){
  geo.setDrawRange(0,i/3)
  if(i)geo.attributes.position.needsUpdate=geo.attributes.plume.needsUpdate=true
  }
- return {ignite,update,clear(){for(const a of pool)a.age=1;geo.setDrawRange(0,0)}}
+ return {ignite,trail,update,clear(){for(const a of pool)a.age=1;geo.setDrawRange(0,0)}}
 }

@@ -1,3 +1,4 @@
+import {mantaWing,bindManta,steerManta,animateManta} from './manta.js'
 import {bearing,fairing,stencil} from './plating.js'
 import {reaper} from './reaper.js'
 import * as T from 'three'
@@ -124,7 +125,9 @@ function chassis(hull,crawler){
  const pin=group(hull);pin.position.set(side*.79,.88,-.67);pin.rotation.z=angle
  pin.name='vane'
  pin.userData={angle,side}
- const vane=(c,points,z,d)=>shell(pin,side,c,points.map(([x,y])=>[x,y*length]),z,d,.016)
+ const bladeRoot=type===4?group(pin):pin
+ if(type===4)bladeRoot.name='blade'
+ const vane=(c,points,z,d,bone=bladeRoot)=>shell(bone,side,c,points.map(([x,y])=>[x,y*length]),z,d,.016)
  vane(dark,[[-.42,0],[-.37,.56],[.14,1],[.32,.32],[.56,.15]],-.17,.33)
  vane(armor,[[-.48,.04],[-.42,.58],[.14,1.01],[-.085,.41],[-.04,.19]],.158,.11)
  vane(steel,[[.09,.17],[.14,.87],[.46,.43],[.6,.23]],.14,.075)
@@ -133,13 +136,16 @@ function chassis(hull,crawler){
  part(pin,steel,0,.29,.22,.81,.81,.85,ring)
  for(let k=0;k<5;k++)part(pin,steel,-side*.25,.56+.139*k,.301,.277,.056,.073,new T.BoxGeometry()).rotation.z=-side*.43
  if(type===4){
- vane(armor,[[.282,.17],[.746,.231],[1.051,.751],[.608,.573]],-.141,.241)
- vane(steel,[[.538,.277],[.714,.3],[.966,.693],[.77,.537]],.098,.051)
- vane(trim,[[.766,.426],[.99,.682],[.813,.566]],.162,.027)
+ vane(armor,[[.282,.17],[.746,.231],[1.051,.751],[.608,.573]],-.141,.241,pin)
+ vane(steel,[[.538,.277],[.714,.3],[.966,.693],[.77,.537]],.098,.051,pin)
+ vane(trim,[[.766,.426],[.99,.682],[.813,.566]],.162,.027,pin)
  for(let k=0;k<6;k++)part(pin,0x93a4b6,side*.531,1.186+.143*k,.184,.216,.052,.061,new T.BoxGeometry()).rotation.z=-side*.51
  }
+ if(type===4){
+ combinePanels(bladeRoot)
+ mantaWing(pin,side,{group,part,shell,glow,combinePanels,stencil})
+ }
  combinePanels(pin)
- if(type===4)stencil(pin,2,.36,-side*.196,1.567,.288,0,0,Math.PI*.5)
  }
  }
  const leg=group(hull);leg.name='leg'+side;leg.position.set(.43*side,-.67,0)
@@ -228,7 +234,9 @@ function chassis(hull,crawler){
  scene.remove(root);warmModels.push(root)
  return root
  })
- return (wave,formation=routes)=>formation.map(([type,x,y,z,length,id])=>{
+ return (wave,formation=routes)=>{
+ let slot=0
+ return formation.map(([type,x,y,z,length,id])=>{
  const g=templates[type].clone(),base=types[type]
  const level=Math.min(12,wave-1)
  const spec={...base,pace:base.pace+level*.95,damage:base.damage+Math.floor(level*.66),delay:base.delay*(1-level*.023)}
@@ -242,9 +250,11 @@ function chassis(hull,crawler){
  legs:[g.getObjectByName('leg-1'),g.getObjectByName('leg1')],
  wings:[g.getObjectByName('wing-1'),g.getObjectByName('wing1')],
  breakTime:0,slip:0,side:id%2?1:-1,wind:0,wait:.62+id%3*.34,stun:0,active:false,aim:new V(),velocity:new V(),screen:new V()}
+ if(type===4)bindManta(f,slot++%2?1:-1)
  g.position.copy(route(f,0))
  return f
  })
+ }
 }
 function route(f,t){
  const p=f.home.clone(),phase=t*.24+f.id*1.75
@@ -269,9 +279,8 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  const closing=T.MathUtils.clamp((dist-distanceGoal)*1.95,-spec.pace*.72,spec.pace)
  desired.copy(direction).multiplyScalar(closing)
  // Crossing passes, circling escorts, and brief retreats between attacks.
- if(f.type===4){
- desired.addScaledVector(side,f.side*28)
- desired.y+=Math.sin(phase*1.24)*14
+ if(f.manta){
+ steerManta(f,phase,dist,desired,direction,side)
  }else if(f.type===5){
  desired.addScaledVector(side,Math.sin(phase)*18)
  desired.y+=Math.cos(phase)*14
@@ -281,8 +290,8 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  desired.addScaledVector(side,f.side*(f.type===2?7:13)+Math.sin(phase)*6)
  desired.y+=Math.cos(phase)*(f.type===1?11:5)
  }
- if(f.wind>0)desired.multiplyScalar(.78)
- if(f.breakTime>0){
+ if(!f.manta&&f.wind>0)desired.multiplyScalar(.78)
+ if(!f.manta&&f.breakTime>0){
  desired.addScaledVector(side,f.side*(fast?45:30))
  desired.y+=f.side*21
  }
@@ -350,7 +359,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  f.hull.rotation.z=Math.sin(time*1.8+f.id)*.11+f.stun*1.45+f.velocity.dot(side)*.014
  f.hull.rotation.x=f.stun*1.17
  const power=f.wind>0?1-f.wind/spec.delay:0
- for(const vane of f.vanes??[]){
+ if(!f.manta)for(const vane of f.vanes??[]){
  const {angle,side}=vane.userData
  vane.rotation.z=angle+side*(.09*Math.sin(phase*2)+power*.42)
  vane.rotation.x=-.13-.011*Math.min(40,f.velocity.length())+.42*power
@@ -375,6 +384,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  f.hull.rotation.z+=f.side*f.recoil*.55
  f.recoil=Math.max(0,f.recoil-dt*1.12)
  }
+ if(f.manta)animateManta(f,dt,phase,power)
  f.hull.position.y=.19*Math.sin(phase*2)
  if(f.sentry){
  f.hull.rotation.x=0;f.hull.rotation.z*=.2
@@ -399,7 +409,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  if(f.wind>0){
  f.wind-=dt
  if(f.wind<=0){
- if(f.type===7){f.pounce=.49;f.aim.copy(pos)}else shoot(f)
+ if(f.type===7){f.pounce=.49;f.aim.copy(pos)}else if(shoot(f)&&f.manta)f.manta.pass=1.26
  f.wait=f.enraged?1.2:2.4
  }
  }

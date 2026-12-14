@@ -121,6 +121,12 @@ export function wreckage(scene,floor){
  const p=pieces.shift()
  scene.remove(p.part)
  }
+ function shed(part,velocity,side){
+ if(pieces.length>=24)release()
+ scene.attach(part)
+ const v=velocity.clone().multiplyScalar(.47).add(new V(side*9,5,-3).applyQuaternion(part.quaternion))
+ pieces.push({part,v,age:0,scale:part.scale.clone(),ground:floor(part.position,part.position.y)+.4})
+ }
  function scatter(f,force){
  f.g.updateMatrixWorld(true)
  const parts=[...f.wings,...f.legs]
@@ -147,5 +153,5 @@ export function wreckage(scene,floor){
  }
  while(pieces.length&&pieces[0].age>=1.3)release()
  }
- return {scatter,update,clear(){while(pieces.length)release()}}
+ return {shed,scatter,update,clear(){while(pieces.length)release()}}
 }
