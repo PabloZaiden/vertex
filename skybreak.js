@@ -1,4 +1,4 @@
-import {forms,rushRange,rushCost} from './forms.js'
+import {forms,rushRange,rushRecovery} from './forms.js'
 import {airLoads,wingRig} from './flightRig.js'
 import {streak} from './streak.js'
 import {bearing,fairing,stencil} from './plating.js'
@@ -344,7 +344,7 @@ export function skybreak(api){
  $('prevForm').textContent=forms[(mode+2)%3].name
  $('hitText').textContent=mode===2?'RUSH':'MISSILES'
  $('hit').classList.toggle('rush',mode===2)
- $('hit').setAttribute('aria-label',mode===2?'Hold to mark a grab and throw':'Missiles')
+ $('hit').setAttribute('aria-label',mode===2?'Mark one target and release to rush':'Missiles')
  }
  let held=false,interval=0,gun=0,round=0
  // Resolve the active form at departure, including a delayed ripple
@@ -494,21 +494,20 @@ export function skybreak(api){
  const {locks}=state
  const canReach=f=>f.h>0&&!f.grabbed&&pos.distanceTo(f.g.position)<=rushRange&&blocked(pos,f.g.position,1)===1
  if(locks.length&&!canReach(locks[0]))locks.length=0
- if(locks[1]&&!canReach(locks[1]))locks.pop()
+
  if(locking){
  interval-=dt
- if(interval<=0&&locks.length<2&&api.canRush()){
- const first=locks[0]
- const options=foes.filter(f=>f.visible&&canReach(f)&&(first?f!==first&&blocked(first.g.position,f.g.position,.68)===1:f.type!==3&&!f.sentry))
+ if(!locks.length&&api.canRush()){
+ const options=foes.filter(f=>f.visible&&canReach(f)&&f.type!==3&&!f.sentry)
  const rank=f=>Math.hypot(f.screen.x,f.screen.y-.18)-(f===orbit.target?3:0)
  options.sort((a,b)=>rank(a)-rank(b))
  if(options.length){
- locks.push(options[0]);interval=.48
+ locks.push(options[0])
  cue('mark',locks.length)
  }
  }
- for(const [i,f] of locks.entries()){
- const label=i?'2 THROW':'1 GRAB'
+ for(const f of locks){
+ const label='RUSH'
  if(f===focus){
  $('enemy').textContent=label+'  ·  '+Math.round(pos.distanceTo(f.g.position))+' m'
  }else{
@@ -518,8 +517,8 @@ export function skybreak(api){
  }
  }
  }else if(held){
- if(locks[0]&&api.canRush()){if(!api.rush(locks[0],locks[1]))api.message('PATH BLOCKED')}
- else api.message(api.energy.value<rushCost?'RESTORE CORE':!api.canRush()?'RUSH UNAVAILABLE':'NO CLEAR GRAB  /  110 M')
+ if(locks[0]&&api.canRush()){if(!api.rush(locks[0]))api.message('PATH BLOCKED')}
+ else api.message(!api.canRush()?'RUSH UNAVAILABLE':'NO CLEAR TARGET  /  110 M')
  cancel()
  }
  }
@@ -592,17 +591,17 @@ export function skybreak(api){
  const struck=target&&fraction===1?target:firstContact(foes,start,end,impact)
  if(struck)hitEnemy(struck,1/6,false,true,impact)
  }
- $('hit').style.setProperty('--core',api.energy.value*.75+'%')
+ $('hit').style.setProperty('--recovery',75*(1-api.rushCooldown()/rushRecovery)+'%')
  $('novaCharge').textContent=String(state.ammo)
  $('nova').style.setProperty('--energy',100*state.ammo/capacity+'%')
  $('nova').classList.toggle('charged',state.ammo>0)
- const status=Math.floor(api.energy.value+1e-8)+'% CORE · '+(state.mode===2?'ROBOT  ·  '+(api.canRush()?locks.length+'/2 RUSH':'RUSH WAIT'):state.form.name+' '+state.ammo+'/'+capacity+' · '+locks.length+' LOCKED')
+ const status=Math.floor(api.energy.value+1e-8)+'% CORE · '+(state.mode===2?'ROBOT  ·  '+(api.canRush()?(locks.length?'RUSH LOCK':'RUSH READY'):api.rushCooldown()>0?'RUSH '+api.rushCooldown().toFixed(1)+' s':'RUSH WAIT'):state.form.name+' '+state.ammo+'/'+capacity+' · '+locks.length+' LOCKED')
  if($('skyStatus').textContent!==status)$('skyStatus').textContent=status
  $('skyStatus').style.setProperty('--charge',api.energy.value+'%')
  $('skyStatus').style.setProperty('--reload',(state.ammo===capacity?100:state.reload/reloadInterval*100)+'%')
  if($('app').classList.contains('usingPad')){
- const text='← '+$('prevForm').textContent+' · '+$('scan').textContent+' →   X / □ '+$('hitText').textContent+'   RB '+(state.mode?'GUN':'BURN')+
- '\nLB ANTI '+state.ammo+' · B / ○ DODGE · A / ✕ '+['WARP','NOVA','GRAB'][state.mode]+' · Y / △ EMP'
+ const text='← '+$('prevForm').textContent+' · '+$('scan').textContent+' →   RB / R1 '+$('hitText').textContent+'   A / ✕ '+(state.mode?'GUN':'BURN')+
+ '\nLB ANTI '+state.ammo+' · B / ○ DODGE · X / □ '+['WARP','NOVA','GRAB'][state.mode]+' · Y / △ EMP'
  if($('padReadout').textContent!==text)$('padReadout').textContent=text
  }
  }

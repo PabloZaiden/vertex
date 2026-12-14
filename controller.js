@@ -93,12 +93,12 @@ export function controller(api){
  if(edge(4))api.anti()
  if(edge(13))api.cycle(1)
  if(edge(12))api.land()
- if(edge(0))state.grabbing=api.special()
+ if(edge(2))state.grabbing=api.special()
  if(edge(3))api.emp()
- if(previous&1&&!held(0)){api.releaseSpecial();state.grabbing=false}
- state.fire=held(5)
- state.hit=held(2)
- if(edge(2))api.trigger()
+ if(previous&4&&!held(2)){api.releaseSpecial();state.grabbing=false}
+ state.fire=held(0)
+ state.hit=held(5)
+ if(edge(5))api.trigger()
  const pressure=i=>held(i)?device.buttons[i].value||1:0
  const change=pressure(7)-pressure(6)
  if(!change||state.grabbing)delta=0

@@ -92,7 +92,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await touch('touchEnd')
  await retry()
  await p.evaluate(()=>{
- const device={mapping:'standard',index:0,axes:[-.9,0,0,0],buttons:{0:{pressed:true}}}
+ const device={mapping:'standard',index:0,axes:[-.9,0,0,0],buttons:{2:{pressed:true}}}
  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[device]})
  for(let i=0;i<60;i++){api.pad.poll(1/60);api.step(1)}
  if(api.grab.phase!=='brace'||api.grab.yaw<.6)throw Error('Gamepad grip aim')

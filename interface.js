@@ -173,10 +173,10 @@ export function mount(){
  @media(max-width:580px),(max-height:340px){#hud #emp{right:5px;bottom:139px;width:54px}}
  @media(max-width:475px){#hud #emp{bottom:195px}}
  #hud #hit.rush{border-color:#ffa34a}
- #hud #hit.rush:after{content:'';height:3px;width:var(--core);max-width:75%;position:absolute;bottom:18%;background:var(--ice)}
+ #hud #hit.rush:after{content:'';height:3px;width:var(--recovery);max-width:75%;position:absolute;bottom:18%;background:var(--ice)}
  #hud #grab,#hud #special{min-height:44px;color:#ffe1a1;border-color:#ffca67bc;background:#19160f99}
  #hud.gripping #grab{opacity:.63;color:#19170d;background:#ffcc7a;text-shadow:none;font-size:8px}
- #hud.gripping :is(#target,#waypoint,#radio,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#prevForm,#scan,#atlas,#pad,#lever,#bossBar,#emp,#cycle,#special,#fire,#hit,#nova,#reverse){visibility:hidden;pointer-events:none}
+ #hud.gripping :is(#skyStatus,#target,#waypoint,#radio,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#prevForm,#scan,#atlas,#pad,#lever,#bossBar,#emp,#cycle,#special,#fire,#hit,#nova,#reverse){visibility:hidden;pointer-events:none}
  #gripMeter{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:#fff;pointer-events:none;text-align:center;font:700 11px monospace;letter-spacing:1.1px;white-space:nowrap;text-shadow:0 1px 4px #000;background:linear-gradient(90deg,transparent,#051523c9 17% 83%,transparent);padding:9px 32px}
  #gripMeter span{display:block;font-size:9px;letter-spacing:.4px;color:#dbf5ff}
  #gripMeter i{display:block;margin:6px auto;width:145px;height:5px;background:linear-gradient(90deg,#91feff var(--charge),#b4f9ff30 0) top/100% 2px,linear-gradient(90deg,#ffc970 var(--hold),transparent 0) bottom/100% 1px;background-repeat:no-repeat}

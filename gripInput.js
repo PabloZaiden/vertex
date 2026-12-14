@@ -38,7 +38,7 @@ export function gripInput(grip,start){
  meter.hidden=grip.rushing||!grip.active||grip.reaching
  if(!meter.hidden){
  const info=grip.info
- const kind=({enemy:'INTERCEPT',wall:'FACADE',roof:'ROOFTOP',ground:'SLAM'})[info?.kind]||'THROW'
+ const kind=grip.throwTarget&&info?.enemy?'THROW AT '+info.enemy.spec.name:({enemy:'INTERCEPT',wall:'FACADE',roof:'ROOFTOP',ground:'SLAM'})[info?.kind]||'THROW'
  meter.style.setProperty('--charge',100*grip.charge+'%')
  meter.style.setProperty('--hold',100*grip.remaining/3.2+'%')
  label.textContent=kind+(info?'  /  '+Math.round(info.distance)+' m':'')+'  ·  '+grip.remaining.toFixed(1)+' s'

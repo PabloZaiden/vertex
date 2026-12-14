@@ -7,7 +7,8 @@ const STEP=1/60,GRAVITY=46,MAX_STEPS=264
 export function throwPath({blocked,foes}){
  const next=new V(),line=new V(),to=new V(),p=new V(),v=new V()
  const contact={normal:new V(),building:null,enemy:null,kind:'',distance:0}
- function advance(from,velocity,owner){
+ function advance(from,velocity,owner,destination=null){
+ if(destination)velocity.subVectors(destination,from).setLength(128)
  next.copy(from).addScaledVector(velocity,STEP)
  next.y-=GRAVITY*STEP*STEP*.5
  velocity.y-=GRAVITY*STEP
@@ -34,15 +35,15 @@ export function throwPath({blocked,foes}){
  from.lerp(next,end)
  return contact.kind?contact:null
  }
- function project(origin,speed,owner,points){
+ function project(origin,speed,owner,points,destination=null){
  p.copy(origin);v.copy(speed)
  points[0].copy(p)
  for(let i=1;i<=MAX_STEPS;i++){
- const result=advance(p,v,owner)
+ const result=advance(p,v,owner,destination)
  if(!(i%3)||result||i===MAX_STEPS)points[Math.ceil(i/3)].copy(p)
  if(result||i===MAX_STEPS){
  contact.distance=origin.distanceTo(p)
- return {count:Math.ceil(i/3)+1,kind:contact.kind,distance:contact.distance}
+ return {count:Math.ceil(i/3)+1,kind:contact.kind,enemy:contact.enemy,distance:contact.distance}
  }
  }
  }

@@ -1,4 +1,4 @@
-import {core,grabCost,rushCost} from './forms.js'
+import {core,grabCost} from './forms.js'
 import {abilities} from './abilities.js'
 const energy=core()
 let cameraScale=1.6
@@ -1471,7 +1471,8 @@ const pilot=locomotion({pos,lot:currentLot,separateCars:traffic.separate,body,he
 }})
 let grabCandidate=null
 const grab=grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blocked,hit:hitEnemy,cue,
- contact(){
+ contact(f,rush){
+ if(rush){shake=.14;cue('boost');return}
  shake=.084;focusTime=.15
  cue('clamp')
  },
@@ -1494,12 +1495,12 @@ const grab=grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blo
  notice=.9
  }})
 function canRush(){
- return sky.mode===2&&energy.value>=rushCost&&grab.ready&&!pilot.landing&&!pilot.ground&&!dash&&roll<=0&&turnTime<=0
+ return sky.mode===2&&grab.rushReady&&!pilot.landing&&!pilot.ground&&!dash&&roll<=0&&turnTime<=0
 }
-function engage(subject,rush=false,second=null){
- const cost=rush?rushCost:grabCost
+function engage(subject,rush=false){
+ const cost=rush?0:grabCost
  if(sky.mode!==2||energy.value<cost)return false
- if(!playing||ops.paused||pilot.landing||pilot.ground||dash||roll>0||turnTime>0||!grab.start(subject,speed,rush,second))return false
+ if(!playing||ops.paused||pilot.landing||pilot.ground||dash||roll>0||turnTime>0||!grab.start(subject,speed,rush))return false
  energy.spend(cost)
  setCruise(0);speed=0
  yaw+=orbit.x;pitch+=orbit.y;orbit.reset(true)
@@ -1508,7 +1509,7 @@ function engage(subject,rush=false,second=null){
 }
 const gripControl=gripInput(grab,()=>engage(grabCandidate))
 import {skybreak} from './skybreak.js'
-const sky=skybreak({recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.048)},energy,canRush,rush:(first,second)=>engage(first,true,second),aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash||!!abilitiesFX.warp,cancelSpecial:()=>abilitiesFX.cancel(),aiming:()=>abilitiesFX.aiming,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.048)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash||!!abilitiesFX.warp,cancelSpecial:()=>abilitiesFX.cancel(),aiming:()=>abilitiesFX.aiming,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 const abilitiesFX=abilities({scene,sky,pos,foes,energy,orbit,
  aimWarp(target){
  // Commit once. The camera can keep tracking after the jet passes.

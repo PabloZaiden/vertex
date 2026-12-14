@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
 const xbox=['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS','↑','↓','←','→']
 const play=['✕','○','□','△','L1','R1','L2','R2','Create','Options','L3','R3','↑','↓','←','→']
-const moves=[[6,'Brake'],[7,'Accelerate'],['left','Steer / move'],['right','Camera'],[10,'Turn 180°'],[11,'Auto focus'],[0,'Warp / Nova / Grab'],[4,'Anti-missiles']]
+const moves=[[6,'Brake'],[7,'Accelerate'],['left','Steer / move'],['right','Camera'],[10,'Turn 180°'],[11,'Auto focus'],[2,'Warp / Nova / Grab'],[4,'Anti-missiles']]
 
 
 function diagram(ps){
@@ -87,9 +87,9 @@ export function padGuide(){
  }).join('')}</div>`
  $('xbox').setAttribute('aria-pressed',String(!ps))
  $('ps').setAttribute('aria-pressed',String(ps))
- const air=[[1,'Dodge'],[5,'Burn / Gun'],[2,'Missiles / Rush'],[3,'EMP'],[12,'Land / launch'],[13,'Next target'],[14,'Prev / next form'],[9,'Pause']]
+ const air=[[1,'Dodge'],[0,'Burn / Gun'],[5,'Missiles / Rush'],[3,'EMP'],[12,'Land / launch'],[13,'Next target'],[14,'Prev / next form'],[9,'Pause']]
  $('padMap').innerHTML=list(moves)+diagram(ps)+list(air)
- panel.querySelector('.padTip').textContent='Warp · Hold ≥ 0.5 s · Flick either stick left or right in Auto Focus · Release to dash'
+ panel.querySelector('.padTip').textContent='Warp · Hold ≥ 0.5 s and flick to switch targets · Robot · Rush closes distance, Grab throws'
  buttons=[...panel.querySelectorAll('[data-key]')]
  sticks=[...panel.querySelectorAll('[data-axis]')]
  }

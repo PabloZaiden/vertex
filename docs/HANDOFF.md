@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## Skybreak · Ataque principal y especial de Robot · 14 de diciembre de 2026
+
+RB/R1 activa Missiles o Rush. A/✕ activa Burn o Gun. X/□ activa Warp, Nova o Grab. La pantalla táctil conserva las ubicaciones y el teclado conserva E, F y H. En los menús se confirma con A/✕.
+
+En Practice → Combat pasar a Robot. Rush marca un solo rival a 110 m como máximo, cuesta 0 CORE, inflige 3 de daño y se recupera en 1,5 s. Se puede encadenar Grab sin esperar esa recuperación. Grab cuesta 24% y empieza a 42 m o menos. Un toque hace un lanzamiento hacia abajo. Mantener sin mover el stick durante medio segundo desde el contacto elige un segundo rival entre los visibles al iniciar el agarre. Mover el stick o arrastrar anula la asistencia y deja apuntar manualmente. La guía calcula el mismo recorrido asistido que el lanzamiento.
+
+Se comprobaron los botones con mando simulado, diagramas y controles táctiles, dos embestidas con RB y CORE vacío contra un Reaper, el impacto único y la combinación con Grab en Chromium. Queda probar con mando físico si la duración de la recuperación permite encadenar demasiadas embestidas contra un mismo rival.
+
 ## Skybreak · Selección de destino de Warp · 14 de diciembre de 2026
 
 En Practice → Combat pasar a Jet y mantener Warp. La carga audiovisual empieza al presionar. Soltar antes de 0,5 s cancela sin gastar CORE. Con Auto Focus siguiendo a un rival, tocar a izquierda o derecha sobre la escena, deslizar desde Warp o mover un stick lateralmente cambia de objetivo. Al soltar, el Jet toma el rumbo hacia la posición elegida en ese instante. Sin objetivo automático se conserva la dirección manual.

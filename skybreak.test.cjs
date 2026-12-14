@@ -270,7 +270,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  if(sky.mode!==2)throw Error('EMP transformed Robot')
  run(15,2);run(-1,2)
  if(sky.mode!==0)throw Error('Gamepad transform')
- run(2,20);run(-1,1)
+ run(5,20);run(-1,1)
  if(sky.ammo>=5)throw Error('Gamepad salvo')
  delete navigator.getGamepads
  })
@@ -401,25 +401,63 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.evaluate(()=>api.hp<100),'Nova self damage')
  await p.evaluate(()=>{api.reset();api.step(10)})
  await p.tap('#scan');await step(35)
+ await p.evaluate(()=>{
+ const {foes,pad,energy,sky,step,grab}=api
+ const reaper=foes.find(f=>f.spec.name==='REAPER')
+ const device={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:{5:{pressed:false}}}
+ Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[device]})
+ function run(n,pressed=false){
+ device.buttons[5].pressed=pressed
+ while(n--){pad.poll(1/60);step(1)}
+ }
+ for(let i=1;i<=2;i++){
+ energy.spend(energy.value)
+ run(1,true);run(32)
+ if(reaper.h!==6-i*3||sky.ammo!==6||pad.fire)throw Error('RB-only rush '+[i,reaper.h,energy.value,grab.phase])
+ if(i===1){
+ run(1,true);run(4)
+ if(reaper.h!==3||grab.busy)throw Error('Rush cooldown ignored')
+ run(60)
+ }
+ }
+ if(api.kills!==1)throw Error('Expected one Rush kill')
+ device.connected=false;run(1);delete navigator.getGamepads
+ api.reset();sky.change(2);step(35)
+ })
  assert.equal(await p.textContent('#hitText'),'RUSH')
  await p.evaluate(()=>{
  const {sky,energy,foes}=api
  if(sky.mode!==2||sky.ammo!==6||energy.value!==100)throw Error('Robot resources')
  for(const f of foes)f.stun=9
  })
+ await p.evaluate(()=>api.energy.spend(100))
  await p.keyboard.down('e');await step(38)
  await shot('rushlock')
  await p.evaluate(()=>{
- const {sky,missiles}=api
- if(sky.locks.length!==2||sky.locks[0]===sky.locks[1]||missiles.available()!==20)throw Error('Two distinct grab marks '+sky.locks.length)
- window.pair=[...sky.locks]
+ const {sky,missiles,energy}=api
+ if(sky.locks.length!==1||energy.value>1||missiles.available()!==20)throw Error('Free single Rush')
+ window.first=sky.locks[0]
+ window.before=first.h
  })
  await p.keyboard.up('e');await step(4)
- assert.ok(await p.evaluate(()=>api.grab.rushing&&api.energy.value>=76&&api.energy.value<77&&api.sky.ammo===6))
- await step(24);await shot('rushgrab')
- await step(90)
+ assert.ok(await p.evaluate(()=>api.grab.rushing&&api.sky.ammo===6))
+ await step(24);await shot('rushhit')
  await p.evaluate(()=>{
- if(window.pair.some(f=>f.h>0)||api.grab.busy||api.missiles.available()!==20)throw Error('Rush failed to hit both targets')
+ const {energy,grab,pos}=api
+ if(first.h!==before-3||first.grabbed||grab.busy||grab.rushReady||pos.distanceTo(first.g.position)>10)throw Error('Rush impact '+[first.h,before,grab.busy,pos.distanceTo(first.g.position)])
+ energy.recover(90)
+ })
+ await step(2)
+ await p.keyboard.down('h');await step(60)
+ await shot('rushgrab')
+ await p.evaluate(()=>{
+ if(!api.grab.throwTarget||api.energy.value<76||api.energy.value>78)throw Error('Grab follow-up '+[api.grab.phase,api.energy.value])
+ window.second=api.grab.throwTarget
+ if(api.grab.info.enemy!==second||api.grab.info.distance>110)throw Error('Assisted throw preview')
+ })
+ await p.keyboard.up('h');await step(100)
+ await p.evaluate(()=>{
+ if(first.h>0||second.h>0||api.grab.busy||api.missiles.available()!==20)throw Error('Grab failed to hit both targets')
  const {sky,reset,energy,step}=api
  reset()
  sky.ammo=11

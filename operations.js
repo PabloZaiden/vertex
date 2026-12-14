@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id)
 const drills={
  squad:'Face all five enemy types. Watch their wings before they strike. Eclipse shifts gears at half health.',
  flight:'Explore without enemies. Cycle through Jet, Hybrid and Robot. Land on a street or rooftop and launch again.',
- combat:'Three moving targets. Switch to Robot and hold Rush to mark two. Release to grab the first and throw it at the second.',
+ combat:'Robot uses Rush to close in for free. Hold Grab to target a second rival, drag to aim manually and release to throw.',
  defense:'Face waves of one, two and three missiles. Tap Anti on amber or Dodge when the diamond turns red.'
 }
 export function operations(api){

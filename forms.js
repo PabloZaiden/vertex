@@ -5,7 +5,7 @@ export const forms=[
  {name:'HYBRID',speed:135,turn:1.21,hover:10,rack:20,dodge:1,recovery:1.48},
  {name:'ROBOT',speed:90,turn:2.04,hover:8,rack:6,dodge:1.4,recovery:.94}
 ]
-export const grabCost=12,rushCost=24,rushRange=110
+export const grabCost=24,rushRange=110,rushRecovery=1.5
 export const coreCost={warp:100,nova:100,emp:75,burn:10}
 export function core(){
  let value=50

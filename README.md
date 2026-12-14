@@ -7,14 +7,14 @@
 | Action | Touch | Xbox / PlayStation | Keyboard |
 | --- | --- | --- | --- |
 | Choose another form | Tap its name | D-pad left / right | 1 Jet, 2 Hybrid, 3 Robot, G cycles |
-| Afterburner in Jet, gun in Hybrid and Robot | Burn / Gun | RB / R1 | F |
-| Hold Warp in Jet, aim Nova in Hybrid, release to fire | Warp / Nova | A / ✕ | H |
+| Afterburner in Jet, gun in Hybrid and Robot | Burn / Gun | A / ✕ | F |
+| Hold Warp in Jet, aim Nova in Hybrid, release to fire | Warp / Nova | X / □ | H |
 | Jam nearby enemies and break missile locks | EMP | Y / △ | V |
 | Next target | Next | D-pad down | N |
 | Land, abort or launch | Land / Abort / Launch | D-pad up | L |
-| Grab in airborne Robot within 42 m, release to throw | Grab | A / ✕ | H |
-| Hold to lock, release to launch in Jet or Hybrid | Missiles | X / □ | E |
-| Mark one or two rivals and release in airborne Robot | Rush | X / □ | E |
+| Grab in airborne Robot within 42 m, release to throw | Grab | X / □ | H |
+| Hold to lock, release to launch in Jet or Hybrid | Missiles | RB / R1 | E |
+| Rush one rival in airborne Robot | Rush | RB / R1 | E |
 | Toggle auto focus | Focus | Right stick click | T |
 | Dodge | Dodge | B / ○ | Q |
 | Intercept incoming missiles | Anti | LB / L1 | R |
@@ -33,7 +33,9 @@ Each diamond above your aircraft counts down a three-second threat. Tap **Anti**
 
 Approach in **Jet**, switch to **Hybrid** for a full salvo, then switch back to escape. Hybrid turns more slowly and can hover. Hybrid and Robot both carry a gun. Six hits cost one health point. Robot keeps its faster gun even at close range. Its camera sits closest to the pilot, Hybrid uses a medium view and Jet gets the widest chase view.
 
-**Rush** works in airborne Robot within 110 m. Hold to mark the first visible rival. Release for a downward slam or keep holding for about half a second to mark a second target. Release to charge, grab the first rival and throw it at the second. Cover can interrupt the throw. Eclipse can be the second target only. For a manual throw within 42 m, hold **Grab**, aim with a drag, either stick or WASD and release.
+**Rush** closes distance in airborne Robot. Hold to mark one visible rival within 110 m, then release to ram it for 3 damage. Rush is free and takes 1.5 seconds to recover. You can use Grab immediately after contact.
+
+**Grab** costs 24% CORE and requires a rival within 42 m. Tap for a downward slam. Hold still for half a second after contact to target a second visible rival within 110 m of the first. Release to throw one into the other. Drag, use either stick or press WASD to override the assist and aim manually. Cover can interrupt the throw. Eclipse can be the second target only.
 
 ### Shared CORE
 
@@ -44,7 +46,8 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 | Jet Afterburner | 10% per second | Hold Burn for up to 400 km/h with wider turns. Release to resume cruise. |
 | Jet Warp | 100% | Charging and slow motion start on press. Release before 0.5 seconds to cancel for free. With Auto Focus tracking, tap either side of the view, slide across Warp or flick either stick left or right (A/D on keyboard) to cycle targets. Release to dash toward the selected position at 1,200 km/h for 1.5 seconds. Without a tracked Auto Focus target, steer manually. Break locks and damage enemies you pass through. |
 | Hybrid Nova | 100% | Hold to preview a 100 m blast around a visible target within 220 m. Red means you are in range of your own blast. Release to launch. Damage falls with distance. |
-| Robot Grab / Rush | 12% / 24% | Hold Grab to aim a manual throw or use Rush to mark up to two targets. |
+| Robot Rush | 0% | Close in and hit one rival. |
+| Robot Grab | 24% | Slam, throw manually or hold for an assisted throw. |
 | EMP in any form | 75% | Within 120 m, silence enemy weapons and slow enemies to one third speed for five seconds. Incoming missiles caught in the pulse lose their lock. |
 
 ## Play
@@ -80,7 +83,7 @@ Open **Controller** from the title or pause screen to see the live Xbox or PlayS
 All four drills support Jet, Hybrid and Robot. Tap one of the two other forms to switch directly. The button at the top restarts the current drill.
 
 - [Flight](https://pablozaiden.github.io/vertex/?practice=flight) starts in Jet with no enemies. Try a high-speed pass, transform into Hybrid to hover, then land in Robot.
-- [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Tap Robot, hold Rush until both marks appear, then release.
+- [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Choose Robot, tap Rush, then hold Grab until the second target appears and release.
 - [Defense](https://pablozaiden.github.io/vertex/?practice=defense) starts in Hybrid. Nearby attackers take turns firing volleys of one, two and three missiles. Stay within range, watch the diamonds and practice Anti and Dodge.
 - **Squad** starts in Hybrid against Reaper, Wasp, Sentinel, Manta and Eclipse together. Open Practice and select Squad to replay the same formation without reinforcements.
 
