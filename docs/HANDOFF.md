@@ -4,13 +4,15 @@
 
 Skybreak abre por defecto. La prioridad es el combate por oleadas con transformación. La campaña anterior queda en Legacy con sus partidas guardadas. Las notas anteriores sobre progresión y campaña pasan a segundo plano.
 
-Jet llega a 270 km/h y marca más rápido. A 205 km/h puede cortar la persecución. Hybrid llega a 160, se mueve en hover a 14 m/s y recupera el esquive en 0,85 s. Robot llega a 90 y a corta distancia cambia Gun por Punch. En vuelo permite agarrar con Grab, H o A / ✕ y lanzar al soltar. Los tres tienen giro evasivo completo, diez misiles con recarga individual de un segundo y ocho cargas de flares que se recuperan cada 1,25 s.
+Jet llega a 270 km/h y marca más rápido. A 205 km/h puede cortar la persecución. Hybrid llega a 160, se mueve en hover a 14 m/s y recupera el esquive en 0,85 s. Robot llega a 90 y a corta distancia cambia Gun por Punch. En vuelo permite agarrar con Grab, H o A / ✕ y lanzar al soltar. Los tres tienen giro evasivo completo, veinte misiles con recarga individual de un segundo y ocho cargas de flares que se recuperan cada 1,25 s.
 
-Focus activa búsqueda automática y vuelve a adquirir objetivos visibles. Mientras sigue a un blanco invierte el eje vertical del joystick táctil. Missiles reparte las marcas incluso con foco automático. Para concentrarlas, tocar un enemigo directamente. Los anillos animados indican la cantidad asignada.
+Focus activa búsqueda automática y vuelve a adquirir objetivos visibles. Mientras sigue a un blanco invierte el eje vertical del joystick táctil. Missiles reparte las marcas incluso con foco automático. Para concentrarlas, tocar un enemigo directamente. Los anillos animados indican la cantidad asignada. Con blancos visibles y el cargador lleno se adquieren veinte marcas en menos de tres segundos. Una salva múltiple sobre un blanco mantiene el seguimiento incluso durante su esquive. Los edificios siguen bloqueando la trayectoria.
+
+La cámara de Jet se alejó un 22 %. Los rombos sobre el piloto pasan de ámbar a rojo al lanzamiento, a celeste durante la intercepción y parpadean si hace falta esquivar. Cada control táctil conserva su propio dedo. Probar el gesto de mantener el stick al soltar Missiles en Safari y Chrome móviles.
 
 La zona de vuelo triplica cada dimensión horizontal. La bahía incorpora distritos de geometría simplificada con colisiones. El aterrizaje sigue limitado a la ciudad central. Próximo paso en celular y mando físicos, evaluar la transición automática entre Gun y Punch, el tiempo entre ataques y el costo gráfico de los distritos.
 
-Pasaron `npm run build` y las diez pruebas de `npm test`, incluido el HTML compilado en Chromium. Se verificaron diez marcas sobre ocho enemigos, foco individual, recarga, flares y mando simulado. Se probó también la recuperación de foco, escape a 205 km/h, golpe y agarre del Robot. Se separaron las colisiones de la bahía por modo. La prueba de giro con sensor simulado falló una vez y pasó al repetir combat.test.cjs por separado y continuar en serie.
+Pasaron `npm run build`, `npm test` y la repetición de `node skybreak.test.cjs` con el aviso de Dodge ajustado. Pruebas en Chromium con veinte marcas a 30 FPS en las tres formas, veinte impactos sobre un blanco móvil sin obstáculos, tres intercepciones simultáneas y esquive de emergencia. Se simularon dos dedos y se inyectó el evento de soltar el segundo puntero. Falta comprobar el gesto en hardware real.
 
 ## Historial anterior
 

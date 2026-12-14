@@ -58,7 +58,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  }
  const sign=f.side||1
  const bend=new V(sign*9,7+4*(f.id%3),sign*7).applyQuaternion(f.g.quaternion)
- Object.assign(s,{source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:3,evaded:false})
+ Object.assign(s,{flare:null,source:f,returning:false,victim:null,start,bend,damage:f.spec.damage,t:3,life:3,evaded:false})
  s.g.position.copy(start);s.g.quaternion.copy(f.g.quaternion)
  s.tail.visible=true;scene.add(s.g)
  s.history.forEach(v=>v.copy(start));shots.push(s)
@@ -90,6 +90,12 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  for(const s of [...shots]){
  const prev=s.g.position.clone()
  s.t-=dt
+ if(s.flare&&!s.evaded){
+ s.flare.elapsed+=dt
+ if(s.flare.elapsed>=s.flare.duration&&s.t>0){
+ burst(prev);drop(s);cue('confirm');continue
+ }
+ }
  const n=Math.min(1,1-s.t/s.life)
  if(s.zone){
  warning.opacity=.68+.29*Math.sin(n*n*47)

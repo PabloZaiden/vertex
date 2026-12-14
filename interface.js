@@ -10,7 +10,7 @@ export function mount(){
  <div id="drills" role="group" aria-label="Practice drill" hidden>
  <button data-drill="movement">Movement</button><button data-drill="focus">Target Focus</button><button data-drill="grip">Air Grab</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
- <div id="skyStatus" hidden></div>
+ <div id="skyLocks" hidden aria-label="Incoming locks"></div><div id="skyStatus" hidden></div>
  <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>
  <button id="objective" hidden></button>
  <button id="atlas" aria-label="Open map and hangar">MAP</button>
@@ -31,6 +31,12 @@ export function mount(){
  style.textContent=`
  #menu #modes #gameModes button{font-size:clamp(10px,2.95vw,12px);padding-inline:3px}
  #menu #modes [data-mode=sky][aria-pressed=false]{color:#ffd18e}
+ #skyLocks{position:absolute;transform:translate(-50%,-46px);display:flex;gap:6px;pointer-events:none;z-index:3}
+ #skyLocks i{width:10px;height:10px;transform:rotate(45deg);border:2px solid currentColor;color:#ff463d;background:#220815af;box-shadow:0 0 3px #14070a,inset 0 0 0 1px #280c10}
+ #skyLocks .pending{color:#ffc44d;border-style:dashed}
+ #skyLocks .cover{color:#56faff}
+ #skyLocks .urgent{background:#ff3329;animation:skyUrgent .16s infinite alternate}
+ @keyframes skyUrgent{to{scale:1.35;color:white}}
  #skyStatus{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font:bold 11px monospace;letter-spacing:.7px;color:#ffdfa0;background:#031429ca;padding:6px 9px;white-space:pre;pointer-events:none}
  #skyStatus:after{content:'';position:absolute;bottom:0;left:0;height:2px;background:var(--ice);width:var(--reload)}
  .sky #hud #fire[hidden]+#hit{right:4px}

@@ -1,5 +1,6 @@
 import * as T from 'three'
 const V=T.Vector3
+export const salvoCapacity=20
 const steps=7
 // Reuse a small pool of animated projectiles and fading ribbons.
 export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
@@ -53,13 +54,13 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  ages.setX(cursor,0)
  cursor=(cursor+1)%ages.count
  }
- const pool=Array.from({length:10},()=>{
+ const pool=Array.from({length:salvoCapacity},()=>{
  const model=template.clone(),trail=new T.Mesh(new T.PlaneGeometry(1,1,1,steps-1),trailMat)
  trail.frustumCulled=false;model.visible=trail.visible=false
  scene.add(model,trail)
  return {model,trail,path:Array.from({length:steps},()=>new V()),active:false}
  })
- function launch(start,finish,target,side,power,delay=0,socket=null){
+ function launch(start,finish,target,side,power,delay=0,socket=null,marked=0){
  const item=pool.find(o=>!o.active)
  if(!item)return false
  const span=start.distanceTo(finish)
@@ -73,7 +74,7 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  // Keep the arc inside a clear street when flying between facades.
  const mid=start.clone().lerp(finish,.5).add(arc)
  if(blocked(start,mid)<1||blocked(mid,finish)<1)arc.multiplyScalar(.12)
- Object.assign(item,{active:true,delay,socket,start,finish,target,arc,power,lost:false,age:0,fade:0,duration:T.MathUtils.clamp(span/112,.19,1.12)})
+ Object.assign(item,{active:true,marked,delay,socket,start,finish,target,arc,power,lost:false,age:0,fade:0,duration:T.MathUtils.clamp(span/112,.19,1.12)})
  item.model.position.copy(start);item.model.visible=item.trail.visible=delay===0
  item.path.forEach(v=>v.copy(start))
  return true
@@ -104,7 +105,7 @@ export function comets({scene,glow,blocked,hitEnemy,burst,strike}){
  if(model.visible){
  o.age+=dt
  const t=Math.min(1,o.age/o.duration)
- if(target&&target.h>0&&(t<.69||target.type!==4&&target.type!==5||target.breakTime<=0&&!o.lost)){
+ if(target&&target.h>0&&(o.marked>1||t<(o.marked?.93:.69)||target.type!==4&&target.type!==5||target.breakTime<=0&&!o.lost)){
  o.finish.copy(target.g.position)
  }else if(target&&t>=.69)o.lost=true
  const p=o.start.clone().lerp(o.finish,t).addScaledVector(o.arc,4*t*(1-t))

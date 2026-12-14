@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code=fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
@@ -26,19 +26,62 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await shot('menu')
  await p.tap('#touch');await step(5)
  await shot('jet')
+ const session=await p.context().newCDPSession(p)
+ const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+ async function point(selector,id,dx=0){
+ const b=await p.locator(selector).boundingBox()
+ return {id,x:b.x+b.width/2+dx,y:b.y+b.height/2}
+ }
+ const steering=await point('#pad',1,12),salvo=await point('#hit',2)
+ await touch('touchStart',[steering])
+ await touch('touchStart',[steering,salvo])
+ await step(20)
+ assert.ok(await p.evaluate(()=>api.sky.locks.length>1&&api.yaw()<-.025))
+ await p.evaluate(()=>document.getElementById("hit").dispatchEvent(new PointerEvent("pointerup",{pointerId:api.pointers.get("hit"),pointerType:"touch"})))
+ await step(3)
+ assert.ok(await p.evaluate(()=>api.sky.ammo<20&&api.pointers.has("pad")&&api.yaw()<-.03),'Second finger release')
+ await touch('touchEnd',[])
+ await p.evaluate(()=>{
+ const {reset,step,sky,foes,pos}=api
+ for(let mode=0;mode<3;mode++){
+ reset();sky.change(mode);step(2)
+ for(const [i,f] of foes.entries()){
+ f.g.position.copy(pos);f.g.position.z-=100;f.g.position.x+=i*4
+ f.visible=true;f.screen.set(0,0,0)
+ }
+ let frames=0
+ while(sky.locks.length<20&&frames<90){sky.update(1/30,false,true,null,false);frames++}
+ const counts=foes.map(f=>sky.locks.filter(l=>l===f).length)
+ if(sky.locks.length!==20||Math.max(...counts)-Math.min(...counts)>1)throw Error('30 fps salvo '+mode+' '+counts)
+ }
+ reset();step(4)
+ const agile=foes.find(f=>f.type===4)
+ agile.h=100;agile.visible=true;agile.breakTime=5
+ agile.g.position.copy(pos);agile.g.position.z-=90
+ api.orbit.pin(agile)
+ for(let i=0;i<90;i++)sky.update(1/30,false,true,null,false)
+ sky.update(1/30,false,false,null,false)
+ for(let i=0;i<110;i++){
+ agile.g.position.x+=.7
+ api.missiles.update(1/60,api.cam)
+ }
+ if(agile.h!==40)throw Error('Expected 20 hits on moving target, hp '+agile.h)
+ reset();step(4)
+ })
+
  assert.equal(await p.isVisible('#fire'),false)
  await p.tap('#focus');await step(2)
  assert.ok(await p.evaluate(()=>api.orbit.auto&&api.orbit.pinned))
  await p.evaluate(()=>{api.stick(0,1);api.step(5)})
  assert.ok(await p.evaluate(()=>api.pitch()<0))
  await p.evaluate(()=>{api.release();api.reset();api.step(4);api.orbit.toggle()})
- await p.keyboard.down('e');await step(76)
+ await p.keyboard.down('e');await step(131)
  await shot('lock')
  const count=await p.evaluate(()=>[api.foes.length,api.sky.locks.length,new Set(api.sky.locks).size])
  console.log('Formation and locks',count)
- assert.ok(count[0]>=6&&count[1]===10&&count[2]>1)
+ assert.ok(count[0]>=6&&count[1]===20&&count[2]>1)
  assert.equal(await p.textContent('#hitText'),'MISSILES')
- assert.ok(await p.evaluate(()=>api.orbit.auto&&api.sky.locks.every(f=>api.sky.locks.filter(x=>x===f).length<=2)))
+ assert.ok(await p.evaluate(()=>api.orbit.auto&&new Set(api.sky.locks).size===api.foes.length))
  await p.keyboard.up('e');await step(1)
  assert.deepEqual(await p.evaluate(()=>[api.sky.ammo,api.missiles.available()]),[0,0])
  await step(14);await shot('ripple')
@@ -56,7 +99,12 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  orbit.pin(f);hostile.fire(f,true);hostile.fire(foes[1],true);hostile.fire(foes[2],true)
  })
  await p.tap('#nova');await step(3)
- assert.ok(await p.evaluate(()=>api.sky.flares===7&&api.shots.length===3&&api.shots.every(s=>s.evaded)))
+ assert.ok(await p.evaluate(()=>api.sky.flares===7&&api.shots.length===3&&api.shots.every(s=>s.flare&&!s.evaded)))
+ assert.equal(await p.locator('#dodge.ready').count(),0)
+ assert.equal(await p.locator('#skyLocks .cover').count(),3)
+ await step(10);await shot('intercept')
+ await step(22)
+ assert.ok(await p.evaluate(()=>!api.shots.some(s=>s.flare)))
  await p.keyboard.down('e');await step(60)
  assert.ok(await p.evaluate(()=>api.sky.locks.length>5&&api.sky.locks.every(f=>f===api.orbit.target)))
  await step(14)
@@ -72,12 +120,16 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  const f=foes[0];f.g.position.copy(pos);f.g.position.z-=50
  f.h=20;f.spec.hp=20;hostile.fire(f,true)
  })
+ await p.evaluate(()=>{api.shots[0].t=.14;api.sky.deploy();api.step(1)})
+ assert.equal(await p.locator('#dodge.ready').count(),1)
+ assert.equal(await p.locator('#skyLocks .urgent').count(),1)
  await p.tap('#dodge');await step(2)
- assert.ok(await p.evaluate(()=>api.shots.every(s=>s.evaded)&&api.sky.flare===0))
+ assert.ok(await p.isHidden('#skyLocks'))
+ assert.ok(await p.evaluate(()=>api.shots.every(s=>s.evaded)&&api.sky.flares===7))
  await step(55)
  await p.evaluate(()=>{const {foes,pos,orbit}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=55;orbit.pin(foes[0]);api.step(24)})
  await p.keyboard.down('f');await step(26);await p.keyboard.up('f')
- assert.ok(await p.evaluate(()=>api.foes[0].h<18&&api.sky.ammo===10),'Gun should hit without spending missiles')
+ assert.ok(await p.evaluate(()=>api.foes[0].h<18&&api.sky.ammo===20),'Gun should hit without spending missiles')
  await p.evaluate(()=>{
  const {pad,step,sky}=api
  const device={index:0,connected:true,mapping:'standard',id:'test',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({value:0,pressed:false}))}
@@ -89,7 +141,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  run(-1,1);run(3,2);run(-1,2)
  if(sky.mode!==0)throw Error('Gamepad transform')
  run(2,20);run(-1,1)
- if(sky.ammo>=10)throw Error('Gamepad salvo')
+ if(sky.ammo>=20)throw Error('Gamepad salvo')
  delete navigator.getGamepads
  })
  await p.evaluate(()=>{

@@ -16,7 +16,9 @@
 
 **Auto focus** tracks a visible enemy and searches again after losing it. While tracking, the touch stick reverses vertical input. Camera drag keeps its normal direction. Tap an enemy directly to concentrate a salvo on it.
 
-Hold **Missiles** to spread up to ten missiles across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. One missile reloads per second. Eight flare charges regenerate one at a time every 1.25 seconds. Each use diverts incoming missiles and only spends a charge when threatened.
+Hold **Missiles** to spread up to 20 missiles in under three seconds across visible enemies, even during auto focus. Pulsing rings count the missiles assigned to each enemy. Release to fire in sequence. One missile reloads per second. Eight flare charges regenerate one at a time every 1.25 seconds. Each charge sends a flare after every unclaimed incoming missile. Flares need time to reach the target. Use Dodge if a warning flashes red.
+
+Small diamonds above your aircraft show incoming locks. Amber means an enemy is locking on, red means a missile is airborne, and cyan means a flare is on its way. The diamond disappears when the threat is gone. Hold the stick with one thumb and Missiles with the other. Release Missiles to fire while you continue steering.
 
 - **Jet** reaches 270 km/h, marks targets fastest and can outrun pursuit above three-quarter throttle. Use missiles for passing attacks.
 - **Hybrid** reaches 160 km/h, strafes at up to 14 m/s and recovers from dodges fastest. Keep firing the gun even at close range.

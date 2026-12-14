@@ -533,7 +533,9 @@ function read(){
  ax=values[0];ay=values[1]
  $('dot').style.transform='translate('+ax*51+'px,'+(-ay*31)+'px)'
 }
+const pointers=new Map()
 function release(){
+ pointers.clear()
  sky.cancel()
  pad.clear()
  gripControl.cancel()
@@ -629,14 +631,47 @@ function pause(){
 }
 $('pause').onclick=pause
 document.onvisibilitychange=()=>{if(document.hidden)pause()}
-for(let id of ['fire','hit','pad']){
+// A second finger can operate any other control without stealing the first.
+for(const id of ['fire','hit','pad','throttle']){
  const el=$(id)
- el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[id]=true;if(id==='fire')keys.trigger=true;if(id==='hit')keys.punch=true;if(id==='pad'){drag=e.pointerId;el.onpointermove(e)}}
- el.onpointermove=e=>{if(id==='pad'&&drag===e.pointerId){
- let b=el.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.max(31,Math.hypot(x,y))
+ el.onpointerdown=e=>{
+ if(e.button!==0||pointers.has(id)||id==='throttle'&&e.pointerType!=='touch')return
+ e.preventDefault()
+ pointers.set(id,e.pointerId)
+ el.setPointerCapture(e.pointerId)
+ keys[id]=true
+ if(id==='fire')keys.trigger=true
+ if(id==='hit')keys.punch=true
+ if(id==='pad')drag=e.pointerId
+ el.onpointermove(e)
+ }
+ el.onpointermove=e=>{
+ if(pointers.get(id)!==e.pointerId)return
+ if(id==='throttle'){
+ const rect=el.getBoundingClientRect()
+ ops.auto=false
+ setCruise(Math.round(clamp((rect.bottom-e.clientY-19)/(rect.height-38),0,1)*Number(el.max)/5)*5)
+ }
+ if(id!=='pad')return
+ const b=el.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.max(31,Math.hypot(x,y))
  jx=x/l;jy=-y/l;$('stick').style.transform='translate('+jx*31+'px,'+-jy*31+'px)'
- }}
- el.onlostpointercapture=()=>{keys[id]=false;if(id==='pad'){drag=null;jx=jy=0;$('stick').style.transform=''}}
+ }
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
+ if(pointers.get(id)!==e.pointerId)return
+ pointers.delete(id);keys[id]=false
+ if(id==='pad'){drag=null;jx=jy=0;$('stick').style.transform=''}
+ if(id==='hit'&&ops.sky&&e.type!=='pointerup'){keys.punch=false;sky.cancel()}
+ }
+}
+// Mobile browsers may suppress the second finger's compatibility click.
+for(const id of ['scan','jump','stance']){
+ const el=$(id)
+ el.onpointerdown=e=>{
+ if(e.button===0){e.preventDefault();el.click()}
+ }
+ el.addEventListener('click',e=>{
+ if(e.detail)e.stopImmediatePropagation()
+ },true)
 }
 window.onkeydown=e=>{
  if(playing&&(e.code==='KeyM'||(ops.paused&&e.code==='Escape'))){ops.paused?ops.close():ops.open();return}
@@ -907,7 +942,7 @@ function hitEnemy(f,amount,close=false,special=false){
  }
  if(f.wings&&f.legs&&pos.distanceTo(f.g.position)<145)debris.scatter(f,force)
  burst(f.g.position,true,close,f.grabbed)
- shake=.18;freeze=close?.106:.035
+ shake=.18;freeze=close?.106:ops.sky?0:.035
  combo=chain>0?Math.min(combo+1,5):1;chain=8
  const reward=(100+f.type*100+(close?100:0))*combo
  points+=reward;kills++
@@ -955,13 +990,14 @@ function receiveHit(amount){
 }
 function incoming(dt){
  hostile.update(dt,pos,cam,receiveHit)
+ const dodgeNow=ops.sky&&sky.threats()
  pulse.update(dt,foes,shots.length>0||novaAge<1)
  const danger=drawRadar(pos,yaw+orbit.x,foes,shots,orbit.target||previous,time,orbit.x)
  if(pulse.eta>0){
  $('alert').textContent='PULSE  /  '+(pulse.eta<.68?'DODGE NOW':pulse.eta.toFixed(1)+' s')
  $('alert').classList.toggle('urgent',pulse.eta<.68)
  }else if(canReturn())$('alert').textContent=(pad.active?'PUNCH TO RETURN  /  ':'TAP RETURN  /  ')+shots[0].t.toFixed(1)+' s'
- $('dodge').classList.toggle('ready',(danger||pulse.eta>0&&pulse.eta<.68)&&recovery<=0)
+ $('dodge').classList.toggle('ready',((ops.sky?dodgeNow:danger)||pulse.eta>0&&pulse.eta<.68)&&recovery<=0)
 }
 
 function dodge(){
@@ -1156,7 +1192,7 @@ function view(orient=true){
  off.add(frameShift)
  // Follow the smaller suit closer at street level, with room to see the road.
  off.multiplyScalar(1-.16*precision-.17*footCam-.09*rush)
- if(ops.sky)off.multiplyScalar(1.14)
+ if(ops.sky)off.multiplyScalar(sky.mode===0?1.39:1.14)
  // Swing to a three-quarter view to reveal both hands and the landing point.
  const hold=grab.camera
  if(hold>.001){
