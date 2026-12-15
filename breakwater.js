@@ -1,3 +1,4 @@
+import {detailLevels} from './bayDetail.js'
 import {architecturalMaterials} from './bayFinishes.js'
 import rockURL from './assets/basalt.webp'
 import {coastalAir} from './bayAir.js'
@@ -12,7 +13,7 @@ import {waterfront} from './bayArchitecture.js'
 
 const $=id=>document.getElementById(id),clamp=T.MathUtils.clamp
 export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,release,controls}){
- const scene=new T.Scene(),lens=new T.PerspectiveCamera(59,1,.14,9000)
+ const scene=new T.Scene(),lens=new T.PerspectiveCamera(59,1,.28,9000)
  const finishes=architecturalMaterials()
  const sky=new T.TextureLoader().load(skyURL)
  const basalt=new T.TextureLoader().load(rockURL)
@@ -23,13 +24,21 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  scene.fog=new T.FogExp2(0x84919c,.00041)
  const light=new T.DirectionalLight(0xffd49a,5.4)
  light.castShadow=true
- light.shadow.mapSize.set(4096,4096)
- Object.assign(light.shadow.camera,{left:-140,right:140,top:140,bottom:-140,near:1,far:1000})
+ // Avoid a 16 megapixel depth pass on memory-constrained touch devices.
+ const mobile=matchMedia('(pointer: coarse)').matches
+ const shadowSize=mobile?1792:4096,radius=mobile?98:140
+ light.shadow.autoUpdate=!mobile
+ let shadowTime=-Infinity
+ light.shadow.mapSize.set(shadowSize,shadowSize)
+ Object.assign(light.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:1000})
  light.shadow.camera.updateProjectionMatrix()
  light.shadow.normalBias=.025;light.shadow.bias=-.000035
  scene.add(light,light.target,new T.HemisphereLight(0xe5f4ff,0x647589,1.21))
  const sun=new T.Vector3(-.89,.29,-1).normalize()
- let air,render,kit,sea,city,active=false,free=false,clean=false,time=0
+ // Snap the shadow projection in light space to prevent sub-texel drift.
+ const right=new T.Vector3(sun.z,0,-sun.x).normalize(),up=new T.Vector3().crossVectors(sun,right)
+ const texel=2*radius/light.shadow.mapSize.x
+ let tiles,air,render,kit,sea,city,active=false,free=false,clean=false,time=0
  const manager=T.DefaultLoadingManager
  manager.itemStart('Breakwater')
  new GLTFLoader().parse(model.buffer.slice(model.byteOffset,model.byteOffset+model.byteLength),'',file=>{
@@ -41,10 +50,11 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  if(city||!kit)return
  let seed=42
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- render=film(renderer)
+ render=film(renderer,mobile)
  sea=skyAndSea(scene,sky,asphalt,pos)
- terrain(scene,basalt,rand)
- city=waterfront(scene,kit,rand,finishes)
+ const detail=detailLevels(scene,sea.mirrorCamera)
+ tiles=terrain(scene,basalt,rand,detail)
+ city=waterfront(scene,kit,rand,finishes,detail)
  air=coastalAir(scene,rand)
  }
  const panel=$('bayTools'),screen=$('bayScreen')
@@ -116,8 +126,11 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  }
  screen.onlostpointercapture=e=>drag.delete(e.pointerId)
  screen.onwheel=e=>lens.translateZ(clamp(e.deltaY,-120,120)*.11)
- function draw(dt,yaw,speed){
+ let warmed=false
+ function invalidate(){sea?.invalidate();shadowTime=-Infinity}
+ function draw(dt,yaw,speed,probe,pitch){
  if(!city)return
+ if(!warmed)warmRear()
  time+=dt
  const eye=free?lens:cam
  if(free){
@@ -132,12 +145,64 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  lens.position.y=clamp(lens.position.y,1.1,1550)
  lens.aspect=cam.aspect;lens.updateProjectionMatrix()
  }
+ // Most casters are static. Keep the light and shadow matrix together
+ // between updates. Refresh sooner near the ground and on camera jumps.
+ const low=eye.position.y<20||Math.abs(eye.position.y-54)<12
+ const stationary=eye.position.distanceToSquared(light.target.position)<.04
+ const refresh=stationary?.2:low?.035:.08
+ if(!mobile||time<shadowTime||time-shadowTime>=refresh||eye.position.distanceToSquared(light.target.position)>64){
+ light.shadow.needsUpdate=true
+ shadowTime=time
  light.target.position.copy(eye.position)
- light.position.copy(eye.position).addScaledVector(sun,475)
+ for(const axis of [right,up]){
+ const offset=eye.position.dot(axis)
+ light.target.position.addScaledVector(axis,Math.round(offset/texel)*texel-offset)
+ }
+ light.position.copy(light.target.position).addScaledVector(sun,475)
+ }
  city.update(time)
  air(time,eye)
- sea(time,eye,yaw,free?0:speed)
- render(scene,eye)
+ probe?.scene(eye,pos,yaw,pitch,speed,free)
+ sea(time,eye,yaw,free?0:speed,probe)
+ sea.prepare(renderer,eye)
+ render(scene,eye,probe)
+ }
+ // Upload the far shore and compile its materials before the first turn.
+ function warmRear(){
+ const rear=cam.clone()
+ rear.position.set(0,4,435)
+ rear.rotation.set(0,Math.PI,0)
+ rear.fov=74;rear.updateProjectionMatrix()
+ const target=new T.WebGLRenderTarget(4,4),previous=renderer.getRenderTarget()
+ // First sight of an instanced district uploads its entire transforms and
+ // tint buffers. Upload them here, drawing only one example of each batch.
+ const selectDetail=scene.onBeforeRender,batches=[]
+ scene.onBeforeRender=()=>{}
+ scene.traverseVisible(mesh=>{
+ if(!mesh.isInstancedMesh)return
+ batches.push([mesh,mesh.count,mesh.frustumCulled,mesh.boundingSphere])
+ mesh.count=Math.min(1,mesh.count)
+ mesh.frustumCulled=false
+ })
+ try{
+ sea(0,rear,Math.PI,0)
+ light.shadow.needsUpdate=true
+ renderer.setRenderTarget(target)
+ for(const tile of tiles)tile.frustumCulled=false
+ renderer.render(scene,rear)
+ warmed=true
+ invalidate()
+ }finally{
+ scene.onBeforeRender=selectDetail
+ for(const [mesh,count,culled,bounds] of batches){
+ mesh.count=count;mesh.frustumCulled=culled
+ // Bounds computed with the temporary count must never be used in flight.
+ mesh.boundingSphere=bounds
+ }
+ for(const tile of tiles)tile.frustumCulled=true
+ renderer.setRenderTarget(previous)
+ target.dispose()
+ }
  }
  function floor(p,limit=Infinity){
  let h=Math.max(0,ground(p.x,p.z))
@@ -155,5 +220,5 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  if(Math.abs(Math.abs(p.z)-z)<5.5||y>41&&y<48&&Math.abs(p.z)<24)p.x=x+Math.sign(old.x-x||1)*8.6
  }
  }
- return {select,draw,floor,separate,get active(){return active},get free(){return free}}
+ return {invalidate,warmRear,select,draw,floor,separate,get active(){return active},get free(){return free}}
 }

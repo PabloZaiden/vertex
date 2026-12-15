@@ -2,7 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Formed sheet metal and corner castings are separate from the locking gear.
-export function cargoKit(finishes){
+export function cargoKit(finishes,detail){
  const shell=[],gear=[]
  function part(collection,x,y,z,w,h,d,color=0xffffff){
  const g=new T.BoxGeometry(w,h,d).translate(x,y,z)
@@ -62,6 +62,7 @@ export function cargoKit(finishes){
  for(let i=0;i<50;i++)ctx.fillRect(14+i*4,353,i%3+1,54)
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const label=new T.MeshStandardMaterial({map,alphaTest:.38,roughness:.74})
+ const shellFar=new T.BoxGeometry(12.1,2.62,2.45)
  return (parent,data,aboard)=>{
  const wall=new T.InstancedMesh(painted,paint,data.length)
  const hinges=new T.InstancedMesh(hardware,hardwareMat,data.length)
@@ -74,5 +75,8 @@ export function cargoKit(finishes){
  })
  wall.castShadow=wall.receiveShadow=hinges.receiveShadow=signs.receiveShadow=true
  parent.add(wall,hinges,signs)
+ detail(wall,[[132,shellFar,finishes.hull]])
+ detail(hinges,[[114,null]])
+ detail(signs,[[96,null]])
  }
 }

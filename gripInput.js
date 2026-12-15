@@ -1,3 +1,4 @@
+import {hudText,hudHidden} from './hudValues.js'
 // Capture the original finger. Moving across another HUD button must never
 // fire it, and interruption must never be mistaken for a deliberate throw.
 export function gripInput(grip,start){
@@ -32,10 +33,10 @@ export function gripInput(grip,start){
  if(rx||ry)grip.aim(rx,-ry)
  else grip.aim(lx,-ly)
  }else if(key)grip.aim(+!!keys.KeyD- +!!keys.KeyA,+!!keys.KeyW- +!!keys.KeyS)
- el.hidden=grip.rushing||!grip.active&&!canGrab
- el.textContent=grip.active?'RELEASE':'GRAB'
+ hudHidden(el,grip.rushing||!grip.active&&!canGrab)
+ hudText(el,grip.active?'RELEASE':'GRAB')
  hud.classList.toggle('gripping',grip.active)
- meter.hidden=grip.rushing||!grip.active||grip.reaching
+ hudHidden(meter,grip.rushing||!grip.active||grip.reaching)
  if(!meter.hidden){
  const info=grip.info
  const kind=grip.throwTarget&&info?.enemy?'THROW AT '+info.enemy.spec.name:({enemy:'INTERCEPT',wall:'FACADE',roof:'ROOFTOP',ground:'SLAM'})[info?.kind]||'THROW'

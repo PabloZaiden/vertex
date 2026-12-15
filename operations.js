@@ -49,8 +49,8 @@ export function operations(api){
  describe()
  }
  function update(time){
+ if(data.drill==='bay'){if($('mission').textContent!=='BREAKWATER BAY')$('mission').textContent='BREAKWATER BAY';return}
  env.update({time,pos})
- if(data.drill==='bay'){$('mission').textContent='BREAKWATER BAY';return}
  if(!data.drill)return
  $('mission').textContent='PRACTICE  /  '+data.drill.toUpperCase()
  if(data.drill==='flight')return

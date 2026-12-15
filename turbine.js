@@ -152,6 +152,18 @@ export function turbine(ctx){
  const field=play('field',0,1,0,0,0,true)
  const strain=play('strain',0,1,0,0,0,true)
  let gripping=false,lastWarning=-Infinity
+ // Schedule only meaningful changes. Web Audio keeps following the last
+ // target autonomously, including while the pilot holds a constant speed.
+ function drive(layer,level,pitch,time,now){
+ if(layer.targetLevel===undefined||Math.abs(level-layer.targetLevel)>.0001||level===0&&layer.targetLevel!==0){
+ layer.level.gain.setTargetAtTime(level,now,time)
+ layer.targetLevel=level
+ }
+ if(layer.targetPitch===undefined||Math.abs(pitch-layer.targetPitch)>.0005){
+ layer.source.playbackRate.setTargetAtTime(pitch,now,time)
+ layer.targetPitch=pitch
+ }
+ }
  function update(running,speed,turn,grip,boost=0,charge=0){
  const now=ctx.currentTime
  if(muted===running){
@@ -159,22 +171,17 @@ export function turbine(ctx){
  output.gain.setTargetAtTime(running?.84:0,now,.012)
  if(!running)for(const src of active)src.stop(now+.05)
  }
- if(!running){gripping=false;field.level.gain.value=0;strain.level.gain.value=0;return}
+ if(!running){gripping=false;drive(field,0,.68,.012,now);drive(strain,0,.69,.012,now);return}
  const v=Math.min(1,Math.max(0,speed/62))
  const drag=charge?.56+.44*charge:0
  const held=grip?.phase==='brace'||grip?.phase==='drive'
  const load=held?grip.charge:0
  if(gripping&&!held&&grip?.phase==='idle')play('vent',.14,1.18)
  gripping=held
- for(const [layer,level,pitch,time] of [
- [field,charge? .17+.46*charge:0,.68+.68*charge,.048],
- [wind,(.012+.147*v+.058*boost+.028*Math.abs(turn))*(1-.83*drag),(.56+.58*v)*(1-.77*drag),.066],
- [core,.033+.16*v+.09*boost,(.63+.68*v+.12*boost)*(1-.76*drag),.085],
- [strain,held?.072+.138*load:0,.69+.62*load,held?.048:.021]
- ]){
- layer.level.gain.setTargetAtTime(level,now,time)
- layer.source.playbackRate.setTargetAtTime(pitch,now,time)
- }
+ drive(field,charge? .17+.46*charge:0,.68+.68*charge,.048,now)
+ drive(wind,(.012+.147*v+.058*boost+.028*Math.abs(turn))*(1-.83*drag),(.56+.58*v)*(1-.77*drag),.066,now)
+ drive(core,.033+.16*v+.09*boost,(.63+.68*v+.12*boost)*(1-.76*drag),.085,now)
+ drive(strain,held?.072+.138*load:0,.69+.62*load,held?.048:.021,now)
  }
  // Each group leaves a short direct transient followed by a receding tail.
  // With twenty launches the last group still starts in the final 110 ms.

@@ -25,7 +25,7 @@ export function ground(x,z){
  const top=max(48*lip-12,-14+cliffs,rock,-12+smooth(island+(h-1)*.09,0,.13)*29)
  return top+(min(top,49)-top)*apron*(1-smooth(abs(x),630,725))
 }
-export function terrain(scene,basalt,rand){
+export function terrain(scene,basalt,rand,detail){
  const geo=new T.PlaneGeometry(2,2,504,504).rotateX(-Math.PI/2)
  const p=geo.attributes.position,colors=new T.BufferAttribute(new Float32Array(p.count*3),3)
  const c=new T.Color(),stone=new T.Color(0x535152),pine=new T.Color(0x244331),snow=new T.Color(0xebe9e0)
@@ -62,7 +62,32 @@ export function terrain(scene,basalt,rand){
  diffuseColor.rgb*=clamp(.21+1.55*n+.68*f,.38,1.6);
  `)
  }
- const land=new T.Mesh(geo,mat);land.receiveShadow=true;land.castShadow=true;scene.add(land)
+ // Copy border normals from the continuous surface. Closed water
+ // covers every triangle below the minimum wave trough.
+ const span=72,tiles=[]
+ for(let z=0;z<504;z+=span)for(let x=0;x<504;x+=span){
+ const tile=new T.BufferGeometry(),indices=[],bounds=new T.Box3(),v=new T.Vector3()
+ for(let j=z;j<z+span;j++)for(let i=x;i<x+span;i++){
+ const a=j*505+i,b=a+505
+ if(Math.max(p.getY(a),p.getY(a+1),p.getY(b),p.getY(b+1))< -1)continue
+ indices.push(a,b,a+1,b,b+1,a+1)
+ }
+ if(!indices.length)continue
+ // Keep indices local and 16-bit even in the outermost sectors.
+ const vertices=[...new Set(indices)],local=new Map()
+ vertices.forEach((i,j)=>{
+ local.set(i,j)
+ bounds.expandByPoint(v.fromBufferAttribute(p,i))
+ })
+ for(const key of ['position','normal','color']){
+ const attr=new T.BufferAttribute(new Float32Array(vertices.length*3),3)
+ vertices.forEach((i,j)=>attr.copyAt(j,geo.attributes[key],i))
+ tile.setAttribute(key,attr)
+ }
+ tile.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
+ tile.setIndex(new T.BufferAttribute(Uint16Array.from(indices,i=>local.get(i)),1))
+ const land=new T.Mesh(tile,mat);land.receiveShadow=true;land.castShadow=true;scene.add(land);tiles.push(land)
+ }
  // Radial tiers of textured boughs share a central trunk.
  const leaves=[],tex=[]
  for(let i=0;i<24;i++){
@@ -108,7 +133,30 @@ export function terrain(scene,basalt,rand){
  trees.setMatrixAt(j,m.makeScale(s*.31,s,s*.31).setPosition(x,h+s*.4,z))
  trees.setColorAt(j++,c.setHex(rand()<.6?0x284530:0x63713b).multiplyScalar(.42+.62*rand()))
  }
- trees.count=trunks.count=j;trees.castShadow=trees.receiveShadow=true;districts(scene,trees);districts(scene,trunks)
+ trees.count=trunks.count=j;trees.castShadow=trees.receiveShadow=true
+ const reduced=crown.clone(),ids=[]
+ for(let i=0;i<24;i+=3)for(let v=0;v<6;v++)ids.push(i*6+v)
+ reduced.setIndex(ids)
+ // At long range a crossed silhouette retains the foliage coverage.
+ const far=new T.BufferGeometry(),xyz=[],uv=[]
+ for(const a of [0,Math.PI/2])for(const [x,y] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+ xyz.push((x-.5)*Math.cos(a)*1.8,y-.44,(x-.5)*Math.sin(a)*1.8)
+ uv.push(x,y)
+ }
+ far.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ far.setAttribute('uv',new T.Float32BufferAttribute(uv,2));far.computeVertexNormals()
+ const silhouette=document.createElement('canvas');silhouette.width=128;silhouette.height=256
+ const ctx=silhouette.getContext('2d')
+ ctx.fillStyle='#867353';ctx.fillRect(62,11,4,245)
+ for(let i=0;i<38;i++){
+ const t=i/38,w=7+56*t
+ ctx.fillStyle=i%2?'#bec29d':'#85966e'
+ ctx.beginPath();ctx.moveTo(64,220*t)
+ ctx.lineTo(64-w,240*t+12);ctx.lineTo(64,230*t+8);ctx.lineTo(64+w,248*t+8);ctx.fill()
+ }
+ const distant=new T.MeshBasicMaterial({map:new T.CanvasTexture(silhouette),side:T.DoubleSide,alphaTest:.35})
+ districts(scene,trees,detail,[[1050,reduced],[1750,far,distant]])
+ districts(scene,trunks,detail,[[740,null]])
  const boulder=new T.IcosahedronGeometry(1,2)
  const points=boulder.attributes.position
  for(let i=0;i<points.count;i++){
@@ -136,16 +184,17 @@ export function terrain(scene,basalt,rand){
  rocks.setMatrixAt(j,object.matrix)
  rocks.setColorAt(j++,c.setHex(0x918779).multiplyScalar(.31+rand()*.65))
  }
- rocks.count=j;rocks.castShadow=rocks.receiveShadow=true;districts(scene,rocks)
+ rocks.count=j;rocks.castShadow=rocks.receiveShadow=true;districts(scene,rocks,detail,[[200,new T.IcosahedronGeometry(.98,1)],[470,new T.IcosahedronGeometry(.98,0)],[1150,new T.OctahedronGeometry(1.08)]],96)
+ return tiles
 }
 
 // Local bounds let each camera and the moving shadow pass see only the
-// relevant pieces of the coastline. Keep the same geometry at every range.
-function districts(scene,mesh){
+// relevant pieces of the coastline. Choose detail per district.
+function districts(scene,mesh,detail,tiers,cell=192){
  const groups=new Map(),matrix=new T.Matrix4(),tint=new T.Color()
  for(let i=0;i<mesh.count;i++){
  mesh.getMatrixAt(i,matrix)
- const key=Math.floor(matrix.elements[12]/192)+','+Math.floor(matrix.elements[14]/192)
+ const key=Math.floor(matrix.elements[12]/cell)+','+Math.floor(matrix.elements[14]/cell)
  if(!groups.has(key))groups.set(key,[])
  groups.get(key).push(i)
  }
@@ -157,6 +206,6 @@ function districts(scene,mesh){
  })
  patch.castShadow=mesh.castShadow
  patch.receiveShadow=mesh.receiveShadow
- scene.add(patch)
+ scene.add(patch);detail(patch,tiers)
  }
 }

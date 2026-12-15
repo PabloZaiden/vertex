@@ -2,8 +2,8 @@ import {foliage} from './bayGrove.js'
 import {cargoKit} from './bayCargo.js'
 import * as T from 'three'
 const V=T.Vector3
-export function waterfront(scene,kit,rand,finishes){
- const batches=new Map(),solid=[],cars=[],ships=[]
+export function waterfront(scene,kit,rand,finishes,detail){
+ const batches=new Map(),solid=[],ships=[]
  const silver=0xb4b7b4,steel=0x394751,red=0xaf3621,ink=0x202d34,white=0xdad7ca
  const unit=new T.BoxGeometry(),rod=new T.CylinderGeometry(.5,.5,1,9)
  const axis=new V(0,1,0),q=new T.Quaternion(),v=new V()
@@ -416,7 +416,7 @@ export function waterfront(scene,kit,rand,finishes){
  box(0xffeab6,x,44,z,6,1.7,1,true)
  }
  }
- const stack=cargoKit(finishes)
+ const stack=cargoKit(finishes,detail)
  for(let i=0;i<6;i++){
  const center=-530-i*108
  stack(scene,cargo.filter(row=>Math.abs(row[2]-center)<54),false)
@@ -464,11 +464,21 @@ export function waterfront(scene,kit,rand,finishes){
  rig.traverse(o=>{if(o.isMesh)o.receiveShadow=o.castShadow=true})
  return rig
  }
- const models=[white,0x284157,0x721f14,ink,0x949797].map(saloon)
- for(let i=0;i<36;i++){
- const car=models[i%models.length].clone()
- scene.add(car);cars.push(car)
+ // Each moving part is shared by all cars. Only the body and roof vary in color.
+ const paints=[white,0x284157,0x721f14,ink,0x949797],fleetSize=36
+ const carMatrix=new T.Matrix4(),partMatrix=new T.Matrix4()
+ const traffic=saloon(white).children.map((part,index)=>{
+ part.updateMatrix()
+ const batch=new T.InstancedMesh(part.geometry,part.material,fleetSize)
+ batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ if(index===0||index===2){
+ for(let i=0;i<fleetSize;i++)batch.setColorAt(i,new T.Color(paints[i%paints.length]))
  }
+ batch.castShadow=batch.receiveShadow=true
+ batch.boundingSphere=new T.Sphere(new V(0,55,0),604)
+ scene.add(batch)
+ return {batch,local:part.matrix}
+ })
  mobile(ships,[[ink,0,1,6,23,8,92],[red,0,.3,6,23.3,2,92],[white,0,14,30,24,2,13],[ink,0,15.6,30,22,1.4,12],[white,0,16.6,30,24,.6,13],[red,6,15,44,4,9,6],[steel,6,20,44,4,2,6],[white,0,9,32,21,11,16],[steel,0,18,32,.8,16,.8]],3)
  const bow=new T.Shape()
  bow.moveTo(-11.5,40);bow.quadraticCurveTo(-10,55,0,61);bow.quadraticCurveTo(10,55,11.5,40);bow.closePath()
@@ -544,6 +554,9 @@ export function waterfront(scene,kit,rand,finishes){
  ship.rotation.y=Math.PI
  ship.add(new T.Mesh(prow,ship.children[0].material))
  }
+ const slim=new T.CylinderGeometry(.5,.5,1,4,1,true)
+ const simpleLeaves=new T.IcosahedronGeometry(.88,0)
+ const green=new T.MeshStandardMaterial({color:0x98a35b,roughness:1})
  // Give the renderer local bounds for each district, including the mirror camera.
  for(const {geo,lit,items:all} of batches.values()){
  const material=lit?new T.MeshBasicMaterial():assigned.get(geo)||finishes.metal
@@ -554,16 +567,29 @@ export function waterfront(scene,kit,rand,finishes){
  cells.get(key).push(item)
  }
  for(const items of cells.values()){
+ // Sort once so a range change only adjusts instance count. Long rails
+ // and cables retain a larger budget than bolts of the same thickness.
+ for(const item of items){
+ const e=item[1].elements
+ const dims=[0,4,8].map(i=>Math.hypot(e[i],e[i+1],e[i+2])).sort((a,b)=>b-a)
+ item[2]=Math.max(95,Math.min(dims[1]*1650,Math.sqrt(dims[0]*dims[1])*610))
+ }
+ items.sort((a,b)=>b[2]-a[2])
  const group=new T.InstancedMesh(geo,material,items.length)
  items.forEach(([c,m],i)=>{group.setMatrixAt(i,m);group.setColorAt(i,new T.Color(c))})
  group.receiveShadow=true;group.castShadow=!lit;scene.add(group)
+ const tiers=geo===rod?[[145,slim]]:geo===canopy?[[420,simpleLeaves,green]]:[]
+ if(!lit)detail(group,tiers,Float32Array.from(items,item=>item[2]))
  }
  }
  return {solid,update(t){
- cars.forEach((car,i)=>{
+ for(let i=0;i<fleetSize;i++){
  const s=i%2?1:-1
- car.position.set(s*((Math.floor(i/6)*200+i%6*97+t*(15+i%3*3))%1200-600),54,s*(2+i%3*4));car.rotation.y=s<0?Math.PI:0
- })
+ const x=s*((Math.floor(i/6)*200+i%6*97+t*(15+i%3*3))%1200-600)
+ carMatrix.makeRotationY(s<0?Math.PI:0).setPosition(x,54,s*(2+i%3*4))
+ for(const {batch,local} of traffic)batch.setMatrixAt(i,partMatrix.multiplyMatrices(carMatrix,local))
+ }
+ for(const {batch} of traffic)batch.instanceMatrix.needsUpdate=true
  ships.forEach((ship,i)=>ship.position.set(136+i*112,Math.sin(t+i)*.23,((i*535+t*4)%2200)-1320))
  }}
 }

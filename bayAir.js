@@ -21,7 +21,7 @@ export function coastalAir(scene,rand){
  }`
  function translucent(geometry,body){
  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
- side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{time},
+ side:T.DoubleSide,forceSinglePass:true,transparent:true,depthWrite:false,uniforms:{time},
  vertexShader:`varying vec2 st;
  void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:turbulence+`void main(){
@@ -56,14 +56,15 @@ export function coastalAir(scene,rand){
  fall(-270,35,43,4,15)
  fall(276,39,42,10,22)
  fall(282,42,43,3,23)
- const vapor=[]
+ const vapor=[],mistQuad=new T.PlaneGeometry(1,1)
  function mist(x,y,z,w,h,alpha){
- const plane=translucent(new T.PlaneGeometry(w,h),`
+ const plane=translucent(mistQuad,`
  vec2 p=st*2.-1.;
  float n=fractal(st*vec2(7.,3.)-vec2(time*.045,time*.016));
  float feather=1.-smoothstep(.12,1.,dot(p,p));
  gl_FragColor=vec4(.55,.63,.67,${alpha.toFixed(3)}*feather*smoothstep(.24,.79,n));
  `)
+ plane.scale.set(w,h,1)
  plane.position.set(x,y,z)
  vapor.push(plane)
  }

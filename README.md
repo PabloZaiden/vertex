@@ -5,6 +5,10 @@
 **Skybreak** opens by default. Fight waves of moving enemies in a transforming aircraft. Switch from Jet for speed to Hybrid for level hover or Robot for close combat and landing.
 
 **Explore → Breakwater Bay** (`?explore=bay`) opens a flight without enemies. Use **Camera** (B) to leave the aircraft and **Pilot** (B) to resume. Drag to look and use WASD to move, Shift to accelerate, Space to rise and left Ctrl to descend. On touch, drag on the left to move and on the right to look. Both controller sticks work in free camera. **View** (P) cycles twelve viewpoints. After the first six, inspect the quay, cargo stacks, warehouse, roofs, tower gardens and waterfalls up close. **Hide UI** (U) clears the frame. Double tap or press U to restore it.
+Open `?explore=bay&perf=1` and use **Save debug** after a slowdown to share or download the last two minutes of active flight as JSON. The recording stays in memory until you save it or reload. It includes in-game movement, render counts, timings and window events. GPU duration is sampled only when the browser exposes a timer. Missing timings are null.
+
+With `?explore=bay&perf=1`, the live readout shows average FPS, mean frame time and 95th percentile frame time over 1.5-second windows. JS+GL measures the time spent in the game loop including WebGL submission and any synchronous stalls. It does not measure GPU completion. Compare View 2 on the same screen after the first few seconds. Run `npm run bench:bay` for a separate Chromium render benchmark of the panorama, cargo and roofs. Each view gets one warm-up and three timed frames with a GPU readback. Use `node bay.test.cjs --idle` to check for redundant audio scheduling, HUD mutations and resource growth during 270 simulated seconds at zero throttle with rasterization disabled. Use `node bay.test.cjs --turn` to compare resource counts in straight flight, a double reversal and a left turn at the bridge with drawing stubbed out. Set `BAY_CAPTURE` to a file prefix to save screenshots outside the timed interval.
+
 
 | Action | Touch | Xbox / PlayStation | Keyboard |
 | --- | --- | --- | --- |

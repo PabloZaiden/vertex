@@ -1,5 +1,5 @@
 // Wait for submitted WebGL work without blocking the UI thread.
-function gpuReady(gl){
+export function gpuReady(gl){
  const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
  gl.flush()
  if(!fence){gl.finish();return Promise.resolve()}

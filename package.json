@@ -6,6 +6,7 @@
   "scripts": {
     "start": "http-server . -a 127.0.0.1 -c-1 -d false --no-dotfiles",
     "test": "node motion.test.mjs && node display.test.cjs && node encounters.test.mjs && node audio.test.cjs && node movement.test.cjs && node skybreak.test.cjs && node combat.test.cjs && node grapple.test.cjs && node capital.test.cjs && node bay.test.cjs && node check.cjs",
+    "bench:bay": "node bay.test.cjs --bench",
     "build": "node build.cjs"
   },
   "keywords": [],

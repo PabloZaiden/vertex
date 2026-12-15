@@ -71,6 +71,9 @@ export function skyAndSea(scene,panorama,grain,pos){
  varying vec4 mirror;
  varying float crest;
  void swell(vec2 dir,float k,float a,float speed){
+ // Fade each wavelength before the expanding grid undersamples it.
+ float cell=uv.x;
+ a*=1.-smoothstep(.85,2.45,k*cell);
  float phase=dot(dir,p.xz)*k+clock*speed;
  p.y+=a*sin(phase);
  n.xz-=dir*k*a*cos(phase);
@@ -109,8 +112,12 @@ export function skyAndSea(scene,panorama,grain,pos){
  vec2 chop=(texture2D(grain,uv*.23+clock*.007).rg-texture2D(grain,uv.yx*.31-clock*.011).rg);
  vec2 ripple=mix(n.xz,chop*.49,smoothstep(12.,105.,d))+slope*(.59+wash);
  vec2 small=texture2D(wind,p.xz*.076+clock*vec2(.016,.053)).rg-.5;
- vec2 large=texture2D(wind,p.xz*.013-clock*vec2(.004,.019)).rg-.5;
- ripple+=small*.72+large*.55;
+ // Break up tiling in the aerial view with a slower, oblique swell.
+ vec2 swellUV=mat2(.28,.96,-.96,.28)*p.xz*.0026;
+ vec2 swellSlope=texture2D(wind,swellUV+clock*vec2(.002,-.003)).rg-.5;
+ vec2 broad=mat2(.8,.6,-.6,.8)*p.xz+6.*swellSlope;
+ vec2 large=texture2D(wind,broad*.013-clock*vec2(.004,.019)).rg-.5;
+ ripple+=small*.72+large*.55+swellSlope*mix(.04,.23,smoothstep(15.,220.,d));
  for(int i=0;i<3;i++){
  float trail=mod(float(i)*535.+clock*4.,2200.)-1267.-p.z;
  float width=abs(p.x-136.-float(i)*112.);
@@ -140,21 +147,67 @@ export function skyAndSea(scene,panorama,grain,pos){
  #include <colorspace_fragment>
  }` }
  const geo=new T.PlaneGeometry(2,2,320,320),attr=geo.attributes.position
- const warp=v=>v*(23+5200*Math.abs(v)**3)
- for(let i=0;i<attr.count;i++)attr.setXY(i,warp(attr.getX(i)),warp(attr.getY(i)))
- const water=new Reflector(geo,{textureWidth:1536,textureHeight:864,multisample:0,shader})
+ // Exponential spacing keeps wave crests resolved beyond the aircraft.
+ const warp=v=>12*Math.sinh(v*6.77)
+ for(let i=0;i<attr.count;i++){
+ const x=attr.getX(i),y=attr.getY(i)
+ geo.attributes.uv.setX(i,12*6.77/160*Math.cosh(6.77*Math.max(Math.abs(x),Math.abs(y))))
+ attr.setXY(i,warp(x),warp(y))
+ }
+ const water=new Reflector(geo,{textureWidth:960,textureHeight:540,multisample:0,shader})
  water.rotation.x=-Math.PI/2;water.frustumCulled=false;water.renderOrder=1
  const uniforms=water.material.uniforms
  uniforms.wind.value=windMap();uniforms.grain.value=grain;uniforms.pilot.value=pos
  scene.add(water)
  const spray=downwash(scene,pos)
- return (t,camera,yaw,speed)=>{
+ // Reproject the last reflection during steady flight. Keep the original
+ // world-to-mirror projection even though the grid follows the camera.
+ const reflect=water.onBeforeRender,origin=new T.Vector3(),orientation=new T.Quaternion()
+ const projection=new T.Matrix4(),inverse=new T.Matrix4()
+ let probe,reflectedAt=-Infinity,zoom,aspect
+ const maxTravel=6,maxTurn=Math.cos(T.MathUtils.degToRad(3)/2)
+ // Finish the offscreen pass before opening the multisampled scene target.
+ // Switching targets mid-draw can force tile stores and reloads on mobile.
+ water.onBeforeRender=()=>{}
+ update.mirrorCamera=water.camera
+ update.prepare=(renderer,camera)=>{
+ if(!water.visible)return
+ camera.updateMatrixWorld()
+ water.updateMatrixWorld()
+ const age=time.value-reflectedAt
+ const travelSq=camera.position.distanceToSquared(origin)
+ const refresh=travelSq<.04?.15:.075
+ if(age>=0&&age<refresh&&travelSq<maxTravel*maxTravel&&
+ Math.abs(orientation.dot(camera.quaternion))>maxTurn&&Math.abs(zoom-camera.fov)<.25&&aspect===camera.aspect){
+ uniforms.textureMatrix.value.multiplyMatrices(projection,water.matrixWorld)
+ return
+ }
+ const done=probe?.mirror()
+ reflect.call(water,renderer,scene,camera)
+ done?.()
+ projection.multiplyMatrices(uniforms.textureMatrix.value,inverse.copy(water.matrixWorld).invert())
+ origin.copy(camera.position);orientation.copy(camera.quaternion)
+ zoom=camera.fov;aspect=camera.aspect
+ reflectedAt=time.value
+ }
+ const vertical=new T.Vector3()
+ function update(t,camera,yaw,speed,meter){
+ probe=meter
+ // If all four corner rays point above the waves, skip the entire mirror pass.
+ const m=camera.projectionMatrix.elements
+ const y=vertical.set(0,1,0).applyQuaternion(camera.quaternion).y
+ vertical.set(1,0,0).applyQuaternion(camera.quaternion)
+ const span=Math.abs(vertical.y/m[0])+Math.abs(y/m[5])
+ water.visible=camera.position.y<=.56||vertical.set(0,0,-1).applyQuaternion(camera.quaternion).y<span
+ if(!water.visible)reflectedAt=-Infinity
  water.position.set(camera.position.x,0,camera.position.z)
  uniforms.clock.value=time.value=t
  uniforms.heading.value.set(-Math.sin(yaw),-Math.cos(yaw))
  uniforms.power.value=T.MathUtils.smoothstep(speed,7,47)*(1-T.MathUtils.smoothstep(pos.y,4,16))
  spray(t,yaw,uniforms.power.value)
  }
+ update.invalidate=()=>{reflectedAt=-Infinity}
+ return update
 }
 
 // Ballistic droplets stay behind when the pilot banks away from the surface.

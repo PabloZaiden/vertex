@@ -1,3 +1,5 @@
+import {hudText,hudHidden} from './hudValues.js'
+import {bayPerf} from './bayPerf.js'
 import {capital} from './capital.js'
 import {squadron} from './squadron.js'
 import {core,grabCost} from './forms.js'
@@ -27,11 +29,15 @@ if(self!==top)app.className='emb'
 const r=new T.WebGLRenderer({antialias:false})
 app.prepend(r.domElement)
 display(app,text=>{message(text);notice=7})
+let lastWidth,lastHeight,lastRatio
 function resize(){
  const w=app.clientWidth,h=app.clientHeight
  if(!w||!h)return
- r.setPixelRatio(Math.min(2.25,Math.max(1.35,devicePixelRatio),Math.sqrt(2250000/(w*h))))
- r.setSize(w,h)
+ const ratio=Math.min(2.25,Math.max(1.35,devicePixelRatio),Math.sqrt(2250000/(w*h)))
+ if(lastWidth===w&&lastHeight===h&&lastRatio===ratio)return
+ lastWidth=w;lastHeight=h;lastRatio=ratio
+ r.setDrawingBufferSize(w,h,ratio)
+ r.domElement.style.width=w+'px';r.domElement.style.height=h+'px'
  scene.userData.viewportHeight=r.domElement.height
  cam.aspect=w/h;cam.updateProjectionMatrix()
 }
@@ -509,7 +515,7 @@ function reset(){
  $('again').hidden=true
  energy.reset(!!ops.drill);abilitiesFX.reset();trails(0,0);feedback.reset();dischargeFX.reset();kick=0;missiles.clear();smokeFX.clear();city.reset()
  bay.select(ops.drill==='bay')
- cam.far=bay.active?9000:1100;cam.updateProjectionMatrix()
+ cam.near=bay.active?.32:.12;cam.far=bay.active?9000:1100;cam.updateProjectionMatrix()
  ops.init()
  const training=ops.drill==='combat'||ops.drill==='defense'||ops.drill==='squad'
  sky.reset(training?1:0);cameraScale=training?1.22:1.6
@@ -958,7 +964,7 @@ function hitEnemy(f,amount,close=false,special=false,contact=null){
  hp=Math.min(100,hp+(close?10:2))
 
  streak=1.45
- $('combo').textContent=(close?'FINISHER':'KILL')+'  +'+reward+(combo>1?'   ×'+combo:'')
+ hudText($('combo'),(close?'FINISHER':'KILL')+'  +'+reward+(combo>1?'   ×'+combo:''))
  if(orbit.target===f){
  if(orbit.pinned)orbit.next(f)
  else{
@@ -1337,13 +1343,14 @@ function tick(dt){
  yaw+=Math.atan2(Math.sin(grab.yaw-yaw),Math.cos(grab.yaw-yaw))*(1-Math.exp(-dt*16))
  pitch+=(clamp(grab.pitch*.56,-.73,.64)-pitch)*(1-Math.exp(-dt*9))
  }
- $('stance').textContent=pilot.ground||pilot.jump?'LAUNCH':pilot.landing?'ABORT':'LAND'
+ hudText($('stance'),pilot.ground||pilot.jump?'LAUNCH':pilot.landing?'ABORT':'LAND')
 
  const easeCam=1-Math.exp(-dt*6)
  const nearDeck=pilot.landing?1-T.MathUtils.smoothstep(pos.y-pilot.floor(pos,pos.y+.5)-feet,0,8):0
  footCam+=((pilot.ground||pilot.jump?1:nearDeck)-footCam)*easeCam
  precision+=((standing?1:0)-precision)*easeCam
- $('pad').dataset.gait=pilot.ground?(pilot.move>5?'RUN':'WALK'):'HOVER'
+ const gait=pilot.ground?(pilot.move>5?'RUN':'WALK'):'HOVER'
+ if($('pad').dataset.gait!==gait)$('pad').dataset.gait=gait
  const limitX=bay.active?2200:1545,limitZ=bay.active?2600:2175
  if(Math.abs(pos.x)>limitX||Math.abs(pos.z)>limitZ){yaw+=Math.PI;pos.x=clamp(pos.x,1-limitX,limitX-1);pos.z=clamp(pos.z,1-limitZ,limitZ-1);message(bay.active?'Returning to the bay':'Returning to the city')}
  for(const port of ports){
@@ -1483,7 +1490,7 @@ function tick(dt){
  }
  const boss=foes.find(f=>f.type===3)
  const inBattle=boss&&(boss.active||boss===orbit.target)
- $('bossBar').hidden=!!ops.drill||!(inBattle||carrier.active)
+ hudHidden($('bossBar'),!!ops.drill||!(inBattle||carrier.active))
  if(carrier.active){
  $('phase').textContent='VESPER  /  '+carrier.status
  $('bossLife').style.width=100*carrier.health+'%'
@@ -1514,16 +1521,16 @@ function tick(dt){
  $('enemy').textContent='TOWER · '+b.life+'/'+b.max
  $('enemyLife').style.width=(100*b.life/b.max)+'%'
  }
- $('enemyBox').hidden=!lock&&!aimPoint
+ hudHidden($('enemyBox'),!lock&&!aimPoint)
  $('target').classList.toggle('broken',!!lock&&lock.open>0)
  $('dodge').style.setProperty('--cd',Math.min(100,100*Math.max(0,recovery)/sky.form.recovery)+'%')
- $('dodgeText').textContent=recovery>0?recovery.toFixed(1)+' s':'DODGE'
+ hudText($('dodgeText'),recovery>0?recovery.toFixed(1)+' s':'DODGE')
  $('fire').classList.toggle('ready',armor>0)
- $('counter').hidden=armor<=0||roll>0
+ hudHidden($('counter'),armor<=0||roll>0)
  if(armor>0)$('counter').textContent='PERFECT DODGE  ·  '+armor.toFixed(1)+' s'
- $('combo').hidden=streak<=0
+ hudHidden($('combo'),streak<=0)
  const nav=orbit.target||next
- $('nav').hidden=!nav||nav.grabbed||nav===lock||!!inBattle
+ hudHidden($('nav'),!nav||nav.grabbed||nav===lock||!!inBattle)
  if(nav){
  const heading=Math.atan2(nav.g.position.x-pos.x,pos.z-nav.g.position.z)+yaw+orbit.x
  $('arrow').style.transform='rotate('+heading+'rad)'
@@ -1539,12 +1546,12 @@ function tick(dt){
  if(grab.active)sky.cancel()
  sky.update(dt,firing&&!dash&&!(robot&&(launching||sky.locks.length)),!grab.active&&launching,lock,false)
  keys.trigger=keys.launch=false
- missiles.update(dt,cam);city.update(dt)
+ missiles.update(dt,cam);if(!bay.active)city.update(dt)
  incoming(dt);particles(dt);feedback.update(dt,cam)
  dischargeFX.update(dt,cam,pos,foes,reducedMotion.matches?0:dodgeTime,rollSide,flyby)
  $('hud').style.boxShadow=damage>0?'inset 0 0 55px #ff1739':armor>0?'inset 0 0 22px #f99b35aa':''
  $('life').style.width=Math.max(hp,0)+'%'
- $('score').textContent='◆ '+Math.max(0,hp)+'  /  '+kills+(kills===1?' KILL':' KILLS')+'  ·  '+Math.round((cruise===0&&speed<4?pilot.move:speed)*3.6)+' km/h'
+ hudText($('score'),'◆ '+Math.max(0,hp)+'  /  '+kills+(kills===1?' KILL':' KILLS')+'  ·  '+Math.round((cruise===0&&speed<4?pilot.move:speed)*3.6)+' km/h')
  if(!ops.drill)$('mission').textContent=clock(survival)+' · W'+wave+' · '+points+' PTS · '+squad.phase
  ops.update(time)
  if(hp<=0)pause()
@@ -1709,15 +1716,26 @@ for(const root of [hero,...warmModels])root.traverse(m=>{
  }
 })
 reset()
-let last=performance.now()
+let last=performance.now(),resume=false
+function resumeClock(){resume=true}
+document.addEventListener('visibilitychange',resumeClock)
+window.addEventListener('pageshow',resumeClock)
+window.addEventListener('focus',resumeClock)
+const measureBay=bayPerf(r)
 function frame(now){
- let dt=Math.min(.05,(now-last)/1000);last=now
+ const interrupted=resume||now-last>250
+ if(interrupted&&bay.active){last=now;bay.invalidate()}
+ measureBay?.begin(now,playing&&bay.active&&!ops.paused&&!resume,bay.active)
+ resume=false
+ let dt=Math.min(bay.active?.25:.05,Math.max(0,now-last)/1000);last=now
  pad.poll(dt)
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
- if(playing&&bay.free){bay.draw(dt,yaw,speed);requestAnimationFrame(frame);return}
+ if(playing&&bay.free){bay.draw(dt,yaw,speed,measureBay,pitch);measureBay?.end();requestAnimationFrame(frame);return}
  if(playing){
  dt=simulationDelta(dt)
- body.position.y=0;tick(dt)
+ // Split long integration intervals without dropping elapsed flight time.
+ const steps=Math.max(1,Math.ceil(dt/.05))
+ for(let i=0;i<steps;i++){body.position.y=0;tick(dt/steps)}
  }
  else if(!time){
  const small=app.clientWidth<581
@@ -1728,14 +1746,15 @@ function frame(now){
  legs[0].rotation.x=-.49;legs[1].rotation.x=.12;arms[0].rotation.x=.33;arms[1].rotation.x=-.42;body.position.y=Math.sin(now*.002)*.075
  }
  engine?.update(playing,speed,driveX,grab,abilitiesFX.boost,abilitiesFX.charge)
+ if(!bay.active){
  showFire(fx)
  traffic(time,pos)
  trails(dt,dash||grab.reaching?54:speed+31*envelope(roll),cam)
- if(bay.active)bay.draw(playing?dt:0,yaw,speed)
- else renderFlight(scene,cam,speed,reducedMotion.matches?null:abilitiesFX)
+ renderFlight(scene,cam,speed,reducedMotion.matches?null:abilitiesFX)
+ }else {bay.draw(playing?dt:0,yaw,speed,measureBay,pitch);measureBay?.end()}
  requestAnimationFrame(frame)
 }
-import {preload} from './preload.js'
+import {preload,gpuReady} from './preload.js'
 function loadingStatus(label,n){
  $('loadStep').textContent=label+'…'
  $('loadProgress').value=n
@@ -1756,7 +1775,11 @@ T.DefaultLoadingManager.onLoad=async()=>{
  traffic(0,pos)
  showFire([{g:hero,t:.14,large:true,blue:false}])
  const extras=[...warmModels,hostile.model,new T.Mesh(cube,sparkMat),...waveMaterials.map(m=>new T.Mesh(waveShape,m))]
- await preload({renderer:r,scene,camera:cam,draw:renderFlight,extras,status:loadingStatus})
+ if(bay.active){
+ loadingStatus('Preparing Breakwater Bay',65)
+ bay.warmRear()
+ await gpuReady(r.getContext())
+ }else await preload({renderer:r,scene,camera:cam,draw:renderFlight,extras,status:loadingStatus})
  warmModels.length=0
  showFire(fx);trails(0,0,cam);seed=initialSeed
  loadingStatus('Ready',100)

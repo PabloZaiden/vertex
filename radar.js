@@ -1,3 +1,4 @@
+import {hudHidden} from './hudValues.js'
 const tau=Math.PI*2
 const labels=['AHEAD','FRONT RIGHT','RIGHT','REAR RIGHT','BEHIND','REAR LEFT','LEFT','FRONT LEFT']
 export function radar(canvas,alert,warning){
@@ -42,7 +43,7 @@ export function radar(canvas,alert,warning){
  path(0,0,49,a-1.77,a-1.37);ctx.stroke()
  dot(Math.sin(a)*(8+s.t*12),-Math.cos(a)*(8+s.t*12),2.2,'white')
  }
- warning.hidden=!lead
+ hudHidden(warning,!lead)
  if(lead){
  const a=direction(lead.g.position,pos,yaw)
  const name=labels[(Math.round(a*8/tau)%8+8)%8]

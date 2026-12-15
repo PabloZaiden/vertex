@@ -1,3 +1,4 @@
+import {hudText,hudHidden} from './hudValues.js'
 import {forms,rushRange,rushRecovery} from './forms.js'
 import {threatPulse} from './threatPulse.js'
 import {airLoads,wingRig} from './flightRig.js'
@@ -444,7 +445,7 @@ export function skybreak(api){
  pulseLocks(active,urgent,dt)
  tracersHUD.forEach((mark,i)=>{
  const shot=shots[i]
- mark.hidden=true
+ hudHidden(mark,true)
  if(!shot?.airborne)return
  const point=shot.g.position,d=cam.position.distanceTo(point)
  marker.copy(point).project(cam)
@@ -455,7 +456,7 @@ export function skybreak(api){
  mark.classList.toggle('covered',!!shot.flare)
  mark.hidden=false
  })
- warning.hidden=!active.length
+ hudHidden(warning,!active.length)
  if(!warning.hidden){
  marker.copy(pos).project(cam)
  warning.style.left=(50+marker.x*50)+'%'
@@ -595,7 +596,7 @@ export function skybreak(api){
  if(struck)hitEnemy(struck,1/6,false,true,impact)
  }
  $('hit').style.setProperty('--recovery',75*(1-api.rushCooldown()/rushRecovery)+'%')
- $('novaCharge').textContent=String(state.ammo)
+ hudText($('novaCharge'),String(state.ammo))
  $('nova').style.setProperty('--energy',100*state.ammo/capacity+'%')
  $('nova').classList.toggle('charged',state.ammo>0)
  const status=Math.floor(api.energy.value+1e-8)+'% CORE · '+(state.mode===2?'ROBOT  ·  '+(api.canRush()?(locks.length?'RUSH LOCK':'RUSH READY'):api.rushCooldown()>0?'RUSH '+api.rushCooldown().toFixed(1)+' s':'RUSH WAIT'):state.form.name+' '+state.ammo+'/'+capacity+' · '+locks.length+' LOCKED')

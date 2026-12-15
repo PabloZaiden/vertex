@@ -1,5 +1,45 @@
 # Continuidad de Vertex
 
+## Breakwater Bay · Robot quieto · 15 de diciembre de 2026
+
+La segunda traza física descarta que girar sea necesario. A posición fija, la vista principal conserva 867 llamadas, 263 geometrías, 21 texturas y 61 programas, sin bufferData nuevos. La cadencia pasa de 60 a unos 20 FPS. Al bajar, aumenta la proporción de actualizaciones de sombra y reflejo. No hay temporizador GPU en el registro. No atribuir todavía la caída a una causa concreta.
+
+Se deduplicaron los destinos de Web Audio y las escrituras de interfaz. En reposo se espaciaron sombras y reflejos, manteniendo el refresco por movimiento. En una prueba de lógica con intervalos de 50 ms pasamos de 800 órdenes y 1800 mutaciones por cinco segundos a cero tras estabilizarse. El heap tras GC creció unos 150 KiB entre 30 y 270 segundos simulados. node bay.test.cjs --idle reproduce esa prueba sin rasterizar. Pasaron build, audio, combate, bahía y descarga del JSON desde el HTML compilado con WebGL. Verificar en iOS a velocidad cero durante 45 segundos y comparar con el registro anterior, en particular tiempos con y sin sombra o reflejo.
+
+## Breakwater Bay · Reproducción de la traza de vuelo · 15 de diciembre de 2026
+
+El registro de iOS pasa de 59,8 FPS en los primeros cinco segundos a 31,1 entre 17 y 19 s y a 18,9 entre 28 y 31 s. Sin cambio de resolución ni pausa. El temporizador GPU no está disponible. El giro es el disparador observado, sin causa física confirmada.
+
+Se reprodujeron las 1338 poses en Chromium contando envíos, sin rasterizar en esta medición. No se detectó doble envío del mismo objeto y grupo a la misma cámara en la misma muestra. En una comparación intermedia hubo 813 llamadas bufferData después de la primera muestra, reducidas a cero con la precarga completa. Ahora se preparan transformaciones y colores de las instancias al cargar, se compactan índices del terreno y se comparte el plano de niebla. Se movió el reflejo antes del pase principal. En móvil se espaciaron las actualizaciones de sombras según segundos y distancia, se redujo su alcance y se ajustó la oclusión. Las capturas puntuales en SwiftShader dieron tiempos mixtos. No extrapolar a iOS.
+
+El JSON vertex-bay-2 incluye bufferUploads y uploadedBytes de bufferData. Las actualizaciones normales bufferSubData quedan fuera de estos contadores. Repetir en el dispositivo y comparar los intervalos de tiempo. Mantener la prueba de giros sin asignaciones de buffers adicionales.
+
+## Breakwater Bay · Diagnóstico de Safari · 15 de diciembre de 2026
+
+El iPhone sigue bajando a 21,7 FPS, con 46 ms de intervalo y 10,6 ms de JS+GL. No se reprodujo la caída persistente en SwiftShader. Con perf=1, Save debug exporta los últimos dos minutos de vuelo activo. Para analizar el JSON, asociar columns con cada fila de rows. intervalMs mide hasta la siguiente actualización. Separar por mirrorCalls, rumbo, resolución y eventos. gpuMs puede ser null. No atribuir la diferencia entre intervalMs y jsGlMs directamente a la GPU.
+
+Se probaron renderizados sucesivos con y sin refresco del espejo, actualización de sombras y pase final en Chromium. Pasaron build, git diff --check y descarga JSON desde index.html servido. Se verificaron contadores de sombras y reflejos y envío de archivo a una API de compartir simulada. Pendiente el registro físico de Safari.
+
+## Breakwater Bay · Jet en movimiento · 15 de diciembre de 2026
+
+Usar segundos, metros y ángulos para la lógica. FPS solo para diagnóstico. Se reemplazó la alternancia del reflejo por reproyección limitada a 75 ms, 6 m y 3 grados. Se agruparon autos del puente por pieza y se ampliaron los sectores de terreno. La integración de vuelo subdivide intervalos largos. El indicador JS+GL mide trabajo síncrono, incluyendo posibles esperas de WebGL.
+
+Pasaron build, bay, combat, display, git diff --check y node bay.test.cjs --turn. Este último simula el jet y cuenta envíos sin rasterizar. En vuelo recto se registraron 206 geometrías y tras la ida y vuelta 222, sin crecimiento al repetir. También se renderizaron los tres destinos con SwiftShader. Sigue pendiente confirmar en Safari físico la caída sostenida a 18 FPS después de dos giros de 180° o de virar a la izquierda al cruzar el puente. Comparar JS+GL y tiempo total antes y después del giro.
+
+## Breakwater Bay · Giro, reanudación y agua · 15 de diciembre de 2026
+
+El acceso directo a Explore precarga la costa posterior en vez de la ciudad de combate. La bahía evita redimensionar el canvas si no cambia, reinicia el paso temporal y descarta reflejos previos al retomar. En vuelo estable reutiliza la proyección del reflejo un cuadro. En pantallas con puntero grueso las sombras usan 2560 en vez de 4096. Se cambió el espaciado del mar y se filtran las olas según el tamaño local de la malla.
+
+Pasaron build, bay.test.cjs, bay.test.cjs --turn, combat.test.cjs, display.test.cjs y git diff --check. Cinco vistas alternadas en Chromium conservaron 321 geometrías, 19 texturas y 50 programas. Se inspeccionó el agua en vuelo bajo y a 260 m. Pendiente reproducir en Safari físico la caída sostenida tras una captura de iOS y revisar sombras cerca del puente. Las mediciones de la etapa anterior corresponden a esa versión.
+
+## Breakwater Bay · Rendimiento · 15 de diciembre de 2026
+
+El objetivo es +90% de FPS en la panorámica con calidad comparable. Se separaron los niveles de detalle por cámara y reflejo, se dividió el terreno en sectores y se eliminó trabajo de la otra ciudad en Explore. El agua omite el reflejo al mirar al cielo y usa 960×540. La imagen principal conserva resolución y antialiasing. Se estabilizaron las sombras y se ajustó el plano cercano para reducir parpadeo.
+
+Usar ?explore=bay&perf=1 y pulsar View dos veces. Comparar en el mismo dispositivo tras estabilizarse, también al girar la cámara. Revisar parpadeo, transiciones del bosque y reflejos en Safari físico. npm run bench:bay mide render con lectura síncrona en Chromium, separada de la medición en juego. En SwiftShader, viewport 960×540, mediana de tres cuadros tras calentamiento en View 2 de 32991 ms en 5d7d5cf a 6472 ms. No extrapolar a la GPU del teléfono.
+
+Pasaron npm run build, npm run bench:bay, node bay.test.cjs, node combat.test.cjs y git diff --check. Se compararon capturas de las vistas 2, 8 y 10. En 8 y 10 las medianas nuevas fueron 7875 y 9602 ms. La referencia anterior de esas vistas tiene una sola muestra por vista.
+
 ## Cámara de seguimiento · 15 de diciembre de 2026
 
 El botón con cámara, Z o View en Xbox y Create/Share en PlayStation (botón estándar 8) alternan Near, Medium y Far. Medium conserva el encuadre previo de cada forma. La preferencia se guarda en vertex.cameraDistance y se comparte entre formas y modos. La cámara libre de Explore mantiene su control independiente. Se actualizaron README y diagrama. Pasaron npm run build, node display.test.cjs, node combat.test.cjs y git diff --check. Se probaron mando simulado, touch, teclado y guardado. Verificar en mando físico si el sistema operativo reserva Create/Share.

@@ -2,7 +2,8 @@ import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
 // Resolve the suspension cables before applying lens scatter in linear light.
-export function film(renderer){
+export function film(renderer,mobile){
+ const taps=mobile?10:24
  const hdr=renderer.extensions.has('EXT_color_buffer_float')
  const frame=new T.WebGLRenderTarget(1,1,{
  depthTexture:new T.DepthTexture(1,1),type:hdr?T.HalfFloatType:T.UnsignedByteType,samples:4,
@@ -28,15 +29,15 @@ export function film(renderer){
  vec2 pixel=1./vec2(textureSize(depthMap,0));
  float radius=clamp(.95/(pixel.y*-p.z),4.,68.);
  float occlusion=0.;
- for(int i=0;i<24;i++){
+ for(int i=0;i<${taps};i++){
  float a=float(i)*2.39996;
- float s=(float(i)+.5)/24.;
+ float s=(float(i)+.5)/${taps}.;
  vec2 uv=v+pixel*vec2(cos(a),sin(a))*(1.6+s*s*radius);
  vec3 delta=positionAt(clamp(uv,.001,.999))-p;
  float d=max(.001,length(delta));
  occlusion+=max(0.,dot(normal,delta)/d-.09)*(1.-smoothstep(.09,1.85,d));
  }
- return 1.-min(.59,occlusion*.078)*(1.-smoothstep(52.,115.,-p.z));
+ return 1.-min(.59,occlusion*(1.872/${taps}.))*(1.-smoothstep(52.,115.,-p.z));
  }
  vec3 diffusion(float level){
  vec2 d=exp2(level)*.46/vec2(textureSize(plate,0));
@@ -58,12 +59,13 @@ export function film(renderer){
  gl_FragColor.rgb+=.012*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5);
  }`
  }))
- return (scene,camera)=>{
+ return (scene,camera,probe)=>{
  renderer.getDrawingBufferSize(size)
  frame.setSize(size.x,size.y)
  projection.copy(camera.projectionMatrixInverse)
  renderer.setRenderTarget(frame)
  renderer.render(scene,camera)
+ probe?.post()
  renderer.setRenderTarget(null)
  quad.render(renderer)
  }
