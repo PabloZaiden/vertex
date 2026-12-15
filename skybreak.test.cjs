@@ -13,7 +13,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed,abilitiesFX)}}
  `)
- const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
+ const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
  await p.goto('file://'+process.cwd()+'/shell.html')
  await p.addScriptTag({content:js})
  await p.waitForFunction(()=>window.api!=null,null,{timeout:60000})

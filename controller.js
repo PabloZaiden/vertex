@@ -90,6 +90,7 @@ export function controller(api){
  }
  if(!api.playing())return
  if(edge(9)){api.pause();return}
+ if(edge(8))api.cycleRange()
  if(edge(11))api.focus()
  if(edge(14)||edge(15))api.form(edge(14)?-1:1)
  if(edge(10))api.reverse()

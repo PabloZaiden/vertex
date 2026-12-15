@@ -1,0 +1,162 @@
+import * as T from 'three'
+const {sin,cos,abs,max,min,floor,hypot}=Math
+const smooth=T.MathUtils.smoothstep
+const hash=(x,z)=>{let v=Math.imul(73939133,x)^Math.imul(z,19349663);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967296}
+function noise(x,z){
+ const i=floor(x),j=floor(z),a=smooth(x-i,0,1),b=smooth(z-j,0,1)
+ return (1-b)*((1-a)*hash(i,j)+a*hash(i+1,j))+b*((1-a)*hash(i,j+1)+a*hash(i+1,j+1))
+}
+export function ground(x,z){
+ const shelf=abs(x)-610+110*sin(z*.006)+70*sin(z*.009+x*.005)
+ const apron=abs(z)<26?1:1-smooth(abs(z),26,95)
+ const fjord=max(shelf,-z-1720+150*cos(x*.005),z-2700)
+ const island=1-hypot((x+285)/400,(z+994)/395)
+ const cape=1-hypot((abs(x)-344)/104,(z+21)/91)
+ if(fjord< -160&&island<-.15&&cape<-.2)return -18
+ let h=0,w=1
+ for(let i=0;i<7;i++){
+ const k=.0018*2.15**i
+ h+=w*(1-abs(noise(x*k+7,z*k)*2-1));w*=.54
+ }
+ const distance=fjord+96*(h-1)-smooth(-z,430,510)*(1-smooth(-z,1175,1250))*smooth(x,140,430)*215
+ const cliffs=smooth(distance,-12,120)*(31+71*h)+smooth(distance,70,1350)*(Math.pow(h,1.45)*116+28)
+ const rock=-9+smooth(cape+.21*(h-1),-.04,.29)*(18+32*h*h)
+ const lip=smooth(17-abs(abs(x)-277),0,11)*smooth(z,18,31)*(1-smooth(z,48,56))
+ const top=max(48*lip-12,-14+cliffs,rock,-12+smooth(island+(h-1)*.09,0,.13)*29)
+ return top+(min(top,49)-top)*apron*(1-smooth(abs(x),630,725))
+}
+export function terrain(scene,basalt,rand){
+ const geo=new T.PlaneGeometry(2,2,504,504).rotateX(-Math.PI/2)
+ const p=geo.attributes.position,colors=new T.BufferAttribute(new Float32Array(p.count*3),3)
+ const c=new T.Color(),stone=new T.Color(0x535152),pine=new T.Color(0x244331),snow=new T.Color(0xebe9e0)
+ for(let i=0;i<p.count;i++){
+ const x=p.getX(i),z=p.getZ(i)
+ const a=x*(1300+x**4*3600),b=z*(1850+z**4*3050)
+ p.setXYZ(i,a,ground(a,b),b)
+ }
+ geo.computeVertexNormals()
+ for(let i=0;i<p.count;i++){
+ const x=p.getX(i),y=p.getY(i),z=p.getZ(i),flat=geo.attributes.normal.getY(i)
+ const k=noise(x*.018,z*.018)
+ c.copy(stone).lerp(pine,smooth(flat+.21*k,.57,1.03)).multiplyScalar(.4+k*.6+.32*rand())
+ c.lerp(snow,smooth(y+flat*260+k*150,610,795))
+ colors.setXYZ(i,c.r,c.g,c.b)
+ }
+ geo.setAttribute('color',colors)
+ basalt.wrapS=basalt.wrapT=T.MirroredRepeatWrapping
+ basalt.anisotropy=8
+ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97})
+ mat.onBeforeCompile=s=>{
+ s.uniforms.rock={value:basalt}
+ s.vertexShader='varying vec3 cliff;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n cliff=position;')
+ s.fragmentShader='uniform sampler2D rock;varying vec3 cliff;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+ #include <color_fragment>
+ vec3 b=abs(normalize(cross(dFdx(cliff),dFdy(cliff))));
+ b=pow(b,vec3(4.)); b/=max(.001,b.x+b.y+b.z);
+ vec2 uv=cliff.xz*.029;
+ vec3 rocks=texture2D(rock,cliff.zy*.033).rgb*b.x+texture2D(rock,uv).rgb*b.y+texture2D(rock,cliff.xy*.033).rgb*b.z;
+ diffuseColor.rgb*=mix(vec3(.045,.043,.04),vec3(3.7),rocks*rocks);
+ diffuseColor.rgb*=.54+.46*smoothstep(0.,4.,cliff.y);
+ float n=texture2D(rock,uv*vec2(.43,.39)).r;
+ float f=texture2D(rock,uv*4.18).r;
+ diffuseColor.rgb*=clamp(.21+1.55*n+.68*f,.38,1.6);
+ `)
+ }
+ const land=new T.Mesh(geo,mat);land.receiveShadow=true;land.castShadow=true;scene.add(land)
+ // Radial tiers of textured boughs share a central trunk.
+ const leaves=[],tex=[]
+ for(let i=0;i<24;i++){
+ const a=i*2.4,t=i/24,r=(1-t)*(.76+.48*rand()),h=t*.87-.41
+ for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+ const length=r*(v*1.18-.15),side=r*(u-.5)*1.3
+ leaves.push(length*cos(a)-side*sin(a),h+.139-v*.13+side*.13,length*sin(a)+side*cos(a))
+ tex.push(u,v)
+ }
+ }
+ const crown=new T.BufferGeometry()
+ crown.setAttribute('position',new T.Float32BufferAttribute(leaves,3))
+ crown.setAttribute('uv',new T.Float32BufferAttribute(tex,2));crown.computeVertexNormals()
+ const twig=document.createElement('canvas')
+ twig.width=twig.height=384
+ const brush=twig.getContext('2d')
+ function stroke(x,y,a,b,w,c){
+ brush.strokeStyle=c;brush.lineWidth=w
+ brush.beginPath();brush.moveTo(x,y);brush.lineTo(a,b);brush.stroke()
+ }
+ stroke(192,377,192,18,8,'#887044')
+ for(let i=0;i<44;i++){
+ const t=i/44,x=192+(i%2?1:-1)*(136+sin(i*42)*37)*(1-t**2),y=356-219*t
+ stroke(192,y,x,y-104,5,'#707844')
+ for(let j=0;j<80;j++){
+ const u=j/80,px=192+(x-192)*u,py=y-u*104
+ stroke(px,py,px+sin(j*5+i)*26,py-17-14*sin(j*7),3.8,j%2?'#bac792':'#ebf1bc')
+ }
+ }
+ const map=new T.CanvasTexture(twig);map.colorSpace=T.SRGBColorSpace
+ const trees=new T.InstancedMesh(crown,new T.MeshStandardMaterial({map,alphaTest:.44,roughness:1,side:T.DoubleSide}),47500)
+ const trunks=new T.InstancedMesh(new T.CylinderGeometry(.004,.023,1,6),new T.MeshStandardMaterial({color:0x50402b}),trees.count)
+ const m=new T.Matrix4()
+ let j=0
+ for(let i=0;i<170000&&j<trees.count;i++){
+ const x=(i%2?1:-1)*(i<8000?225+rand()*230:465+rand()*960),z=i<8000?rand()*210-128:rand()*2850-1730
+ if(x>420&&x<685&&z< -433&&z> -1220)continue
+ const h=ground(x,z)
+ if(h<8||h>520||abs(z)<25&&h<80||abs(ground(x+5,z)-h)>6)continue
+ if(abs(abs(x)-277)<13&&z>29&&z<75)continue
+ const s=4+rand()*11
+ trunks.setMatrixAt(j,m.makeScale(s,s,s).setPosition(x,h+s*.37,z))
+ trees.setMatrixAt(j,m.makeScale(s*.31,s,s*.31).setPosition(x,h+s*.4,z))
+ trees.setColorAt(j++,c.setHex(rand()<.6?0x284530:0x63713b).multiplyScalar(.42+.62*rand()))
+ }
+ trees.count=trunks.count=j;trees.castShadow=trees.receiveShadow=true;districts(scene,trees);districts(scene,trunks)
+ const boulder=new T.IcosahedronGeometry(1,2)
+ const points=boulder.attributes.position
+ for(let i=0;i<points.count;i++){
+ const x=points.getX(i),y=points.getY(i),z=points.getZ(i)
+ const r=.76+.39*noise(3*x+z,4*y-z)+.11*sin(22*y+x)
+ points.setXYZ(i,x*r+.17*y,y*r,z*r)
+ }
+ boulder.computeVertexNormals()
+ const rocks=new T.InstancedMesh(boulder,new T.MeshStandardMaterial({map:basalt,bumpMap:basalt,bumpScale:.093,flatShading:false}),13500)
+ const object=new T.Object3D()
+ j=0
+ for(let i=0;i<42000&&j<rocks.count;i++){
+ const a=rand()*6.283,r=rand()
+ let x,z
+ if(i<5500){x=(i%2?1:-1)*(344+105*cos(a)*r);z=-21+94*sin(a)*r}
+ else if(i<10100){x=-285+cos(a)*(340+r*72);z=-994+sin(a)*(335+r*72)}
+ else{x=(i%2?1:-1)*(395+rand()*580);z=rand()*2750-1630}
+ const h=ground(x,z)
+ if(abs(abs(x)-277)<11&&z>32&&z<70)continue
+ if(h< -6||h>242||abs(z)<24&&h>29||x>420&&x<685&&z< -430&&z> -1220)continue
+ const scale=1+rand()**2*8
+ object.scale.set(scale,scale*(1+rand()*1.35),scale*.81)
+ object.rotation.set(rand()*.4,.45+rand(),-.45+.74*rand())
+ object.position.set(x,h-scale*.44,z);object.updateMatrix()
+ rocks.setMatrixAt(j,object.matrix)
+ rocks.setColorAt(j++,c.setHex(0x918779).multiplyScalar(.31+rand()*.65))
+ }
+ rocks.count=j;rocks.castShadow=rocks.receiveShadow=true;districts(scene,rocks)
+}
+
+// Local bounds let each camera and the moving shadow pass see only the
+// relevant pieces of the coastline. Keep the same geometry at every range.
+function districts(scene,mesh){
+ const groups=new Map(),matrix=new T.Matrix4(),tint=new T.Color()
+ for(let i=0;i<mesh.count;i++){
+ mesh.getMatrixAt(i,matrix)
+ const key=Math.floor(matrix.elements[12]/192)+','+Math.floor(matrix.elements[14]/192)
+ if(!groups.has(key))groups.set(key,[])
+ groups.get(key).push(i)
+ }
+ for(const ids of groups.values()){
+ const patch=new T.InstancedMesh(mesh.geometry,mesh.material,ids.length)
+ ids.forEach((id,n)=>{
+ mesh.getMatrixAt(id,matrix);patch.setMatrixAt(n,matrix)
+ if(mesh.instanceColor){mesh.getColorAt(id,tint);patch.setColorAt(n,tint)}
+ })
+ patch.castShadow=mesh.castShadow
+ patch.receiveShadow=mesh.receiveShadow
+ scene.add(patch)
+ }
+}

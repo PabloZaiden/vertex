@@ -1,5 +1,41 @@
 # Continuidad de Vertex
 
+## Cámara de seguimiento · 15 de diciembre de 2026
+
+El botón con cámara, Z o View en Xbox y Create/Share en PlayStation (botón estándar 8) alternan Near, Medium y Far. Medium conserva el encuadre previo de cada forma. La preferencia se guarda en vertex.cameraDistance y se comparte entre formas y modos. La cámara libre de Explore mantiene su control independiente. Se actualizaron README y diagrama. Pasaron npm run build, node display.test.cjs, node combat.test.cjs y git diff --check. Se probaron mando simulado, touch, teclado y guardado. Verificar en mando físico si el sistema operativo reserva Create/Share.
+
+## Breakwater Bay · Unión del cielo · 15 de diciembre de 2026
+
+Se eliminó el espejo lateral del panorama y se separaron las proyecciones delantera, trasera y cenital. Se comparó el shader en Chromium hacia el sol, tormenta, cenit y parte trasera, con distintos tiempos de animación. Pasaron npm run build y git diff --check. Falta confirmación en Safari físico. Mantener la revisión de arquitectura en la bahía.
+
+## Breakwater Bay · Inspección cercana · 15 de diciembre de 2026
+
+Explore conserva la entrada de vuelo rasante. View/P ahora recorre doce ubicaciones. Las últimas seis permiten inspeccionar muelle, pilas de carga, portones, azoteas, jardines de las torres y caída de agua. Para evaluar el arte usar también el modo Camera a altura humana y desde ángulos oblicuos. No cambiar de nivel sin aprobación.
+
+Se añadieron materiales de superficie con escala en metros y vidrio con textura interior y paralaje en bayFinishes.js, herrajes y chapa plegada en bayCargo.js, follaje en bayGrove.js, variación de azoteas, accesos, estructuras de las grúas, depósito y cubiertas de barcos en bayArchitecture.js. Se reexportó el puente de Blender, se trabajaron barrancos, pinos y cascadas, y se añadió oclusión de contacto con la profundidad de la escena. Las ventanas simulan los ambientes. No se modelaron interiores transitables. La cámara libre atraviesa geometría para inspección y la colisión de vuelo sigue simplificada.
+
+Verificación de esta pasada con npm run build, git diff --check, node bay.test.cjs y capturas WebGL de Chromium en el HTML servido. Se comprobó cruce bajo el puente, modo libre, retorno al piloto, aterrizaje y alturas del muelle, depósito y carga. Falta validación artística del usuario. Sin pruebas físicas en celular.
+
+## Breakwater Bay · Revisión de arte en tiempo real · 15 de diciembre de 2026
+
+La prioridad sigue siendo visual. Comparar la entrada rasante de Explore y la segunda posición de View con 02 y 01. Se remodelaron las torres en Blender y se cambió la cámara de Jet solo en la bahía. El panorama de tormenta y la textura de basalto son originales. El puerto, el camino elevado, las terrazas, el tránsito, la espuma y las corrientes de aire se construyen en los módulos de bahía. `bayAir.js` dibuja cascadas, bruma y aves. `bayLens.js` resuelve MSAA y difusión en luz lineal. La tormenta lejana está en el panorama. No hay lluvia local. Para reexportar las mallas consultar assets/README.md.
+
+Se revisaron las seis vistas con Chromium, se compiló con npm run build y se amplió bay.test.cjs para comprobar el vuelo bajo el tablero antes del cambio a cámara libre y del aterrizaje a 54 m. Las colisiones de los edificios siguen siendo aproximadas. La validación artística de la bahía le corresponde a Pablo antes de pasar a la siguiente zona. No se hizo ajuste para celular.
+
+## Breakwater Bay · Primera pasada jugable · 15 de diciembre de 2026
+
+Abrir Explore o `?explore=bay`. Solo la bahía, sin oleadas. Camera (B) congela el pilotaje, View (P) recorre seis cámaras y Hide UI (U) se revierte con doble toque o U. Ver README para desplazamiento. En Blender se generaron los módulos del puente y las torres con `tools/build-bay.py`. El GLB y el panorama se empaquetan en el HTML. La escena separada usa `breakwater.js`, `bayArchitecture.js`, `bayLand.js` y `baySea.js`. El agua refleja la escena en una segunda pasada.
+
+Se revisaron las seis vistas en Chromium y se corrigieron el horizonte y las ondulaciones. Se ejecutaron el build y la prueba de bahía con viewport táctil, sin enemigos, cámara libre, retorno al piloto y aterrizaje en el tablero a 54 m. Falta probar en celular físico. Comparar con las referencias 01 y 02 antes de dar por aprobado el entorno. Priorizar detalle de roca y bosque, puerto y vehículos, contacto de los edificios con el terreno y colisiones laterales. El cielo usa un panorama, no hay lluvia ni nubes volumétricas. No avanzar a la siguiente zona sin aprobación.
+
+## Breakwater · Prioridad visual · 15 de diciembre de 2026
+
+Primero igualar o superar el arte conceptual en 3D. Optimizar después. Se eliminó la lluvia antigua junto con su control y preferencia. Cuando se diseñe el nuevo efecto será opcional. Se recompiló el HTML y se comprobó la ausencia del efecto anterior.
+
+## Breakwater · Etapa 1 · 15 de diciembre de 2026
+
+Se generaron seis originales de 1672 × 941 y una [galería](breakwater/index.html). Leer los [criterios de aprobación del 3D](breakwater/README.md). El próximo paso es validar el vuelo bajo el puente en tiempo real y en celular físico. No se modificó el juego. Evitar escoltas y objetivos que dependan de mantener con vida a terceros.
+
 ## Skybreak · Perfect Dodge · 14 de diciembre de 2026
 
 En Practice → Defense con Hybrid, tocar Dodge con unos 0,8 s de margen. Durante el segundo de cámara lenta, la cámara inclina el horizonte y encuadra al primer misil que cruza. La estela ámbar y el sonido panorámico marcan el paso. El giro deja filamentos y distorsión periférica. Con movimiento reducido se omiten estos efectos de cámara y los arcos. Se mantienen las ventanas de evasión y la trayectoria de salida.

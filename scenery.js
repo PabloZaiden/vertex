@@ -48,12 +48,6 @@ export function scenery({scene,glass,sun,rim}){
  }
  }
  })
- const positions=new Float32Array(900*6)
- const geo=new T.BufferGeometry()
- const attr=new T.BufferAttribute(positions,3)
- geo.setAttribute('position',attr)
- const rain=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xb9dcff,transparent:true,opacity:.28,depthWrite:false}))
- rain.frustumCulled=false;scene.add(rain)
  function update({mode,time,pos}){
  const live=mode==='practice'
  world.visible=live
@@ -66,15 +60,6 @@ export function scenery({scene,glass,sun,rim}){
  sky.value=shade
  glass.uniforms.night.value=night
  glass.uniforms.sweep.value=0
- rain.visible=weather>.05
- if(rain.visible){
- rain.position.copy(pos);rain.material.opacity=.32*weather
- for(let j=0;j<900;j++){
- const x=(j*71.19)%60-30,z=(j*37.72)%60-30,y=20-(time*37+j*12.13)%40
- attr.setXYZ(2*j,x,y,z);attr.setXYZ(2*j+1,x+.19,y-1.35,z+.06)
- }
- attr.needsUpdate=true
- }
  }
  return {update}
 }

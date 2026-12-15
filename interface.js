@@ -3,11 +3,12 @@ export function mount(){
  $('menu').querySelector('small').textContent='NORTH BAY   /   FLIGHT OPERATIONS'
  $('title').insertAdjacentHTML('afterend',`<div id="modes">
  <div id="playType" role="group" aria-label="Play type">
- <button id="fullGame" data-mode="sky">Skybreak</button><button id="practice" aria-controls="drills">Practice</button></div>
+ <button id="fullGame" data-mode="sky">Skybreak</button><button id="practice" aria-controls="drills">Practice</button><button id="explore">Explore</button></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
  <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button><button data-drill="squad">Squad</button><button data-drill="capital">Vesper</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
- <div id="skyLocks" hidden aria-label="Incoming locks"></div><div id="skyStatus" hidden></div>
+ <div id="bayScreen"></div><div id="bayTools"><button id="freeBay">Camera</button><button id="viewBay">View</button><button id="cleanBay">Hide UI</button></div>
+ <div id="skyLocks"  hidden aria-label="Incoming locks"></div><div id="skyStatus" hidden></div>
  <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>
  <button id="objective" hidden></button>
  <div id="atlas" hidden></div>
@@ -58,6 +59,15 @@ export function mount(){
  @media(max-width:800px){#skyStatus{bottom:22%;font-size:9px}}
  @media(max-width:600px){#skyStatus{bottom:32%}}
  .sky .usingPad #skyStatus{bottom:80px}
+ #bayTools,#bayScreen{display:none}
+ .explore #bayTools{position:absolute;display:flex;gap:4px;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:auto;z-index:11}
+ .explore #bayTools button{position:static;min-width:56px;padding:10px;font:700 11px monospace;background:#071c2bd9;color:white;border:1px solid #9bd6db77;border-radius:5px}
+ .explore #hud :is(#skyStatus,#focus,#cycle,#emp,#hit,#fire,#nova,#radar,#nav,#target,#atlas,#special,#combo,#objective){display:none!important}
+ .inspect #hud #bayScreen{display:block;position:absolute;inset:0;z-index:8;pointer-events:auto;touch-action:none}
+ .inspect #hud header{z-index:10}
+ .inspect #hud :is(footer,#lever,#pad,#stance,#reverse,#dodge,#prevForm,#scan,#stats){visibility:hidden}
+ .cleanBay #hud>*:not(#bayScreen){opacity:0;pointer-events:none!important}
+ .cleanBay #hud :is(button,input){pointer-events:none!important}
  .sky #hud #msg{top:29%}
  #menu{background:linear-gradient(90deg,#04101cf7,#081523cc 32%,transparent 74%);overflow:auto;touch-action:pan-y}
  #menu h1{margin:5px 0 10px;letter-spacing:-.075em}

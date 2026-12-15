@@ -508,11 +508,14 @@ function reset(){
  roll=recovery=shake=freeze=combo=chain=points=armor=streak=notice=0
  $('again').hidden=true
  energy.reset(!!ops.drill);abilitiesFX.reset();trails(0,0);feedback.reset();dischargeFX.reset();kick=0;missiles.clear();smokeFX.clear();city.reset()
+ bay.select(ops.drill==='bay')
+ cam.far=bay.active?9000:1100;cam.updateProjectionMatrix()
  ops.init()
  const training=ops.drill==='combat'||ops.drill==='defense'||ops.drill==='squad'
  sky.reset(training?1:0);cameraScale=training?1.22:1.6
  pos.set(ops.drill==='capital'?-51:0,ops.drill==='capital'?216:164,148)
  setCruise(ops.drill==='capital'?90:training?0:175);speed=cruise
+ if(bay.active){pos.set(0,2.1,435);setCruise(145);speed=cruise}
  if(ops.drill==='capital')carrier.start(0,0)
  if(!ops.drill)reinforcements()
  else{wave=1;nextWave=Infinity}
@@ -571,6 +574,27 @@ function rotated(){
 }
 screen.orientation?.addEventListener?.('change',rotated)
 window.addEventListener('orientationchange',rotated)
+const ranges=['Near','Medium','Far']
+const cameraButton=$('camRange')
+let rangeIndex=1
+try{
+ const saved=ranges.indexOf(localStorage.getItem('vertex.cameraDistance'))
+ if(saved>=0)rangeIndex=saved
+}catch{}
+let rangeBlend=rangeIndex-1
+function labelRange(){
+ cameraButton.querySelector('span').textContent=rangeIndex===1?'Mid':ranges[rangeIndex]
+ cameraButton.setAttribute('aria-label','Camera distance · '+ranges[rangeIndex])
+}
+function cycleRange(){
+ if(!playing||bay.free)return
+ rangeIndex=(rangeIndex+1)%ranges.length
+ labelRange()
+ try{localStorage.setItem('vertex.cameraDistance',ranges[rangeIndex])}catch{}
+ message('Camera · '+ranges[rangeIndex])
+}
+labelRange()
+cameraButton.onclick=cycleRange
 $('center').onclick=recenter
 function fly(sensor){
  release();tilt=sensor
@@ -663,7 +687,9 @@ for(const id of ['scan','prevForm','cycle','stance']){
  },true)
 }
 window.onkeydown=e=>{
+ if(playing&&bay.free&&e.code!=='Escape'){keys[e.code]=true;return}
  if(playing&&!e.repeat){
+ if(e.code==='KeyZ')cycleRange()
  if(e.code==='KeyT')orbit.toggle()
  if(e.code==='KeyC')ops.scanNow()
  if(e.code==='KeyG')sky.change()
@@ -1067,12 +1093,14 @@ waterClock.expand(true)
 for(const t of waterClock.outer)lots[lotIndex(Math.floor(t.x/44),Math.floor(t.z/44))].push(t)
 const emptyLot=[]
 function currentLot(p){
+ if(bay.active)return emptyLot
  const i=Math.floor(p.x/44),j=Math.floor(p.z/44)
  return i>=-36&&i<36&&j>=-50&&j<50?lots[lotIndex(i,j)]:emptyLot
 }
 // Every facade fits inside a 32 m footprint, leaving at least 6 m
 // to its lot boundary. Preserve the original traversal order for ties.
 function blocked(p,q,padding=0,contact=null){
+ if(bay.active)return 1
  const dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z
  const inset=6-padding
  const left=Math.max(-36,Math.floor((Math.min(p.x,q.x)+inset)/44))
@@ -1136,7 +1164,12 @@ function view(orient=true){
  off.add(frameShift)
  // Follow the smaller suit closer at street level, with room to see the road.
  off.multiplyScalar(1-.16*precision-.17*footCam-.09*rush)
- off.multiplyScalar(cameraScale*(reducedMotion.matches?1:1-.39*abilitiesFX.zoom+.17*abilitiesFX.surge))
+ const scenic=bay.active?T.MathUtils.smoothstep(cameraScale,1.22,1.6):0
+ if(scenic)off.lerp(new V(0,.72,4.46).applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(up,angle),scenic)
+ // Preserve each form’s framing and leave room for the cinematic push-in.
+ const nearAmount=(.26-.11*scenic)*(1-abilitiesFX.zoom)
+ const distanceFactor=1+rangeBlend*(rangeBlend<0?nearAmount:.53)
+ off.multiplyScalar(distanceFactor*cameraScale*(reducedMotion.matches?1:1-.39*abilitiesFX.zoom+.17*abilitiesFX.surge))
  // Ease outside the wake during the pass, keeping the nose in view.
  const reveal=reducedMotion.matches?0:abilitiesFX.surge*T.MathUtils.smoothstep(1.5-abilitiesFX.warp,0,.36)
  if(reveal)off.add(new V(10.5,3,4).applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(up,angle).multiplyScalar(reveal))
@@ -1155,7 +1188,7 @@ function view(orient=true){
  cam.position.y=Math.max(.82,cam.position.y)
  const distance=blocked(pos,cam.position,.25)
  if(distance<1)cam.position.copy(pos).addScaledVector(off,Math.max(.18,distance-.04))
- cam.rotation.set(elevation-.109+.016*footCam-rush*.058,angle,-bank*(.076+rush*.19-.061*precision)-rollSide*.054*envelope(roll),'YXZ')
+ cam.rotation.set(elevation-.109+.158*scenic+.016*footCam-rush*.058,angle,-bank*(.076+rush*.19-.061*precision)-rollSide*.054*envelope(roll),'YXZ')
  if(reveal){
  const normal=cam.quaternion.clone()
  cam.lookAt(pos)
@@ -1205,7 +1238,7 @@ function view(orient=true){
  cam.quaternion.slerp(base,1-.78*closeup)
  cam.rotateZ(rollSide*closeup*(.095+.057*crossing))
  }
- cam.fov=59+(reducedMotion.matches?0:abilitiesFX.boost*5-22*abilitiesFX.zoom+16*abilitiesFX.surge)-(12+3*crossing)*closeup+5*envelope(roll)*(1-closeup)+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
+ cam.fov=59-25*scenic+(reducedMotion.matches?0:abilitiesFX.boost*5-22*abilitiesFX.zoom+16*abilitiesFX.surge)-(12+3*crossing)*closeup+5*envelope(roll)*(1-closeup)+Math.min(speed,54)*.25-6*Math.abs(shoulder)+cinematic*13-9*hold;cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
 }
 const cameraRay=new V(),toEnemy=new V()
@@ -1213,6 +1246,7 @@ function tick(dt){
  survival+=dt
  energy.recover(dt)
  abilitiesFX.update(dt,keys.fire||keys.KeyF||pad.fire)
+ rangeBlend=reducedMotion.matches?rangeIndex-1:T.MathUtils.damp(rangeBlend,rangeIndex-1,10,dt)
  cameraScale=T.MathUtils.damp(cameraScale,[1.6,1.22,.93][sky.mode],6,dt)
  if(freeze>0){freeze-=dt;return}
  kick=Math.max(0,kick-dt/.34)
@@ -1310,8 +1344,8 @@ function tick(dt){
  footCam+=((pilot.ground||pilot.jump?1:nearDeck)-footCam)*easeCam
  precision+=((standing?1:0)-precision)*easeCam
  $('pad').dataset.gait=pilot.ground?(pilot.move>5?'RUN':'WALK'):'HOVER'
- const limitX=1545,limitZ=2175
- if(Math.abs(pos.x)>limitX||Math.abs(pos.z)>limitZ){yaw+=Math.PI;pos.x=clamp(pos.x,1-limitX,limitX-1);pos.z=clamp(pos.z,1-limitZ,limitZ-1);message('Returning to the city')}
+ const limitX=bay.active?2200:1545,limitZ=bay.active?2600:2175
+ if(Math.abs(pos.x)>limitX||Math.abs(pos.z)>limitZ){yaw+=Math.PI;pos.x=clamp(pos.x,1-limitX,limitX-1);pos.z=clamp(pos.z,1-limitZ,limitZ-1);message(bay.active?'Returning to the bay':'Returning to the city')}
  for(const port of ports){
  const deploy=sky.locks.length>0||armor>0
  port.position.y+=((deploy?.69:.45)-port.position.y)*(1-Math.exp(-dt*11))
@@ -1524,7 +1558,9 @@ const fragments=fracture(scene)
 const shock=new T.Mesh(new T.RingGeometry(.79,1,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9eeaff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
 let shockTime=0
 shock.visible=false;scene.add(shock)
-const pilot=locomotion({pos,deck:carrier.deck,separateHull:carrier.separate,lot:currentLot,separateCars:traffic.separate,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
+import {breakwater} from './breakwater.js'
+const bay=breakwater({pos,hero,original:scene,asphalt,patina,cam,renderer:r,release,controls:()=>({keys,pad})})
+const pilot=locomotion({pos,bay,deck:carrier.deck,separateHull:carrier.separate,lot:currentLot,separateCars:traffic.separate,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
  const heavy=landingSpeed>35
  const nearby=foes.filter(f=>f.sentry&&pos.distanceTo(f.g.position)<35).sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))
  if(nearby.length&&!orbit.pinned&&!orbit.free){orbit.target=nearby[0]}
@@ -1660,7 +1696,7 @@ const ops=operations({carrier,squad,transform:(direction=1)=>sky.change((sky.mod
  }})
 const pad=controller({
  playing:()=>playing,release,pause,focus:orbit.toggle,cycle:orbit.cycle,
- reverse,dodge,anti:nova,form:ops.scanNow,
+ cycleRange,reverse,dodge,anti:nova,form:ops.scanNow,
  land(){if(!grab.active)$('stance').click()},
  special:beginSpecial,releaseSpecial:endSpecial,emp,
  trigger(){keys.launch=true},
@@ -1678,6 +1714,7 @@ function frame(now){
  let dt=Math.min(.05,(now-last)/1000);last=now
  pad.poll(dt)
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
+ if(playing&&bay.free){bay.draw(dt,yaw,speed);requestAnimationFrame(frame);return}
  if(playing){
  dt=simulationDelta(dt)
  body.position.y=0;tick(dt)
@@ -1694,7 +1731,9 @@ function frame(now){
  showFire(fx)
  traffic(time,pos)
  trails(dt,dash||grab.reaching?54:speed+31*envelope(roll),cam)
- renderFlight(scene,cam,speed,reducedMotion.matches?null:abilitiesFX);requestAnimationFrame(frame)
+ if(bay.active)bay.draw(playing?dt:0,yaw,speed)
+ else renderFlight(scene,cam,speed,reducedMotion.matches?null:abilitiesFX)
+ requestAnimationFrame(frame)
 }
 import {preload} from './preload.js'
 function loadingStatus(label,n){

@@ -9,14 +9,22 @@ const drills={
 }
 export function operations(api){
  const {foes,pos,locomotion:pilot}=api,env=scenery(api)
- const param=new URLSearchParams(location.search).get('practice')
- const drill=Object.hasOwn(drills,param)?param:null
+ const query=new URLSearchParams(location.search),param=query.get('practice')
+ const drill=query.get('explore')==='bay'?'bay':Object.hasOwn(drills,param)?param:null
  const data={drill,attack:1,melee:1,resist:1,agility:1,range:115,scan:0,paused:false}
- let lastDrill=drill||'flight',round=0,nextAttack=0
+ let lastDrill=drill&&drill!=='bay'?drill:'flight',round=0,nextAttack=0
  function describe(){
  $('fullGame').setAttribute('aria-pressed',!data.drill)
- $('practice').setAttribute('aria-pressed',!!data.drill)
- $('drills').hidden=!data.drill
+ const bay=data.drill==='bay'
+ $('explore').setAttribute('aria-pressed',bay)
+ $('practice').setAttribute('aria-pressed',!!data.drill&&!bay)
+ $('drills').hidden=!data.drill||bay
+ if(bay){
+ $('record').textContent='EXPLORE  /  BREAKWATER BAY'
+ $('info').textContent='Fly under the bridge or land on the road. Camera unlocks free flight. View cycles 6 wide and 6 close views. Double tap to restore the HUD.'
+ $('tip').textContent='B Camera · P View · U HUD · WASD Move · Drag to look'
+ return
+ }
  for(const button of document.querySelectorAll('[data-drill]'))button.setAttribute('aria-pressed',button.dataset.drill===data.drill)
  $('record').textContent=data.drill?'PRACTICE   /   '+data.drill.toUpperCase():'SKYBREAK   /   TRANSFORM'
  $('info').textContent=drills[data.drill]||'Hold Missiles to mark, release to fire. Anti uses one shared missile per threat. Focus tracks within 1,200 m in any direction.'
@@ -42,6 +50,7 @@ export function operations(api){
  }
  function update(time){
  env.update({time,pos})
+ if(data.drill==='bay'){$('mission').textContent='BREAKWATER BAY';return}
  if(!data.drill)return
  $('mission').textContent='PRACTICE  /  '+data.drill.toUpperCase()
  if(data.drill==='flight')return
@@ -79,15 +88,18 @@ export function operations(api){
 
  function select(drill=null){
  if(data.drill===drill)return
- if(drill)lastDrill=drill
+ if(drill&&drill!=='bay')lastDrill=drill
  data.drill=drill
  const url=new URL(location.href)
  url.searchParams.delete('mode')
- if(drill)url.searchParams.set('practice',drill)
+ url.searchParams.delete('explore')
+ if(drill==='bay'){url.searchParams.delete('practice');url.searchParams.set('explore','bay')}
+ else if(drill)url.searchParams.set('practice',drill)
  else url.searchParams.delete('practice')
  if(['http:','https:'].includes(url.protocol))history.replaceState(history.state,'',url)
  api.restart();$('title').textContent='VERTEX'
  }
+ $('explore').onclick=()=>select('bay')
  $('fullGame').onclick=()=>select()
  $('practice').onclick=()=>select(lastDrill)
  for(const b of document.querySelectorAll('[data-drill]'))b.onclick=()=>select(b.dataset.drill)

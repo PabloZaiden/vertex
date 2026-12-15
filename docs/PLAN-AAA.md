@@ -2,6 +2,8 @@
 
 ## Plan vigente de Skybreak
 
+[Dirección visual de Breakwater](breakwater/README.md) · El 3D jugable debe igualar o superar las seis referencias. El primer tramo a validar es el vuelo rasante bajo el puente.
+
 El próximo hito es una pelea reproducible de 60 a 90 segundos en la bahía actual. Grabar la misma secuencia desde la cámara de juego y en primer plano. Incluir una pasada rápida en Jet, transformación a Hybrid, marcado y defensa, agarre con Robot y salida en Jet. Mantener los controles actuales. El escenario queda para más adelante.
 
 | Orden | Trabajo | Cómo evaluarlo |
@@ -12,7 +14,7 @@ El próximo hito es una pelea reproducible de 60 a 90 segundos en la bahía actu
 | 4 | Añadir daño visual por pieza, fragmentos, iluminación transitoria y estelas que se disipen en el espacio. | Seguir al blanco a través del humo y distinguir una intercepción de un impacto. |
 | 5 | Probar oleadas con roles complementarios y un jefe que dé motivos para usar las tres formas. Explorar blancos destruibles después. | Registrar qué decisiones cambian al repetir el encuentro. |
 
-En cada paso medir tiempo por cuadro, memoria y temperatura en teléfono físico durante diez minutos. Conservar una referencia anterior, medir también los peores cuadros durante transformaciones y salvas y revisar la legibilidad en pantalla chica.
+Primero alcanzar la calidad visual del arte conceptual. Después optimizar y medir tiempo por cuadro, memoria y temperatura en teléfono físico durante diez minutos. Conservar una referencia anterior, medir también los peores cuadros durante transformaciones y salvas y revisar la legibilidad en pantalla chica.
 
 ## Archivo de la propuesta anterior
 

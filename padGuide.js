@@ -87,7 +87,7 @@ export function padGuide(){
  }).join('')}</div>`
  $('xbox').setAttribute('aria-pressed',String(!ps))
  $('ps').setAttribute('aria-pressed',String(ps))
- const air=[[1,'Dodge'],[0,'Burn / Gun'],[5,'Missiles / Rush'],[3,'EMP'],[12,'Land / launch'],[13,'Next target'],[14,'Prev / next form'],[9,'Pause']]
+ const air=[[1,'Dodge'],[0,'Burn / Gun'],[5,'Missiles / Rush'],[3,'EMP'],[12,'Land / launch'],[13,'Next target'],[14,'Prev / next form'],[8,'Camera distance'],[9,'Pause']]
  $('padMap').innerHTML=list(moves)+diagram(ps)+list(air)
  panel.querySelector('.padTip').textContent='Warp · Hold ≥ 0.5 s and flick to switch targets · Robot · Rush closes distance, Grab throws'
  buttons=[...panel.querySelectorAll('[data-key]')]

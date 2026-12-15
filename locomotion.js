@@ -2,7 +2,7 @@ import * as T from 'three'
 const V=T.Vector3
 // The neutral mesh spans 3.36 model units from soles to helmet.
 export const suitScale=.56,feet=2.14*suitScale,streetHeight=.055+feet
-export function locomotion({pos,deck:deckHeight=()=>-Infinity,separateHull,lot,separateCars,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,landFX,notify}){
+export function locomotion({pos,bay,deck:deckHeight=()=>-Infinity,separateHull,lot,separateCars,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,landFX,notify}){
  const state={ground:false,landing:false,jump:0,lift:0,impact:0,step:0,move:0,aim:null}
  let pace=0,descent=0,peak=0,weight=0,clock=0,direction=1
  const carry=new V(),velocity=new V()
@@ -40,6 +40,7 @@ export function locomotion({pos,deck:deckHeight=()=>-Infinity,separateHull,lot,s
  shadow.material.map=new T.CanvasTexture(canvas)
  body.parent.parent.add(shadow)
  function floor(point,limit=Infinity){
+ if(bay?.active)return bay.floor(point,limit)
  const i=Math.floor(point.x/44),j=Math.floor(point.z/44)
  const edge=Math.max(Math.abs(point.x-i*44-22),Math.abs(point.z-j*44-22))
  let h=Math.abs(point.x)<418&&Math.abs(point.z)<638?.055:-.5
@@ -67,7 +68,8 @@ export function locomotion({pos,deck:deckHeight=()=>-Infinity,separateHull,lot,s
  function land(aim){
  if(state.ground||state.jump){launch();return}
  if(state.landing){liftOff(.28);return}
- if((Math.abs(pos.x)>410||Math.abs(pos.z)>625)&&!Number.isFinite(deckHeight(pos))){notify('Move over solid ground');return}
+ if(bay?.active&&floor(pos,pos.y+.1)<=0){notify('Move above the bridge or land');return}
+ if(!bay?.active&&(Math.abs(pos.x)>410||Math.abs(pos.z)>625)&&!Number.isFinite(deckHeight(pos))){notify('Move over solid ground');return}
  carry.copy(velocity).clampLength(0,13);descent=peak=0;state.landing=true;state.lift=0;state.aim=aim?.clone()||null
  setCruise(0);cue('brake')
  }
@@ -132,7 +134,7 @@ export function locomotion({pos,deck:deckHeight=()=>-Infinity,separateHull,lot,s
  pos.y+=dt*(2+27*state.lift);state.lift=Math.max(0,state.lift-dt)
  }
  }
- pos.y=Math.min(218,pos.y)
+ pos.y=Math.min(bay?.active?1100:218,pos.y)
  for(const t of lot(pos)){
  if(t.h<=0)continue
  const dx=pos.x-t.x,dz=pos.z-t.z,a=t.w/2+.48-Math.abs(dx),b=t.d/2+.48-Math.abs(dz)
@@ -143,8 +145,9 @@ export function locomotion({pos,deck:deckHeight=()=>-Infinity,separateHull,lot,s
  if(a<b)pos.x+=Math.sign(dx||1)*a
  else pos.z+=Math.sign(dz||1)*b
  }
- separateHull?.(pos,was)
- if(pos.y<feet+1.33)separateCars(pos)
+ if(bay?.active)bay.separate(pos,was)
+ else separateHull?.(pos,was)
+ if(!bay?.active&&pos.y<feet+1.33)separateCars(pos)
  const deck=floor(pos,Math.max(was.y,pos.y)+.15)
  if(state.ground&&pos.y-deck-feet>.8){
  state.ground=false;state.landing=false;state.lift=.28

@@ -4,6 +4,8 @@
 
 **Skybreak** opens by default. Fight waves of moving enemies in a transforming aircraft. Switch from Jet for speed to Hybrid for level hover or Robot for close combat and landing.
 
+**Explore → Breakwater Bay** (`?explore=bay`) opens a flight without enemies. Use **Camera** (B) to leave the aircraft and **Pilot** (B) to resume. Drag to look and use WASD to move, Shift to accelerate, Space to rise and left Ctrl to descend. On touch, drag on the left to move and on the right to look. Both controller sticks work in free camera. **View** (P) cycles twelve viewpoints. After the first six, inspect the quay, cargo stacks, warehouse, roofs, tower gardens and waterfalls up close. **Hide UI** (U) clears the frame. Double tap or press U to restore it.
+
 | Action | Touch | Xbox / PlayStation | Keyboard |
 | --- | --- | --- | --- |
 | Choose another form | Tap its name | D-pad left / right | 1 Jet, 2 Hybrid, 3 Robot, G cycles |
@@ -15,9 +17,12 @@
 | Grab in airborne Robot within 42 m, release to throw | Grab | X / □ | H |
 | Hold to lock, release to launch in Jet or Hybrid | Missiles | RB / R1 | E |
 | Rush one rival in airborne Robot | Rush | RB / R1 | E |
+| Cycle camera distance | Camera icon | View / Create or Share | Z |
 | Toggle auto focus | Focus | Right stick click | T |
 | Dodge | Dodge | B / ○ | Q |
 | Intercept incoming missiles | Anti | LB / L1 | R |
+
+**Camera distance** cycles through Near, Medium (default) and Far. The setting is saved in this browser and applies to all forms. Free camera in Explore stays independent.
 
 **Auto focus** starts on and tracks enemies within 1,200 m in every direction. It keeps tracking behind you and through cover, and finds another enemy if the current one dies or leaves the radius. Tap an enemy directly to concentrate a salvo on it. Missile acquisition still requires a clear view within 220 m.
 

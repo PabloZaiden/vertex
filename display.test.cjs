@@ -34,6 +34,7 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {padGuide} from '
  const guide=document.getElementById('padGuide')
  if(!guide.clientHeight||guide.scrollWidth>guide.clientWidth||guide.scrollHeight>guide.clientHeight+1)throw Error('Clipped diagram '+innerWidth)
  const binding=i=>document.querySelector('.padGroup [data-key="'+i+'"]').textContent
+ if(binding(8)!==(layout==='ps'?'Create':'View')+'Camera distance')throw Error('Camera binding')
  if(binding(5)!==(layout==='ps'?'R1':'RB')+'Missiles / Rush'||binding(0)!==(layout==='ps'?'✕':'A')+'Burn / Gun'||binding(2)!==(layout==='ps'?'□':'X')+'Warp / Nova / Grab')throw Error('Wrong primary, secondary or special binding')
  if(binding(1)!==(layout==='ps'?'○':'B')+'Dodge'||binding(4)!==(layout==='ps'?'L1':'LB')+'Anti-missiles'||binding(12)!=='↑Land / launch')throw Error('Wrong dodge, anti or landing label')
  if(document.querySelector('#padArt [data-key="5"] text').textContent!==(layout==='ps'?'R1':'RB'))throw Error('Wrong diagram bindings')

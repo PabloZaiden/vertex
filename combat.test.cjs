@@ -29,11 +29,17 @@ function blockedAll(p,q,padding=0,contact=null){
  window.test={pad,ops,pilot,sky,shots,blockedAll,blocked,release,reset,orbit,foes,pos,cam,setCruise,
  tick(dt){body.position.y=0;tick(dt)},state:()=>({yaw,pitch,speed,hp,kills,roll,playing})}
  `)
- const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
+ const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
  await page.goto('file://'+process.cwd()+'/shell.html?practice=flight')
  await page.addScriptTag({content:js})
  await page.waitForFunction(()=>!!window.test,null,{timeout:60000})
  await page.tap('#touch')
+ const distanceText=()=>page.locator('#camRange span').textContent()
+ await page.tap('#camRange')
+ if(await distanceText()!=='Far')throw Error('Camera tap')
+ await page.keyboard.press('z')
+ if(await distanceText()!=='Near'||await page.evaluate(()=>localStorage.getItem('vertex.cameraDistance'))!=='Near')throw Error('Camera keyboard and storage')
+ await page.keyboard.press('z')
  await page.evaluate(()=>{for(let i=0;i<18;i++)test.tick(1/60)})
  const session=await page.context().newCDPSession(page)
  const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
@@ -146,6 +152,17 @@ function blockedAll(p,q,padding=0,contact=null){
  device.axes[0]=0;run(5,0)
  check(orbit.pinned&&pad.active&&!visible('focus')&&!visible('fire')&&visible('radar'),'focus and HUD')
  const first=orbit.target
+ const range=()=>$('camRange').querySelector('span').textContent
+ check(range()==='Mid','default camera')
+ run(28,8)
+ const far=test.cam.position.distanceTo(pos)
+ check(range()==='Far'&&orbit.target===first,'one change per View press')
+ run(1);run(32,8)
+ const near=test.cam.position.distanceTo(pos)
+ check(range()==='Near'&&near<far*.75,'near camera')
+ run(1);run(30,8)
+ const mid=test.cam.position.distanceTo(pos)
+ check(range()==='Mid'&&near<mid&&mid<far,'medium camera')
  run(3,13);check(orbit.target!==first&&orbit.pinned,'next target')
  run(2,14);check(test.sky.mode===0,'previous form')
  run(2,15);check(test.sky.mode===1,'next form')
