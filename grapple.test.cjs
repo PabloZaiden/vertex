@@ -1,7 +1,7 @@
 const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/strict')
 ;(async()=>{
  const c=(await import('@sparticuz/chromium')).default
- const browser=await require('playwright').chromium.launch({executablePath:await c.executablePath(),args:c.args})
+ const browser=await require('./gpu/harness.cjs').launch(c)
  try{
  const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true})
  const errors=[]
@@ -24,10 +24,10 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)},
  gap(){return emitters.map(({elbow},i)=>elbow.localToWorld(new V(0,-.69,0)).distanceTo(foes[0].hull.localToWorld(new V(i?.48:-.48,.57,.74))))}}
  `)
- const js=esbuild.buildSync({stdin:{contents:source,resolveDir:process.cwd()},loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
+ const js=await require('./gpu/harness.cjs').bundle(source)
  await p.goto('file://'+process.cwd()+'/shell.html?practice=combat')
  await p.addScriptTag({content:js})
- await p.waitForFunction(()=>window.api,null,{timeout:60000})
+ await p.waitForFunction(()=>window.api,null,{timeout:360000})
  const step=n=>p.evaluate(n=>api.step(n),n)
  async function shot(name){
  await p.evaluate(()=>api.paint())

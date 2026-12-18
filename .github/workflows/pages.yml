@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: install -Dm644 index.html _site/index.html
+      - run: install -Dm644 vertex-gpu.bundle.js _site/vertex-gpu.bundle.js
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: _site

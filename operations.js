@@ -96,6 +96,7 @@ export function operations(api){
  if(drill==='bay'){url.searchParams.delete('practice');url.searchParams.set('explore','bay')}
  else if(drill)url.searchParams.set('practice',drill)
  else url.searchParams.delete('practice')
+ if((drill==='bay')!== (new URL(location.href).searchParams.get('explore')==='bay')){location.assign(url);return}
  if(['http:','https:'].includes(url.protocol))history.replaceState(history.state,'',url)
  api.restart();$('title').textContent='VERTEX'
  }

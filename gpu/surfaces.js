@@ -1,0 +1,178 @@
+import * as G from 'three/webgpu'
+import {cameraViewMatrix,cameraProjectionMatrix,screenSize,screenCoordinate,vec2,vec3,vec4,uv,uniform,texture,normalize,positionGeometry,positionLocal,positionWorld,positionView,normalGeometry,normalWorld,normalView,materialColor,materialRoughness,modelWorldMatrix,cameraPosition,output,attribute,mix,clamp,smoothstep,dFdx,dFdy,max,min,abs,sign,sin,cos,fract,floor,wgslFn} from 'three/tsl'
+
+const noise=wgslFn(`
+fn billow(x:vec2f)->f32{
+ let base=floor(x);
+ let w=smoothstep(vec2f(0.),vec2f(1.),fract(x));
+ var corners=vec4f(0.);
+ for(var i=0;i<4;i++){
+ let v=base+vec2f(f32(i%2),f32(i/2));
+ var p=fract(v.xyx*.1031);
+ p+=vec3f(dot(p,p.yzx+33.33));
+ corners[i]=fract((p.x+p.y)*p.z);
+ }
+ return mix(mix(corners.x,corners.y,w.x),mix(corners.z,corners.w,w.x),w.y);
+}`)
+function spray(st,t,{layer,opacity}){
+ const haze=q=>noise(q).mul(.54).add(noise(q.mul(2.19)).mul(.28)).add(noise(q.mul(5.4)).mul(.18))
+ if(layer===null){
+ const p=st.mul(2).sub(1)
+ const vapor=haze(st.mul(vec2(7,3)).sub(vec2(.045,.016).mul(t)))
+ return vec4(.55,.63,.67,smoothstep(.12,1,p.dot(p)).oneMinus().mul(opacity).mul(smoothstep(.24,.79,vapor)))
+ }
+ const age=st.y.oneMinus()
+ const p=vec2(st.x.mul(18).add(age.mul(.5)).add(layer*21),age.mul(11).sub(t.mul(3.5)))
+ const q=p.add(vec2(age.mul(3.2).mul(noise(p.mul(.49)).sub(.5)),0))
+ const streaks=haze(q).add(haze(q.mul(vec2(3,7))).mul(.26))
+ const edge=smoothstep(.025,.28,min(st.x,st.x.oneMinus()).add(streaks.sub(.58).mul(.3)))
+ const fade=streaks.add(age.mul(.32).mul(noise(q.mul(vec2(4,9))).sub(.5)))
+ return vec4(vec3(.57,.68,.74).mul(fade.mul(.57).add(.18)),smoothstep(.45,.96,fade).mul(.76).mul(edge).mul(smoothstep(0,.12,age)))
+}
+function relief(mat,h,amount){
+ const a=dFdx(positionView),b=dFdy(positionView)
+ const x=b.cross(normalView),y=normalView.cross(a),det=a.dot(x)
+ mat.normalNode=normalize(normalView.sub(x.mul(dFdx(h)).add(y.mul(dFdy(h))).mul(sign(det)).mul(amount).div(max(abs(det),1e-7))))
+}
+function mapped(mat,u,kind){
+ const base=materialColor.rgb
+ if(u.rock||u.plates){
+ const p=positionGeometry
+ const axis=u.rock?normalize(dFdx(p).cross(dFdy(p))):normalize(normalGeometry)
+ const b=abs(axis).pow(4),w=b.div(max(.001,b.x.add(b.y).add(b.z)))
+ const sample=(tex,scale,xz=scale)=>texture(tex,p.zy.mul(scale)).rgb.mul(w.x).add(texture(tex,p.xz.mul(xz)).rgb.mul(w.y)).add(texture(tex,p.xy.mul(scale)).rgb.mul(w.z))
+ if(u.rock){
+ const tex=u.rock.value,q=p.xz.mul(.029)
+ const stones=sample(tex,.033,.029)
+ mat.colorNode=base.mul(mix(vec3(.045,.043,.04),vec3(3.7),stones.mul(stones))).mul(smoothstep(0,4,p.y).mul(.46).add(.54))
+ .mul(clamp(texture(tex,q.mul(vec2(.43,.39))).r.mul(1.55).add(texture(tex,q.mul(4.18)).r.mul(.68)).add(.21),.38,1.6))
+ return mat
+ }
+ const plate=sample(u.plates.value,1.08),scan=sample(u.weather.value,1.08*.77)
+ const wear=smoothstep(.64,.92,scan.r.add(max(0,plate.g.sub(.53))))
+ const oil=smoothstep(.44,.86,scan.b),ao=smoothstep(.17,.87,plate.r)
+ mat.roughnessNode=clamp(scan.b.mul(.38).add(plate.b.sub(.38).mul(.31)).add(oil.mul(.099)).sub(wear.mul(.12)).add(.164),.14,.78)
+ mat.colorNode=mix(base,vec3(.36,.38,.395),wear.mul(.84)).mul(mix(.18,1,ao)).mul(scan.r.mul(.77).add(.54)).mul(oil.mul(.28).oneMinus())
+ mat.metalnessNode=mix(.76,.19,smoothstep(.26,.56,max(base.r,base.g)).mul(wear.oneMinus()))
+ relief(mat,plate.g.add(scan.g.mul(.38)),.0033)
+ mat.outputNode=vec4(output.rgb.mul(ao.mul(.42).add(.58)),output.a)
+ return mat
+ }
+ const site=kind==='hull'?positionLocal.mul(vec3(...[0,1,2].map(i=>modelWorldMatrix.element(i).xyz.length()))):positionWorld
+ const n=abs(normalWorld),side=n.x.greaterThan(n.z)
+ const wall=n.y.greaterThan(.65).select(site.xz,vec2(side.select(site.z,site.x),site.y))
+ if(kind==='windows'){
+ const grid=wall.div(vec2(3.2,3.8)),room=floor(grid),cell=fract(grid)
+ const seed=fract(sin(room.dot(vec2(71.23,91.21))).mul(4513))
+ const view=normalize(cameraPosition.sub(site))
+ const shift=vec2(side.select(view.z,view.x),view.y).mul(.48).mul(cell).mul(cell.oneMinus())
+ const key=fract(vec2(room.x.add(room.y.mul(3)),room.y.add(floor(seed.mul(3)))).mul(.25))
+ const interior=texture(u.windows.value,key.add(clamp(cell.sub(shift),.01,.99).mul(.25))).grad(dFdx(grid).mul(.25),dFdy(grid).mul(.25)).rgb
+ const district=fract(sin(floor(side.select(site.x,site.z).mul(.25)).mul(71.1)).mul(22.3))
+ const edge=min(cell,cell.oneMinus()),pane=smoothstep(.009,.021,min(edge.x,edge.y))
+ mat.colorNode=mix(vec3(.038,.052,.062),interior.mul(.38).add(mix(vec3(.023,.035,.048),vec3(.059,.076,.081),district)),pane)
+ mat.emissiveNode=interior.mul(pane).mul(seed.mul(1.7).add(.09)).mul(smoothstep(.21,.38,seed).mul(.62).add(.38)).mul(district.mul(.54).add(.72)).mul(abs(view.dot(normalWorld)).mul(.73).add(.27))
+ return mat
+ }
+ const tile=(p,x,y)=>texture(u.sheets.value,abs(fract(p.mul(.5)).mul(2).sub(1)).oneMinus().mul(.492).add(vec2(x+.004,y+.004))).grad(dFdx(p).mul(.492),dFdy(p).mul(.492)).rgb
+ const road=['road','quay'].includes(kind),stone=['paving','concrete'].includes(kind)
+ const sheet=tile(wall.div(road?2.1:stone?4.6:2.8),road||kind==='service'?.5:0,road||stone?.5:0)
+ const stain=tile(wall.mul(.082),0,.5),pit=sheet.dot(vec3(.33)),wet=smoothstep(.52,.72,stain.g)
+ const sq=sheet.mul(sheet),joint=abs(fract(wall.div(5)).sub(.5))
+ if(road)mat.colorNode=sq.mul(stain.r.mul(.47).add(.45)).mul(mix(1,.56,wet)).mul(smoothstep(.001,.004,min(joint.x,joint.y)).mul(.38).add(.62))
+ else if(stone)mat.colorNode=base.mul(sq).mul(2.5).mul(stain.g.mul(.73).add(.53))
+ else if(kind==='service')mat.colorNode=sq
+ else mat.colorNode=mix(base.mul(mix(vec3(.25),vec3(1.24),sq)).mul(stain.g.mul(.46).add(.77)),sheet.mul(vec3(.34,.14,.066)),smoothstep(.12,.48,pit).oneMinus().mul(.68))
+ mat.roughnessNode=clamp(materialRoughness.add(pit.negate().add(.55).mul(.28)).sub(wet.mul(road?.42:.12)),.19,.96)
+ relief(mat,pit,road?.009:.004)
+ return mat
+}
+export function shade(m,ocean,r,ultra){
+ if(!m.isShaderMaterial){
+ if(!Object.hasOwn(m,'onBeforeCompile'))return m
+ const data={uniforms:{},vertexShader:'',fragmentShader:''}
+ m.onBeforeCompile(data)
+ if(ultra)for(const {value} of Object.values(data.uniforms))if(value?.isTexture&&value.generateMipmaps)value.anisotropy=16
+ if(data.uniforms.cement||data.uniforms.cityHeight||data.uniforms.pilotPosition)return citySurface(r.library.fromMaterial(m),data.uniforms)
+ if(!data.uniforms.rock&&!data.uniforms.plates&&!data.uniforms.sheets)throw Error('Unknown bay surface '+m.name)
+ return mapped(r.library.fromMaterial(m),data.uniforms,m.customProgramCacheKey())
+ }
+ const mat=new G.NodeMaterial()
+ mat.fog=false
+ for(const key of ['side','depthTest','depthWrite','transparent','blending','forceSinglePass'])mat[key]=m[key]
+ const u=mat.uniforms=m.uniforms
+ if(u.panorama||u.wind)ocean.surface(mat,u)
+ else if(u.time)mat.fragmentNode=spray(uv(),ocean.time,m.userData.air)
+ else if(u.phase){
+ const phase=uniform(0).onRenderUpdate(()=>u.phase.value),boost=uniform(0).onRenderUpdate(()=>u.powerUp.value)
+ const t=positionGeometry.y.negate(),wave=cos(t.mul(23).sub(sin(phase.mul(.31)).mul(.5)))
+ const edge=positionGeometry.xz.mul(wave.mul(.14).add(sin(t.mul(34).sub(phase)).mul(.052)).add(.96)).add(vec2(sin(t.mul(17).sub(phase)),cos(t.mul(23).sub(phase.mul(.8)))).mul(t.mul(t).mul(.041)))
+ mat.positionNode=vec3(edge.x,positionGeometry.y,edge.y)
+ const cells=max(0,wave.negate()).pow(2)
+ const hot=mix(vec3(1.28,1.76,2.14),vec3(.05,.35,1.28),smoothstep(0,.29,t)).add(vec3(.29,.49,.39).mul(cells)).add(mix(vec3(2.6,4.7,5),vec3(.12,1.4,4.1),t).mul(boost).mul(cells.add(.62)))
+ mat.fragmentNode=vec4(hot,sin(t.mul(35).sub(phase)).mul(.21).add(.73).add(cells.mul(.58)).mul(t.oneMinus()).mul(smoothstep(.02,.83,abs(normalView.dot(normalize(positionView))))))
+ }else if(m.vertexShader.includes('power=uv.y')){
+ const p=uv().y
+ mat.positionNode=positionGeometry.mul(vec3(1,0,1).mul(sin(p.mul(26)).mul(.18).add(.95)).add(vec3(0,1,0)))
+ mat.fragmentNode=vec4(mix(vec3(.035,.23,1),vec3(3,4,5),p.mul(p)),p.mul(cos(p.mul(26)).mul(.5).add(.5).pow(3).mul(.43).add(.57)))
+ }else throw Error('Unmapped effect '+m.name)
+ return mat
+}
+
+// WebGPU point lists have a fixed footprint. Render the original ballistic
+// particles as view-facing quads with the original projected diameter.
+export function waterSpray(points){
+ const source=points.geometry.attributes
+ const shape=new G.InstancedBufferGeometry().copy(new G.PlaneGeometry(1,1))
+ shape.instanceCount=source.density.count
+ for(const [name,input] of [['drop',source.position],['density',source.density]]){
+ const field=new G.InstancedBufferAttribute(input.array,input.itemSize)
+ field.setUsage(G.DynamicDrawUsage)
+ shape.setAttribute(name,field)
+ }
+ const m=new G.NodeMaterial()
+ m.fog=false
+ m.transparent=true;m.depthWrite=false
+ const center=cameraViewMatrix.mul(vec4(attribute('drop','vec3'),1))
+ const clip=cameraProjectionMatrix.mul(center)
+ const size=clamp(center.z.negate().max(1).reciprocal().mul(102),1,24)
+ m.vertexNode=clip.add(vec4(positionGeometry.xy.mul(2).mul(size).mul(clip.w).div(screenSize),0,0))
+ const q=uv().mul(2).sub(1)
+ const spot=q.dot(q).oneMinus().max(0)
+ const grain=fract(fract(screenCoordinate.dot(vec2(.06711,.00584))).mul(52.982))
+ m.fragmentNode=vec4(.75,.88,.93,attribute('density','float').mul(spot.mul(spot)).mul(grain.mul(grain).add(.12)))
+ const mesh=new G.Mesh(shape,m)
+ mesh.frustumCulled=false
+ mesh.onBeforeRender=()=>{
+ shape.attributes.drop.needsUpdate=true
+ shape.attributes.density.needsUpdate=true
+ }
+ points.parent.add(mesh)
+ points.removeFromParent()
+}
+
+function citySurface(mat,u){
+ const p=positionWorld
+ if(u.pilotPosition){
+ const ray=uniform(u.pilotPosition.value).sub(cameraPosition)
+ const rel=p.sub(cameraPosition)
+ const t=ray.dot(rel).div(max(.01,ray.dot(ray)))
+ const mask=smoothstep(.34,.84,rel.sub(ray.mul(t)).mul(vec3(1,.48,1)).length().div(max(t,.001)))
+ const hide=t.greaterThan(0).and(t.lessThan(1)).and(uniform(u.pilotPosition.value).y.lessThan(3))
+ mat.opacityNode=hide.and(fract(floor(screenCoordinate).dot(vec2(.75488,.56984))).greaterThan(mix(.19,1,mask))).select(0,1)
+ mat.alphaTest=.5
+ mat.outputNode=vec4(output.rgb.mul(vec3(.88,.91,1)).mul(mix(.17,.86,smoothstep(.12,1.17,p.y))),1)
+ return mat
+ }
+ const road=!!u.cityHeight
+ let cover=uniform(0)
+ for(let i=1;i<=(road?8:6);i++){
+ const t=i*(road?7:8)
+ const h=texture((u.cityHeight||u.heights).value,p.xz.add(vec2(.29,-1).mul(t)).mul(vec2(1,.8)).div(1024).add(.5)).r.mul(255)
+ cover=max(cover,smoothstep(0,4,h.sub(p.y).sub(t*.2)))
+ }
+ const grain=road?texture(mat.bumpMap).r:texture(u.cement.value,p.xz.mul(.18)).r
+ if(road)mat.roughnessNode=clamp(grain.mul(.72).add(.23),.28,.87)
+ mat.colorNode=materialColor.rgb.mul(clamp(grain.mul(road?3:2.55),.42,1.68)).mul(mix(vec3(1),vec3(.39,.49,.64),cover))
+ return mat
+}

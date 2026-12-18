@@ -5,8 +5,8 @@
   "main": "index.html",
   "scripts": {
     "start": "http-server . -a 127.0.0.1 -c-1 -d false --no-dotfiles",
-    "test": "node motion.test.mjs && node display.test.cjs && node encounters.test.mjs && node audio.test.cjs && node movement.test.cjs && node skybreak.test.cjs && node combat.test.cjs && node grapple.test.cjs && node capital.test.cjs && node bay.test.cjs && node check.cjs",
-    "bench:bay": "node bay.test.cjs --bench",
+    "test": "node gpu/compile.mjs && node gpu/prepare.test.cjs && node gpu/shadow.test.cjs && node motion.test.mjs && node display.test.cjs && node encounters.test.mjs && node audio.test.cjs && node movement.test.cjs && node skybreak.test.cjs && node combat.test.cjs && node grapple.test.cjs && node capital.test.cjs && node bayResolution.test.mjs && node check.cjs",
+    "test:gpu": "npm run build && node gpu/test.cjs --balanced --towers",
     "build": "node build.cjs"
   },
   "keywords": [],
@@ -20,6 +20,7 @@
   "devDependencies": {
     "@sparticuz/chromium": "^158.0.1",
     "esbuild": "^0.28.2",
-    "playwright": "^1.66.0"
+    "playwright": "^1.66.0",
+    "web-naga": "^1.0.1"
   }
 }

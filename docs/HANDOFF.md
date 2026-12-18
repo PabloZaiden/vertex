@@ -1,44 +1,30 @@
 # Continuidad de Vertex
 
-## Breakwater Bay · Robot quieto · 15 de diciembre de 2026
+## 2026-12-18 · WebGPU Balanced para todo Vertex
 
-La segunda traza física descarta que girar sea necesario. A posición fija, la vista principal conserva 867 llamadas, 263 geometrías, 21 texturas y 61 programas, sin bufferData nuevos. La cadencia pasa de 60 a unos 20 FPS. Al bajar, aumenta la proporción de actualizaciones de sombra y reflejo. No hay temporizador GPU en el registro. No atribuir todavía la caída a una causa concreta.
+Una sola entrada en `index.html`. El build genera además `vertex-gpu.bundle.js` que publica el workflow junto al HTML. Requiere WebGPU en HTTPS o localhost. Al cambiar de entorno se recarga la página para preparar el paquete gráfico de la otra escena. En la ciudad se mantienen los efectos del combate y las pasadas HDR. El build convierte los programas de efectos a WGSL con web-naga. Revisar el adaptador de backend si se actualiza Three. El caché guarda el paquete verificado. Cada sesión prepara sus pipelines.
 
-Se deduplicaron los destinos de Web Audio y las escrituras de interfaz. En reposo se espaciaron sombras y reflejos, manteniendo el refresco por movimiento. En una prueba de lógica con intervalos de 50 ms pasamos de 800 órdenes y 1800 mutaciones por cinco segundos a cero tras estabilizarse. El heap tras GC creció unos 150 KiB entre 30 y 270 segundos simulados. node bay.test.cjs --idle reproduce esa prueba sin rasterizar. Pasaron build, audio, combate, bahía y descarga del JSON desde el HTML compilado con WebGL. Verificar en iOS a velocidad cero durante 45 segundos y comparar con el registro anterior, en particular tiempos con y sin sombra o reflejo.
+En inicio y pausa, Invert flight Y cambia el sentido de la palanca táctil, mando y teclado. Se guardan Focus y Free flight por separado. El gyro se configura aparte. En la bahía táctil Balanced el avión recibe sombra del escenario y queda fuera de los objetos que proyectan sombras almacenadas entre actualizaciones, para evitar sombras de su pose anterior.
 
-## Breakwater Bay · Reproducción de la traza de vuelo · 15 de diciembre de 2026
+Probados movimiento, combate, inversión en ambas direcciones, Skybreak, Vesper, escuadrón, agarres, audio, orientación, pantalla y llegada a las torres en Chromium con las pruebas de simulación y render. La estabilidad del avión y el rendimiento con muchos misiles requieren confirmación en el iPhone. Usar `?perf=1` y Save debug para informar cualquier compilación tardía.
 
-El registro de iOS pasa de 59,8 FPS en los primeros cinco segundos a 31,1 entre 17 y 19 s y a 18,9 entre 28 y 31 s. Sin cambio de resolución ni pausa. El temporizador GPU no está disponible. El giro es el disparador observado, sin causa física confirmada.
+## 2026-12-18 · Balanced en WebGPU
 
-Se reprodujeron las 1338 poses en Chromium contando envíos, sin rasterizar en esta medición. No se detectó doble envío del mismo objeto y grupo a la misma cámara en la misma muestra. En una comparación intermedia hubo 813 llamadas bufferData después de la primera muestra, reducidas a cero con la precarga completa. Ahora se preparan transformaciones y colores de las instancias al cargar, se compactan índices del terreno y se comparte el plano de niebla. Se movió el reflejo antes del pase principal. En móvil se espaciaron las actualizaciones de sombras según segundos y distancia, se redujo su alcance y se ajustó la oclusión. Las capturas puntuales en SwiftShader dieron tiempos mixtos. No extrapolar a iOS.
+El registro de Ultra dio 35,2 FPS globales y 25,6 en el cuartil con más triángulos, sin compilaciones tardías. No aísla el costo de cada efecto. Se conserva Ultra como referencia. Probar `quality=balanced&start=towers` con Save debug en iPhone. Usa detalle por distancia, sombras móviles en touch, sin MSAA, reflejos de 16 pasos, contacto de 8 muestras y bloom de tres lecturas. La resolución interna baja por escalones tras 900 ms con media superior a 17,3 ms, hasta 76%. Recupera un nivel tras 8 segundos de fluidez sostenida.
 
-El JSON vertex-bay-2 incluye bufferUploads y uploadedBytes de bufferData. Las actualizaciones normales bufferSubData quedan fuera de estos contadores. Repetir en el dispositivo y comparar los intervalos de tiempo. Mantener la prueba de giros sin asignaciones de buffers adicionales.
+Pasaron ambos builds, bayResolution.test.mjs, gpu/shadow.test.cjs, gpu/prepare.test.cjs y gpu/test.cjs --balanced --towers en SwiftShader con Late 0 al inicio. Revisada captura inicial. Falta medir estabilidad a 60 y cambios de escala en el dispositivo.
 
-## Breakwater Bay · Diagnóstico de Safari · 15 de diciembre de 2026
+## 2026-12-18 · Referencia Ultra en WebGPU
 
-El iPhone sigue bajando a 21,7 FPS, con 46 ms de intervalo y 10,6 ms de JS+GL. No se reprodujo la caída persistente en SwiftShader. Con perf=1, Save debug exporta los últimos dos minutos de vuelo activo. Para analizar el JSON, asociar columns con cada fila de rows. intervalMs mide hasta la siguiente actualización. Separar por mirrorCalls, rumbo, resolución y eventos. gpuMs puede ser null. No atribuir la diferencia entre intervalMs y jsGlMs directamente a la GPU.
+En la bahía, `quality=ultra` fija resolución nativa con MSAA 4×, sombras 4096² actualizadas en cada render, geometría lejana completa, filtrado anisotrópico, reflejos de 32 pasos, oclusión de contacto y bloom HDR. `start=towers` permite comparar con `quality=native` a 185 m y 145 km/h. Ver enlaces en README.
 
-Se probaron renderizados sucesivos con y sin refresco del espejo, actualización de sombras y pase final en Chromium. Pasaron build, git diff --check y descarga JSON desde index.html servido. Se verificaron contadores de sombras y reflejos y envío de archivo a una API de compartir simulada. Pendiente el registro físico de Safari.
+Pasaron ambos builds, gpu/prepare.test.cjs, gpu/shadow.test.cjs, bayResolution.test.mjs y gpu/test.cjs con --towers para --native y --ultra. Capturas comparadas en Chromium SwiftShader a 1240×680 con la misma cámara inicial y Late 0. Se interrumpió la prueba extensa de doce vistas por el costo del render por software. Falta medir en iPhone el cruce manual con Save debug antes de decidir optimizaciones. Objetivo de 60 FPS sostenidos.
 
-## Breakwater Bay · Jet en movimiento · 15 de diciembre de 2026
+## 2026-12-18 · Titileo y resolución de la bahía WebGPU
 
-Usar segundos, metros y ángulos para la lógica. FPS solo para diagnóstico. Se reemplazó la alternancia del reflejo por reproyección limitada a 75 ms, 6 m y 3 grados. Se agruparon autos del puente por pieza y se ampliaron los sectores de terreno. La integración de vuelo subdivide intervalos largos. El indicador JS+GL mide trabajo síncrono, incluyendo posibles esperas de WebGL.
+La cámara ortográfica del sol alteraba la selección de detalle durante el render principal. Ahora conserva las instancias elegidas por la cámara del jugador. La reproducción con cámara fija pasó de 2/0/2/0 piezas a 2/2/2/2. El indicador de FPS muestra la resolución interna. Se mantiene el perfil móvil por defecto. Para comparar a resolución nativa agregar `&quality=native` al enlace WebGPU.
 
-Pasaron build, bay, combat, display, git diff --check y node bay.test.cjs --turn. Este último simula el jet y cuenta envíos sin rasterizar. En vuelo recto se registraron 206 geometrías y tras la ida y vuelta 222, sin crecimiento al repetir. También se renderizaron los tres destinos con SwiftShader. Sigue pendiente confirmar en Safari físico la caída sostenida a 18 FPS después de dos giros de 180° o de virar a la izquierda al cruzar el puente. Comparar JS+GL y tiempo total antes y después del giro.
-
-## Breakwater Bay · Giro, reanudación y agua · 15 de diciembre de 2026
-
-El acceso directo a Explore precarga la costa posterior en vez de la ciudad de combate. La bahía evita redimensionar el canvas si no cambia, reinicia el paso temporal y descarta reflejos previos al retomar. En vuelo estable reutiliza la proyección del reflejo un cuadro. En pantallas con puntero grueso las sombras usan 2560 en vez de 4096. Se cambió el espaciado del mar y se filtran las olas según el tamaño local de la malla.
-
-Pasaron build, bay.test.cjs, bay.test.cjs --turn, combat.test.cjs, display.test.cjs y git diff --check. Cinco vistas alternadas en Chromium conservaron 321 geometrías, 19 texturas y 50 programas. Se inspeccionó el agua en vuelo bajo y a 260 m. Pendiente reproducir en Safari físico la caída sostenida tras una captura de iOS y revisar sombras cerca del puente. Las mediciones de la etapa anterior corresponden a esa versión.
-
-## Breakwater Bay · Rendimiento · 15 de diciembre de 2026
-
-El objetivo es +90% de FPS en la panorámica con calidad comparable. Se separaron los niveles de detalle por cámara y reflejo, se dividió el terreno en sectores y se eliminó trabajo de la otra ciudad en Explore. El agua omite el reflejo al mirar al cielo y usa 960×540. La imagen principal conserva resolución y antialiasing. Se estabilizaron las sombras y se ajustó el plano cercano para reducir parpadeo.
-
-Usar ?explore=bay&perf=1 y pulsar View dos veces. Comparar en el mismo dispositivo tras estabilizarse, también al girar la cámara. Revisar parpadeo, transiciones del bosque y reflejos en Safari físico. npm run bench:bay mide render con lectura síncrona en Chromium, separada de la medición en juego. En SwiftShader, viewport 960×540, mediana de tres cuadros tras calentamiento en View 2 de 32991 ms en 5d7d5cf a 6472 ms. No extrapolar a la GPU del teléfono.
-
-Pasaron npm run build, npm run bench:bay, node bay.test.cjs, node combat.test.cjs y git diff --check. Se compararon capturas de las vistas 2, 8 y 10. En 8 y 10 las medianas nuevas fueron 7875 y 9602 ms. La referencia anterior de esas vistas tiene una sola muestra por vista.
+Pasaron ambos builds, `node gpu/shadow.test.cjs`, `node gpu/prepare.test.cjs`, `node bayResolution.test.mjs` y `node gpu/test.cjs --native`. En Chromium con SwiftShader dos pases de sombra no modificaron visibilidad ni cantidades, el recorrido cubrió las tres formas y doce vistas a 1240×680 sin compilación tardía. Falta validar visualmente el titileo en iPhone y medir el coste de la resolución nativa.
 
 ## Cámara de seguimiento · 15 de diciembre de 2026
 
@@ -54,7 +40,7 @@ Explore conserva la entrada de vuelo rasante. View/P ahora recorre doce ubicacio
 
 Se añadieron materiales de superficie con escala en metros y vidrio con textura interior y paralaje en bayFinishes.js, herrajes y chapa plegada en bayCargo.js, follaje en bayGrove.js, variación de azoteas, accesos, estructuras de las grúas, depósito y cubiertas de barcos en bayArchitecture.js. Se reexportó el puente de Blender, se trabajaron barrancos, pinos y cascadas, y se añadió oclusión de contacto con la profundidad de la escena. Las ventanas simulan los ambientes. No se modelaron interiores transitables. La cámara libre atraviesa geometría para inspección y la colisión de vuelo sigue simplificada.
 
-Verificación de esta pasada con npm run build, git diff --check, node bay.test.cjs y capturas WebGL de Chromium en el HTML servido. Se comprobó cruce bajo el puente, modo libre, retorno al piloto, aterrizaje y alturas del muelle, depósito y carga. Falta validación artística del usuario. Sin pruebas físicas en celular.
+Verificación de esta pasada con npm run build, git diff --check, pruebas de bahía y capturas de Chromium en el HTML servido. Se comprobó cruce bajo el puente, modo libre, retorno al piloto, aterrizaje y alturas del muelle, depósito y carga. Falta validación artística del usuario. Sin pruebas físicas en celular.
 
 ## Breakwater Bay · Revisión de arte en tiempo real · 15 de diciembre de 2026
 

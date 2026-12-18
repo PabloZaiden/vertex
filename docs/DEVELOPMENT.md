@@ -4,7 +4,7 @@
 
 ## Instalación reproducible
 
-El repositorio es público. Para clonar, compilar, probar y jugar localmente alcanza con Git, Node.js 24, npm y acceso a GitHub y al registro de npm. La primera instalación descarga las dependencias. Las texturas y el audio ya procesados están versionados. El juego corre en el navegador, con WebGL2 y Web Audio, sin backend, cuenta de jugador, claves de API ni archivos de otra máquina.
+El repositorio es público. Para clonar, compilar, probar y jugar localmente alcanza con Git, Node.js 24, npm y acceso a GitHub y al registro de npm. La primera instalación descarga las dependencias. Las texturas y el audio ya procesados están versionados. El juego corre en el navegador, con WebGPU y Web Audio, sin backend, cuenta de jugador, claves de API ni archivos de otra máquina.
 
 Para las pruebas automatizadas usar Linux x86-64. El entorno de referencia se verificó en Ubuntu 24.04 con Node 24 y npm 11. El workflow también usa Node 24. Si usás nvm, después de clonar y antes de instalar las dependencias ejecutá `nvm install` y `nvm use` en el repositorio para leer [`.nvmrc`](../.nvmrc).
 
@@ -22,7 +22,7 @@ npm start
 
 - En un clon existente, primero revisar el estado y los commits de la rama. Si está limpio y corresponde actualizar, usar `git switch main` y `git pull --ff-only origin main`. Para una prueba aislada conviene un clon separado.
 - `npm ci` instala las versiones del lockfile. Incluir las dependencias de desarrollo. Si el entorno omite esas dependencias, usar `npm ci --include=dev`. Three.js, esbuild, http-server, Playwright y Chromium llegan por npm. No se requiere una instalación global de estas herramientas.
-- La compilación genera un HTML autónomo con la lógica, los gráficos y el audio. En un clon limpio la comparación debe salir sin diferencias. Durante el desarrollo, revisar y guardar el cambio generado junto con sus fuentes. No editar el bundle a mano.
+- La compilación genera index.html y el paquete vertex-gpu.bundle.js con la lógica, los gráficos y el audio. En un clon limpio la comparación debe salir sin diferencias. Durante el desarrollo, revisar y guardar el cambio generado junto con sus fuentes. No editar el bundle a mano.
 - `npm start` sirve el directorio por loopback, sin caché. Usar la URL que imprime, normalmente [127.0.0.1:8080](http://127.0.0.1:8080/). Para elegir otro puerto, `npm start -- -p 8090`. Se detiene con Ctrl+C. Tras editar, volver a ejecutar `npm run build` en otra terminal y recargar. No hay recompilación automática.
 - Para jugar en otro dispositivo usar [Pages](https://pablozaiden.github.io/vertex/) o una previsualización HTTPS de confianza. En un entorno remoto reenviar el puerto de forma privada. El localhost del teléfono es el propio teléfono. El gyro necesita permiso y contexto seguro. Abrir el juego en una pestaña del navegador, activar audio con una interacción y probar en horizontal.
 
@@ -56,26 +56,25 @@ Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `fram
 ### Diagnóstico de instalación y rendimiento
 
 - Las pruebas usan el ejecutable de `@sparticuz/chromium` mediante Playwright. Necesitan espacio en disco y un temporal ejecutable. En una imagen Linux mínima revisar librerías como `libnss3`, `libnspr4` y `libexpat1`. En otros sistemas usar un entorno Linux compatible para reproducir esta suite. El navegador interactivo del jugador es independiente.
-- Para comprobar la primera aceleración ejecutar `node bench.cjs index.html /tmp/vertex.png --turbo`. Informa tiempos, llamadas de dibujo y triángulos. Falla si al acelerar aparecen nuevos buffers, programas, texturas o framebuffers en la secuencia medida. Comparar bajo las mismas condiciones. La prueba térmica y de fluidez se hace en dispositivos.
 - Solo para rehacer el banco de audio hacen falta Python 3, NumPy, SciPy, SoundFile, soporte de libsndfile para Ogg y el ZIP de Kenney especificado en [los créditos](../assets/README.md). Usar un entorno virtual. Verificar el hash del ZIP antes de ejecutar `python tools/foley.py /ruta/kenney_impact-sounds.zip`. Revisar `assets/foley.json` y `assets/foley.mulaw`, reconstruir y probar audio.
 
 ## Dónde modificar cada sistema
 
 | Sistema | Puntos de entrada |
 | --- | --- |
-| Empaquetado y HUD | `build.cjs` inserta el bundle de `game.js` en `shell.html`. `interface.js` completa controles y estilos. `display.js` gestiona gestos y pantalla completa. |
+| Empaquetado y HUD | `build.cjs` inserta el cargador de `gpu/boot.js` en `shell.html`. `interface.js` completa controles y estilos. `display.js` gestiona gestos y pantalla completa. |
 | Bucle y entradas | `game.js` integra `frame`, `tick`, `view` y la palanca. `motion.mjs` calibra el gyro. `controller.js` lee el mando y `padGuide.js` dibuja la guía. |
 | Movimiento y vista | `locomotion.js` mueve al piloto. `orbit.js` mantiene los ángulos relativos, objetivo y cámara libre. `maneuver.js` anima la evasión. `radar.js` dibuja rumbo y amenazas. |
 | Combate y agarres | `game.js`, `action.js`, `comets.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
 | Habilidades y energía | `forms.js`, `abilities.js` y `coreFX.js`. |
 | Modos y rivales | `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `squadron.js`, `capital.js`, `vesper.js`, `reaper.js`. |
-| Presentación | `carapace.js`, `hardware.js`, `flight.js`, `preload.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `scenery.js`, `cityDamage.js` y `fracture.js`. |
+| Presentación | `carapace.js`, `hardware.js`, `flight.js`, `gpu/main.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `scenery.js`, `cityDamage.js` y `fracture.js`. |
 
 Los controles se guardan en `localStorage` bajo `pullFocus`, `pullFree`, `invX`, `invY`, `swap` y `sense`. Skybreak y las prácticas ignoran el perfil histórico de campaña.
 
 ## Publicación y recuperación de una sesión interrumpida
 
-El [workflow Publish Vertex](../.github/workflows/pages.yml) corre cuando se sube a `main` o por ejecución manual. Hace `npm ci` y `npm run build`, y publica únicamente `_site/index.html`. Las pruebas se ejecutan aparte. Verificar la [lista de ejecuciones](https://github.com/PabloZaiden/vertex/actions/workflows/pages.yml) del commit concreto. Un push exitoso por sí solo no prueba que Pages esté actualizado.
+El [workflow Publish Vertex](../.github/workflows/pages.yml) corre cuando se sube a `main` o por ejecución manual. Hace `npm ci` y `npm run build`, y publica `_site/index.html` y `_site/vertex-gpu.bundle.js`. Las pruebas se ejecutan aparte. Verificar la [lista de ejecuciones](https://github.com/PabloZaiden/vertex/actions/workflows/pages.yml) del commit concreto. Un push exitoso por sí solo no prueba que Pages esté actualizado.
 
 Para consultar desde una terminal con GitHub CLI autenticado, usar estos comandos en la versión de `main` que se quiere verificar.
 
@@ -93,3 +92,9 @@ curl -fsSL "https://pablozaiden.github.io/vertex/?v=$(git rev-parse --short HEAD
 ```
 
 Si difieren, comprobar rama, commit, estado del deploy y propagación de la caché antes de considerar otro push. Para contribuir se necesita acceso de escritura a GitHub. Credenciales y tokens permanecen fuera del repositorio.
+
+## WebGPU
+
+El build usa web-naga para generar WGSL a partir de las funciones de efectos. El compilador queda fuera del paquete del navegador. Servir los dos archivos juntos por HTTPS o localhost. La caché del paquete verifica el hash antes de ejecutarlo. La GPU prepara los pipelines por sesión.
+
+Con el servidor local en 8080, ejecutar `npm run test:gpu` para comprobar la carga y la aproximación a las torres. Usar `?perf=1` en cualquier modo para exportar el registro.

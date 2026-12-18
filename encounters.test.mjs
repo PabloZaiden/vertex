@@ -2,7 +2,7 @@ import * as T from 'three'
 import {buildSync} from 'esbuild'
 import assert from 'node:assert/strict'
 
-// Load the same browser modules without creating a WebGL context.
+// Load the same browser modules without creating a graphics context.
 function load(module){
  const src=buildSync({entryPoints:[module],format:'esm',bundle:true,write:false,
  alias:{'three/addons/utils/BufferGeometryUtils.js':import.meta.resolve('three/addons/utils/BufferGeometryUtils.js'),three:import.meta.resolve('three')},external:['file:*']}).outputFiles[0].text

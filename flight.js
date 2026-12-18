@@ -1,3 +1,4 @@
+import {balancedResolution} from './bayResolution.mjs'
 import * as T from 'three'
 
 // Each ring samples the actual world-space path at a fixed age. The cross
@@ -108,9 +109,10 @@ export function exhaust(scene,sources){
 // Linear HDR through the lens pass. Depth stays in camera space so occlusion
 // scales down from city blocks to the seams between plates at close range.
 export function flightCamera(renderer,asphalt){
- const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
- const target=new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1)})
- const glow=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false})
+ const type=T.HalfFloatType
+ const adjust=balancedResolution()
+ const target=new T.RenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1)})
+ const glow=new T.RenderTarget(1,1,{type,depthBuffer:false})
  const size=new T.Vector2(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const sunlight=new T.Vector3(.29,.16,-1).normalize()
  const uniforms={evasion:{value:0},eyeBasis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},sunScreen:{value:new T.Vector3()},slopeUV:{value:new T.Vector2()},grit:{value:asphalt},frame:{value:target.texture},depthMap:{value:target.depthTexture},halo:{value:glow.texture},warp:{value:new T.Vector3()},rush:{value:0},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2()}}
@@ -288,17 +290,18 @@ export function flightCamera(renderer,asphalt){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,uniforms)
- return (world,view,speed,drive)=>{
+ function draw(world,view,speed,drive,meter){
  uniforms.evasion.value=view.userData.evasion||0
  uniforms.warp.value.set(drive?.charge||0,drive?.surge||0,drive?.warp?1.5-drive.warp:0)
- renderer.getDrawingBufferSize(size)
+ draw.bind()
+ renderer.setRenderTarget(null)
  if(!size.x||!size.y)return
  target.setSize(size.x,size.y)
  glow.setSize(Math.ceil(size.x/5),Math.ceil(size.y/5))
  uniforms.pixel.value.set(1/size.x,1/size.y)
  uniforms.clip.value.set(view.near,view.far)
  uniforms.rush.value=T.MathUtils.clamp((speed-22)/32,0,1)
- renderer.setRenderTarget(target);renderer.render(world,view)
+ renderer.setRenderTarget(target);renderer.render(world,view);meter?.post?.()
  uniforms.eyeBasis.value.setFromMatrix4(view.matrixWorld)
  uniforms.origin.value.copy(view.position)
  const proj=view.projectionMatrix.elements
@@ -310,4 +313,13 @@ export function flightCamera(renderer,asphalt){
  renderer.setRenderTarget(glow);renderer.render(bright,cam)
  renderer.setRenderTarget(null);renderer.render(post,cam)
  }
+
+ draw.scale=1
+ draw.timing=ms=>{draw.scale=adjust(ms,renderer.getPixelRatio())}
+ draw.bind=()=>{
+ renderer.getDrawingBufferSize(size).multiplyScalar(draw.scale).round()
+ target.setSize(size.x,size.y)
+ renderer.setRenderTarget(target)
+ }
+ return draw
 }

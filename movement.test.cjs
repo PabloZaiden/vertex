@@ -1,7 +1,7 @@
 const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/strict')
 ;(async()=>{
  const chrome=(await import('@sparticuz/chromium')).default
- const browser=await require('playwright').chromium.launch({executablePath:await chrome.executablePath(),args:chrome.args})
+ const browser=await require('./gpu/harness.cjs').launch(chrome)
  try{
  const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true})
  const errors=[]
@@ -13,11 +13,11 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed)}}
  `)
- const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
+ const js=await require('./gpu/harness.cjs').bundle(code)
  await p.goto('file://'+process.cwd()+'/shell.html?practice=flight')
  await p.evaluate(()=>localStorage.setItem('vertex.pilot.v1',JSON.stringify({chapter:1,step:0,credits:75,parts:[0,0,0,0,0,0]})))
  await p.addScriptTag({content:js})
- await p.waitForFunction(()=>window.api!=null,null,{timeout:60000})
+ await p.waitForFunction(()=>window.api!=null,null,{timeout:360000})
  // Direct practice links and in-menu changes share the same simulation.
  const selected=async selector=>assert.equal(await p.getAttribute(selector,'aria-pressed'),'true',selector)
  await selected('#practice')

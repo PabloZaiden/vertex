@@ -19,7 +19,7 @@ export function coastalAir(scene,rand){
  float fractal(vec2 p){
  return .54*noise(p)+.28*noise(2.19*p)+.18*noise(5.4*p);
  }`
- function translucent(geometry,body){
+ function translucent(geometry,body,layer,opacity){
  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
  side:T.DoubleSide,forceSinglePass:true,transparent:true,depthWrite:false,uniforms:{time},
  vertexShader:`varying vec2 st;
@@ -30,6 +30,7 @@ export function coastalAir(scene,rand){
  #include <colorspace_fragment>
  }`
  }))
+ mesh.material.userData.air={layer,opacity}
  scene.add(mesh)
  return mesh
  }
@@ -49,7 +50,7 @@ export function coastalAir(scene,rand){
  float edge=smoothstep(.025,.28,min(st.x,1.-st.x)+.3*(ribbons-.58));
  ribbons+=age*.32*(noise(q*vec2(4.,9.))-.5);
  gl_FragColor=vec4(vec3(.57,.68,.74)*(.18+ribbons*.57),smoothstep(.45,.96,ribbons)*.76*edge*smoothstep(0.,.12,age));
- `)
+ `,layer)
  }
  }
  fall(-277,36,43,13,19)
@@ -63,7 +64,7 @@ export function coastalAir(scene,rand){
  float n=fractal(st*vec2(7.,3.)-vec2(time*.045,time*.016));
  float feather=1.-smoothstep(.12,1.,dot(p,p));
  gl_FragColor=vec4(.55,.63,.67,${alpha.toFixed(3)}*feather*smoothstep(.24,.79,n));
- `)
+ `,null,alpha)
  plane.scale.set(w,h,1)
  plane.position.set(x,y,z)
  vapor.push(plane)

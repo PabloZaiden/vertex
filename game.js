@@ -1,5 +1,4 @@
 import {hudText,hudHidden} from './hudValues.js'
-import {bayPerf} from './bayPerf.js'
 import {capital} from './capital.js'
 import {squadron} from './squadron.js'
 import {core,grabCost} from './forms.js'
@@ -26,14 +25,15 @@ import {mergeGeometries,mergeVertices} from 'three/examples/jsm/utils/BufferGeom
 import * as T from 'three'
 const $=id=>document.getElementById(id),app=$('app'),V=T.Vector3,scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.12,1100)
 if(self!==top)app.className='emb'
-const r=new T.WebGLRenderer({antialias:false})
+const nativeBay=globalThis.vertexBayDevice
+const r=nativeBay.renderer
 app.prepend(r.domElement)
 display(app,text=>{message(text);notice=7})
 let lastWidth,lastHeight,lastRatio
 function resize(){
  const w=app.clientWidth,h=app.clientHeight
  if(!w||!h)return
- const ratio=Math.min(2.25,Math.max(1.35,devicePixelRatio),Math.sqrt(2250000/(w*h)))
+ const ratio=nativeBay?.nativeResolution?Math.min(devicePixelRatio,r.backend.device.limits.maxTextureDimension2D/Math.max(w,h)):Math.min(2.25,Math.max(1.35,devicePixelRatio),Math.sqrt(2250000/(w*h)))
  if(lastWidth===w&&lastHeight===h&&lastRatio===ratio)return
  lastWidth=w;lastHeight=h;lastRatio=ratio
  r.setDrawingBufferSize(w,h,ratio)
@@ -60,7 +60,7 @@ function surface(url){
 import coating from './assets/patina.webp'
 const patina=surface(coating)
 const cement=surface(slab),asphalt=surface(pavement)
-const environment=atmosphere(r,scene)
+const environment=new URLSearchParams(location.search).get('explore')==='bay'?null:atmosphere(r,scene)
 scene.add(new T.HemisphereLight(0xcadbf5,0x405168,.38))
 r.shadowMap.enabled=true
 r.shadowMap.type=T.PCFShadowMap
@@ -521,7 +521,11 @@ function reset(){
  sky.reset(training?1:0);cameraScale=training?1.22:1.6
  pos.set(ops.drill==='capital'?-51:0,ops.drill==='capital'?216:164,148)
  setCruise(ops.drill==='capital'?90:training?0:175);speed=cruise
- if(bay.active){pos.set(0,2.1,435);setCruise(145);speed=cruise}
+ if(bay.active){
+ if(nativeBay&&new URL(location.href).searchParams.get('start')==='towers')pos.set(-191.5,185,-660)
+ else pos.set(0,2.1,435)
+ setCruise(145);speed=cruise
+ }
  if(ops.drill==='capital')carrier.start(0,0)
  if(!ops.drill)reinforcements()
  else{wave=1;nextWave=Infinity}
@@ -1286,7 +1290,7 @@ function tick(dt){
  }
  if(orbit.pinned)tiltPitch=null
  const inputX=drag!=null?jx*touchGain:(pad.active?lx:useTilt?ax:0)+(keys.KeyD?1:0)-(keys.KeyA?1:0)
- const inputY=drag!=null?jy*touchGain*(fine?1:-1):(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
+ const inputY=drag!=null?jy*touchGain*(fine?1:pitchSign()):(useTilt?ay:0)+(-ly+(keys.KeyW?1:0)-(keys.KeyS?1:0))*(hovering||onFoot&&fine?1:pitchSign())
  const selecting=abilitiesFX.selecting
  if(selecting){
  const side=Math.abs(rx)>Math.abs(inputX)?rx:inputX
@@ -1301,7 +1305,7 @@ function tick(dt){
  if(selecting)driveX=driveY=0
  if(rx||ry)orbit.look(-rx*dt*2.9,-ry*dt*1.85,cruise>0)
  const surgeRoll=envelope(roll)
- const startYaw=yaw,startPitch=pitch
+ let startYaw=yaw,startPitch=pitch
  const turn=reverseStep(dt)
  bank+=(clamp((hovering?0:driveX)+turn*1.5,-1,1)-bank)*(1-Math.exp(-dt*12))
  if(grab.active||selecting){orbit.release()}
@@ -1721,16 +1725,18 @@ function resumeClock(){resume=true}
 document.addEventListener('visibilitychange',resumeClock)
 window.addEventListener('pageshow',resumeClock)
 window.addEventListener('focus',resumeClock)
-const measureBay=bayPerf(r)
+const measureBay=nativeBay.probe
 function frame(now){
  const interrupted=resume||now-last>250
+ if(!bay.active)renderFlight.timing(playing&&!ops.paused&&!interrupted?now-last:0)
+ if(bay.active)bay.timing(playing&&!ops.paused&&!interrupted?now-last:0)
  if(interrupted&&bay.active){last=now;bay.invalidate()}
- measureBay?.begin(now,playing&&bay.active&&!ops.paused&&!resume,bay.active)
+ measureBay?.begin(now,playing&&!ops.paused&&!resume,bay.active)
  resume=false
  let dt=Math.min(bay.active?.25:.05,Math.max(0,now-last)/1000);last=now
  pad.poll(dt)
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
- if(playing&&bay.free){bay.draw(dt,yaw,speed,measureBay,pitch);measureBay?.end();requestAnimationFrame(frame);return}
+ if(playing&&bay.active&&bay.free){bay.draw(dt,yaw,speed,measureBay,pitch);measureBay?.end();requestAnimationFrame(frame);return}
  if(playing){
  dt=simulationDelta(dt)
  // Split long integration intervals without dropping elapsed flight time.
@@ -1750,11 +1756,14 @@ function frame(now){
  showFire(fx)
  traffic(time,pos)
  trails(dt,dash||grab.reaching?54:speed+31*envelope(roll),cam)
- renderFlight(scene,cam,speed,reducedMotion.matches?null:abilitiesFX)
+ measureBay?.scene(cam,pos,yaw,pitch,speed,false)
+ renderFlight(scene,cam,speed,reducedMotion.matches?null:abilitiesFX,measureBay)
+ measureBay?.cached(false,renderFlight.scale,false)
+ measureBay?.end()
  }else {bay.draw(playing?dt:0,yaw,speed,measureBay,pitch);measureBay?.end()}
  requestAnimationFrame(frame)
 }
-import {preload,gpuReady} from './preload.js'
+
 function loadingStatus(label,n){
  $('loadStep').textContent=label+'…'
  $('loadProgress').value=n
@@ -1775,11 +1784,7 @@ T.DefaultLoadingManager.onLoad=async()=>{
  traffic(0,pos)
  showFire([{g:hero,t:.14,large:true,blue:false}])
  const extras=[...warmModels,hostile.model,new T.Mesh(cube,sparkMat),...waveMaterials.map(m=>new T.Mesh(waveShape,m))]
- if(bay.active){
- loadingStatus('Preparing Breakwater Bay',65)
- bay.warmRear()
- await gpuReady(r.getContext())
- }else await preload({renderer:r,scene,camera:cam,draw:renderFlight,extras,status:loadingStatus})
+ await nativeBay.load(bay,cam,hero,scene,renderFlight,extras)
  warmModels.length=0
  showFire(fx);trails(0,0,cam);seed=initialSeed
  loadingStatus('Ready',100)
@@ -1788,6 +1793,7 @@ T.DefaultLoadingManager.onLoad=async()=>{
  $('menu').inert=false
  $('loading').hidden=true
  }catch(err){
+ if(nativeBay)return nativeBay.fail(err)
  console.error(err)
  $('loadStep').textContent='Unable to start the game. Reload the page to try again.'
  }

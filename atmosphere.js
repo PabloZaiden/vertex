@@ -1,3 +1,4 @@
+import CubeRenderTarget from 'three/src/renderers/common/CubeRenderTarget.js'
 import panorama from './assets/sunset_jhbcentral.webp'
 import * as T from 'three'
 
@@ -28,7 +29,7 @@ export function atmosphere(renderer,scene){
  }`})
  const sphere=new T.Mesh(new T.SphereGeometry(10,32,16),material)
  dome.add(sphere)
- const env=new T.WebGLCubeRenderTarget(512,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const env=new CubeRenderTarget(512,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const camera=new T.CubeCamera(.1,20,env)
 
  scene.environment=env.texture

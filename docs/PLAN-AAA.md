@@ -36,7 +36,7 @@ Se conservan la identidad original de Vertex, la interfaz y voces en inglés, el
 
 | Sistema actual | Valor que conservamos | Cambio estructural |
 |---|---|---|
-| Three.js y WebGL, un HTML con recursos embebidos | Publicación simple, arranque probado, controles | Separar ejecutable, recursos y partidas. Carga por zonas y presupuesto de memoria |
+| Three.js y WebGPU, HTML con paquete de recursos | Publicación simple, arranque probado, controles | Separar ejecutable, recursos y partidas. Carga por zonas y presupuesto de memoria |
 | Armadura y enemigos construidos por piezas en código | Proporciones de referencia, anclajes, ataques | Modelos de producción, rig, clips animados, deformación, materiales y niveles de detalle |
 | Ciudad modular, fachadas repetidas, agua y pavimento con reflejos | Cuadrícula, distritos, referencias de navegación | Dirección urbana por manzana, población, transporte, interiores simulados y daños localizados |
 | Lógica de combate y presentación acopladas en game.js | Reglas, controles y pruebas existentes | Simulación independiente, estados explícitos, cámara y eventos de presentación |
@@ -45,7 +45,7 @@ Se conservan la identidad original de Vertex, la interfaz y voces en inglés, el
 
 **Decisión propuesta.** Mantener la URL actual como versión estable. Construir la siguiente en una rama y un entorno de prueba separado. Antes de elegir motor definitivo, usar el mismo bloque urbano, héroe y encuentro para comparar dos caminos con datos.
 
-- **Web local.** Three.js modular, WebGL2 de base, evaluar WebGPU donde esté disponible. Prioridad si logra el estándar visual acordado con respuesta táctil y estabilidad térmica. Conservar el acceso directo en Safari y Chrome.
+- **Web local.** Three.js modular con WebGPU como requisito. Prioridad si logra el estándar visual acordado con respuesta táctil y estabilidad térmica. Conservar el acceso directo en Safari y Chrome.
 - **Alta fidelidad.** Si el techo gráfico es innegociable y la prueba web queda corta, construir una referencia nativa en Unreal Engine con los mismos recursos fuente. Para jugar esa versión desde el navegador habría que evaluar transmisión remota, latencia, sesiones simultáneas, regiones, costos y operación. GitHub Pages podría alojar la entrada web. El render remoto requiere infraestructura aparte.
 - **Punto de decisión.** Comparar video sin cortes, tiempo entre toque y respuesta, legibilidad, memoria, temperatura, costo por hora jugada, tiempo de autoría de una manzana y facilidad de despliegue. Acordar plataforma con el dueño antes de migrar, contratar servicios o abandonar compatibilidad. Evitar producir dos juegos completos.
 

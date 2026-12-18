@@ -2,13 +2,17 @@
 
 **Continuing development?** Start with [the agent guide](AGENTS.md), [current state and next playtest](docs/HANDOFF.md) and [environment setup](docs/DEVELOPMENT.md). The [long-term production plan](docs/PLAN-AAA.md) describes the target experience.
 
+**WebGPU Balanced** is the default for Skybreak, practice and Breakwater Bay. Open the [game](http://localhost:8080/) on localhost or use HTTPS with a WebGPU-capable browser. Switching between the bay and the city loads the selected environment.
+
+**Balanced WebGPU** · [Start at the towers](http://localhost:8080/?explore=bay&perf=1&quality=balanced&start=towers) or [fly from the bay](http://localhost:8080/?explore=bay&perf=1&quality=balanced). The HDR scene starts at native resolution and can step down to 92%, 84% and 76% under sustained load. The HUD stays at native resolution. This profile uses distance detail, mobile shadow updates on touch devices, single-sample rendering, 16 reflection steps, eight contact samples and three bloom taps.
+
+**Tower pass** · Compare [Ultra](http://localhost:8080/?explore=bay&perf=1&quality=ultra&start=towers) and [Native](http://localhost:8080/?explore=bay&perf=1&quality=native&start=towers). Fly straight under the skybridge in Jet at the starting throttle. Both use fixed native resolution. Ultra adds 4× MSAA, 4096² live shadows, full distant meshes, anisotropic filtering, longer reflection searches, contact shading and HDR bloom. Remove `&start=towers` for the usual approach from the water. Use **Save debug** after the pass.
+
 **Skybreak** opens by default. Fight waves of moving enemies in a transforming aircraft. Switch from Jet for speed to Hybrid for level hover or Robot for close combat and landing.
 
 **Explore → Breakwater Bay** (`?explore=bay`) opens a flight without enemies. Use **Camera** (B) to leave the aircraft and **Pilot** (B) to resume. Drag to look and use WASD to move, Shift to accelerate, Space to rise and left Ctrl to descend. On touch, drag on the left to move and on the right to look. Both controller sticks work in free camera. **View** (P) cycles twelve viewpoints. After the first six, inspect the quay, cargo stacks, warehouse, roofs, tower gardens and waterfalls up close. **Hide UI** (U) clears the frame. Double tap or press U to restore it.
-Open `?explore=bay&perf=1` and use **Save debug** after a slowdown to share or download the last two minutes of active flight as JSON. The recording stays in memory until you save it or reload. It includes in-game movement, render counts, timings and window events. GPU duration is sampled only when the browser exposes a timer. Missing timings are null.
 
-With `?explore=bay&perf=1`, the live readout shows average FPS, mean frame time and 95th percentile frame time over 1.5-second windows. JS+GL measures the time spent in the game loop including WebGL submission and any synchronous stalls. It does not measure GPU completion. Compare View 2 on the same screen after the first few seconds. Run `npm run bench:bay` for a separate Chromium render benchmark of the panorama, cargo and roofs. Each view gets one warm-up and three timed frames with a GPU readback. Use `node bay.test.cjs --idle` to check for redundant audio scheduling, HUD mutations and resource growth during 270 simulated seconds at zero throttle with rasterization disabled. Use `node bay.test.cjs --turn` to compare resource counts in straight flight, a double reversal and a left turn at the bridge with drawing stubbed out. Set `BAY_CAPTURE` to a file prefix to save screenshots outside the timed interval.
-
+Use [city diagnostics](http://localhost:8080/?perf=1) or [bay diagnostics](http://localhost:8080/?explore=bay&perf=1). **Late** counts shader modules and pipelines requested after loading. **Save debug** exports up to two minutes of active flight.
 
 | Action | Touch | Xbox / PlayStation | Keyboard |
 | --- | --- | --- | --- |
@@ -67,7 +71,7 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 
 Choose **Skybreak** or **Practice** from the main or pause menu. Practice uses the same transforming aircraft, flight controls and shared missile rack as Skybreak. Switching modes ends the current run. Choose Tilt controls, Joystick or Play on a gamepad.
 
-The standalone `index.html` includes the game and its textures. After installing dependencies, run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
+Run `npm run build` after installing dependencies to generate `index.html` and `vertex-gpu.bundle.js`. Run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
 Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold speed. Jet has a minimum of 35 km/h. Hybrid and Robot can brake to zero. On a keyboard, use ↑ and ↓ for 5 km/h steps, Space for full throttle and Left Shift to brake.
 
@@ -77,7 +81,7 @@ In Flight, tap **Land** to descend or **Abort** to pull up. On foot, push forwar
 
 Tap the speed readout to brake. In Hybrid and Robot, hover works like walking in the air. Push up to advance, pull back to reverse and steer left or right to turn. Altitude stays level. Return the stick to neutral to stop. Use the throttle to fly again.
 
-In powered flight, pull the touch stick down to climb and push up to dive in all three forms. Release to hold your heading and pitch. Dragging the camera keeps its normal axes. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Pad & keys · Pull to climb**, toggle **Focus** and **Free flight** separately in the start or pause menu. The browser remembers both settings. With a gamepad, push up to move forward. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** under **Tilt settings** in the menu.
+By default in powered flight, pull the touch stick down to climb and push up to dive in all three forms. Release to hold your heading and pitch. Dragging the camera keeps its normal axes. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Invert flight Y · Touch, pad & keys**, toggle **Focus** and **Free flight** separately in the start or pause menu. Uncheck both to push up to climb on touch, gamepad and keyboard. The browser remembers both settings. With a gamepad, push up to move forward. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** under **Tilt settings** in the menu.
 
 Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on.
 

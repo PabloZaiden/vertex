@@ -1,8 +1,12 @@
+
+
+
+import {bayResolution,balancedResolution} from './bayResolution.mjs'
 import {detailLevels} from './bayDetail.js'
 import {architecturalMaterials} from './bayFinishes.js'
 import rockURL from './assets/basalt.webp'
 import {coastalAir} from './bayAir.js'
-import {film} from './bayLens.js'
+
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import model from './assets/breakwater.glb'
@@ -26,8 +30,21 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  light.castShadow=true
  // Avoid a 16 megapixel depth pass on memory-constrained touch devices.
  const mobile=matchMedia('(pointer: coarse)').matches
- const shadowSize=mobile?1792:4096,radius=mobile?98:140
- light.shadow.autoUpdate=!mobile
+ const land=mobile?new T.Group():scene
+
+ const native=renderer.isWebGPURenderer
+ const ultra=native&&globalThis.vertexBayDevice.ultra
+ const balanced=native&&globalThis.vertexBayDevice.balanced
+ const nativeResolution=native&&globalThis.vertexBayDevice.nativeResolution&&!balanced
+ let detail
+ const resolution=balanced?balancedResolution():bayResolution()
+ let scale=1
+ function timing(ms){
+ if((mobile||balanced)&&!nativeResolution)scale=resolution(ms,renderer.getPixelRatio())
+ }
+ const mobileShadows=mobile&&!ultra
+ const shadowSize=mobileShadows?1792:4096,radius=mobileShadows?98:140
+ light.shadow.autoUpdate=!mobileShadows
  let shadowTime=-Infinity
  light.shadow.mapSize.set(shadowSize,shadowSize)
  Object.assign(light.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:1000})
@@ -38,7 +55,7 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  // Snap the shadow projection in light space to prevent sub-texel drift.
  const right=new T.Vector3(sun.z,0,-sun.x).normalize(),up=new T.Vector3().crossVectors(sun,right)
  const texel=2*radius/light.shadow.mapSize.x
- let tiles,air,render,kit,sea,city,active=false,free=false,clean=false,time=0
+ let air,render,kit,sea,city,active=false,free=false,clean=false,time=0
  const manager=T.DefaultLoadingManager
  manager.itemStart('Breakwater')
  new GLTFLoader().parse(model.buffer.slice(model.byteOffset,model.byteOffset+model.byteLength),'',file=>{
@@ -50,12 +67,21 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  if(city||!kit)return
  let seed=42
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- render=film(renderer,mobile)
- sea=skyAndSea(scene,sky,asphalt,pos)
- const detail=detailLevels(scene,sea.mirrorCamera)
- tiles=terrain(scene,basalt,rand,detail)
- city=waterfront(scene,kit,rand,finishes,detail)
+ if(mobile)scene.add(land)
+ sea=skyAndSea(scene,sky,asphalt,pos,mobile)
+ // Unregistered batches retain the original full geometry and instance counts.
+ detail=ultra?()=>{}:detailLevels(scene,null,land,true)
+
+
+ if(!ultra)detail.setProfile({forest:true,rocks:true,buildings:true})
+
+ terrain(land,basalt,rand,detail)
+ city=waterfront(land,kit,rand,finishes,detail)
+ if(mobile)scene.add(...city.dynamic)
+ render=globalThis.vertexBayDevice.createView(scene,sea.screen)
  air=coastalAir(scene,rand)
+
+
  }
  const panel=$('bayTools'),screen=$('bayScreen')
  let viewIndex=0
@@ -66,6 +92,8 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  $('freeBay').textContent=free?'Pilot':'Camera'
  }
  function select(on){
+ invalidate()
+ scale=resolution(0,0)
  active=on;free=clean=false;time=viewIndex=0;drag.clear()
  if(on)build()
  const parent=on?scene:original
@@ -126,11 +154,11 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  }
  screen.onlostpointercapture=e=>drag.delete(e.pointerId)
  screen.onwheel=e=>lens.translateZ(clamp(e.deltaY,-120,120)*.11)
- let warmed=false
- function invalidate(){sea?.invalidate();shadowTime=-Infinity}
+
+ function invalidate(){shadowTime=-Infinity}
  function draw(dt,yaw,speed,probe,pitch){
  if(!city)return
- if(!warmed)warmRear()
+
  time+=dt
  const eye=free?lens:cam
  if(free){
@@ -150,7 +178,7 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  const low=eye.position.y<20||Math.abs(eye.position.y-54)<12
  const stationary=eye.position.distanceToSquared(light.target.position)<.04
  const refresh=stationary?.2:low?.035:.08
- if(!mobile||time<shadowTime||time-shadowTime>=refresh||eye.position.distanceToSquared(light.target.position)>64){
+ if(!mobileShadows||time<shadowTime||time-shadowTime>=refresh||eye.position.distanceToSquared(light.target.position)>64){
  light.shadow.needsUpdate=true
  shadowTime=time
  light.target.position.copy(eye.position)
@@ -163,46 +191,9 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  city.update(time)
  air(time,eye)
  probe?.scene(eye,pos,yaw,pitch,speed,free)
- sea(time,eye,yaw,free?0:speed,probe)
- sea.prepare(renderer,eye)
- render(scene,eye,probe)
- }
- // Upload the far shore and compile its materials before the first turn.
- function warmRear(){
- const rear=cam.clone()
- rear.position.set(0,4,435)
- rear.rotation.set(0,Math.PI,0)
- rear.fov=74;rear.updateProjectionMatrix()
- const target=new T.WebGLRenderTarget(4,4),previous=renderer.getRenderTarget()
- // First sight of an instanced district uploads its entire transforms and
- // tint buffers. Upload them here, drawing only one example of each batch.
- const selectDetail=scene.onBeforeRender,batches=[]
- scene.onBeforeRender=()=>{}
- scene.traverseVisible(mesh=>{
- if(!mesh.isInstancedMesh)return
- batches.push([mesh,mesh.count,mesh.frustumCulled,mesh.boundingSphere])
- mesh.count=Math.min(1,mesh.count)
- mesh.frustumCulled=false
- })
- try{
- sea(0,rear,Math.PI,0)
- light.shadow.needsUpdate=true
- renderer.setRenderTarget(target)
- for(const tile of tiles)tile.frustumCulled=false
- renderer.render(scene,rear)
- warmed=true
- invalidate()
- }finally{
- scene.onBeforeRender=selectDetail
- for(const [mesh,count,culled,bounds] of batches){
- mesh.count=count;mesh.frustumCulled=culled
- // Bounds computed with the temporary count must never be used in flight.
- mesh.boundingSphere=bounds
- }
- for(const tile of tiles)tile.frustumCulled=true
- renderer.setRenderTarget(previous)
- target.dispose()
- }
+ sea(time,eye,yaw,free?0:speed)
+ render.draw(eye,time,probe,scale)
+ probe?.cached(false,scale)
  }
  function floor(p,limit=Infinity){
  let h=Math.max(0,ground(p.x,p.z))
@@ -220,5 +211,5 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  if(Math.abs(Math.abs(p.z)-z)<5.5||y>41&&y<48&&Math.abs(p.z)<24)p.x=x+Math.sign(old.x-x||1)*8.6
  }
  }
- return {invalidate,warmRear,select,draw,floor,separate,get active(){return active},get free(){return free}}
+ return {scene,timing,invalidate,select,draw,floor,separate,get active(){return active},get free(){return free}}
 }

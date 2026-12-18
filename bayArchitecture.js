@@ -2,13 +2,18 @@ import {foliage} from './bayGrove.js'
 import {cargoKit} from './bayCargo.js'
 import * as T from 'three'
 const V=T.Vector3
-export function waterfront(scene,kit,rand,finishes,detail){
- const batches=new Map(),solid=[],ships=[]
+export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches){
+ const root=scene
+ let district=layers?.BRIDGE??scene
+ const byDistrict=new Map()
+ const solid=[],ships=[]
  const silver=0xb4b7b4,steel=0x394751,red=0xaf3621,ink=0x202d34,white=0xdad7ca
  const unit=new T.BoxGeometry(),rod=new T.CylinderGeometry(.5,.5,1,9)
  const axis=new V(0,1,0),q=new T.Quaternion(),v=new V()
  function add(geo,c,m,lit=false){
  const key=lit?'lit':geo
+ if(!byDistrict.has(district))byDistrict.set(district,new Map())
+ const batches=byDistrict.get(district)
  if(!batches.has(key))batches.set(key,{geo,lit,items:[]})
  batches.get(key).items.push([c,m])
  }
@@ -38,7 +43,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  }
  const group=new T.InstancedMesh(o.geometry,mat.name==='Glass'?pane:mat,transforms.length)
  transforms.forEach((m,i)=>group.setMatrixAt(i,m))
- group.castShadow=group.receiveShadow=true;scene.add(group)
+ group.castShadow=group.receiveShadow=true;district.add(group)
  })
  }
  repeat('Span',Array.from({length:58},(_,i)=>new T.Matrix4().makeTranslation((i-28.5)*24,0,0)))
@@ -54,6 +59,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  }
  }
  }
+ district=layers?.TOWERS??root
  const towerSites=[[-293,1],[-90,.83]]
  repeat('Spire',towerSites.map(([x,s])=>new T.Matrix4().makeScale(1,s,1).setPosition(x,17,-922)))
  for(const [x,s] of towerSites)solid.push({x,z:-922,w:65,d:62,h:17+413*s})
@@ -138,6 +144,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  const a=rand()*Math.PI*2,r=309+rand()*37
  grove(-285+r*Math.cos(a),15,-994+r*.98*Math.sin(a),1.6+rand()*3.9)
  }
+ district=layers?.CITY??root
  // Island promenades and gardens between the terraces.
  for(let j=-6;j<=6;j++){
  const length=2*Math.sqrt(311**2-(j*46+23)**2)
@@ -284,11 +291,12 @@ export function waterfront(scene,kit,rand,finishes,detail){
  solid.push({x:0,z:-1662,w:1340,d:267,h:3.5})
  const blocks=new T.InstancedMesh(unit,pane,glassTowers.length)
  glassTowers.forEach((m,i)=>blocks.setMatrixAt(i,m))
- blocks.castShadow=blocks.receiveShadow=true;scene.add(blocks)
+ blocks.castShadow=blocks.receiveShadow=true;district.add(blocks)
+ district=layers?.PORT??root
  // Container terminal, articulated gantries and quay.
  // Sheet pile sea wall, service road and twin crane rails.
  const wharf=new T.Mesh(new T.BoxGeometry(235,13,736),finishes.quay)
- wharf.position.set(561,0,-820);wharf.receiveShadow=true;scene.add(wharf)
+ wharf.position.set(561,0,-820);wharf.receiveShadow=true;district.add(wharf)
  solid.push({x:561,z:-820,w:235,d:736,h:6.5})
  stone(443.4,2,-820,1.25,8.6,736,0xada79a)
  stone(561,2,-452,235,8.6,1.25,0xada79a)
@@ -419,7 +427,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  const stack=cargoKit(finishes,detail)
  for(let i=0;i<6;i++){
  const center=-530-i*108
- stack(scene,cargo.filter(row=>Math.abs(row[2]-center)<54),false)
+ stack(district,cargo.filter(row=>Math.abs(row[2]-center)<54),false)
  }
  function mobile(list,parts,count){
  const rig=new T.Group()
@@ -427,7 +435,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  const m=new T.Mesh(unit,finishes.finish(new T.MeshStandardMaterial({color}),'hull'))
  m.position.set(x,y,z);m.scale.set(w,h,d);rig.add(m)
  }
- for(let i=0;i<count;i++){const obj=rig.clone();scene.add(obj);list.push(obj)}
+ for(let i=0;i<count;i++){const obj=rig.clone();(layers?.TRAFFIC??scene).add(obj);list.push(obj)}
  }
  // Tapered body panels, glazing, lamp clusters and separate wheel rims.
  function saloon(paint){
@@ -476,7 +484,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  }
  batch.castShadow=batch.receiveShadow=true
  batch.boundingSphere=new T.Sphere(new V(0,55,0),604)
- scene.add(batch)
+ ;(layers?.TRAFFIC??scene).add(batch)
  return {batch,local:part.matrix}
  })
  mobile(ships,[[ink,0,1,6,23,8,92],[red,0,.3,6,23.3,2,92],[white,0,14,30,24,2,13],[ink,0,15.6,30,22,1.4,12],[white,0,16.6,30,24,.6,13],[red,6,15,44,4,9,6],[steel,6,20,44,4,2,6],[white,0,9,32,21,11,16],[steel,0,18,32,.8,16,.8]],3)
@@ -558,11 +566,17 @@ export function waterfront(scene,kit,rand,finishes,detail){
  const simpleLeaves=new T.IcosahedronGeometry(.88,0)
  const green=new T.MeshStandardMaterial({color:0x98a35b,roughness:1})
  // Give the renderer local bounds for each district, including the mirror camera.
+ const layouts=[]
+ for(const [district,batches] of byDistrict){
+ const variants=compareBatches?[160,320]:[160]
+ for(const cell of variants){
+ const parent=compareBatches?new T.Group():district
+ if(compareBatches){district.add(parent);layouts.push([parent,cell===320])}
  for(const {geo,lit,items:all} of batches.values()){
  const material=lit?new T.MeshBasicMaterial():assigned.get(geo)||finishes.metal
  const cells=new Map()
  for(const item of all){
- const m=item[1].elements,key=Math.floor(m[12]/160)+','+Math.floor(m[14]/160)
+ const m=item[1].elements,key=Math.floor(m[12]/cell)+','+Math.floor(m[14]/cell)
  if(!cells.has(key))cells.set(key,[])
  cells.get(key).push(item)
  }
@@ -577,12 +591,17 @@ export function waterfront(scene,kit,rand,finishes,detail){
  items.sort((a,b)=>b[2]-a[2])
  const group=new T.InstancedMesh(geo,material,items.length)
  items.forEach(([c,m],i)=>{group.setMatrixAt(i,m);group.setColorAt(i,new T.Color(c))})
- group.receiveShadow=true;group.castShadow=!lit;scene.add(group)
+ group.receiveShadow=true;group.castShadow=!lit;parent.add(group)
  const tiers=geo===rod?[[145,slim]]:geo===canopy?[[420,simpleLeaves,green]]:[]
  if(!lit)detail(group,tiers,Float32Array.from(items,item=>item[2]))
  }
  }
- return {solid,update(t){
+ }
+ }
+ function batching(enabled){
+ for(const [group,wide] of layouts)group.visible=wide===enabled
+ }
+ return {solid,batching,dynamic:[...ships,...traffic.map(item=>item.batch)],update(t){
  for(let i=0;i<fleetSize;i++){
  const s=i%2?1:-1
  const x=s*((Math.floor(i/6)*200+i%6*97+t*(15+i%3*3))%1200-600)

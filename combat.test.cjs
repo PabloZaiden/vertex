@@ -3,7 +3,7 @@ const fs=require('node:fs')
 const esbuild=require('esbuild')
 ;(async()=>{
  const c=(await import('@sparticuz/chromium')).default
- const browser=await require('playwright').chromium.launch({executablePath:await c.executablePath(),args:c.args})
+ const browser=await require('./gpu/harness.cjs').launch(c)
  try{
  const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true})
  page.on("console",m=>{if(m.type()==="error")console.error(m.text())});page.on('pageerror',e=>console.error(e))
@@ -29,10 +29,10 @@ function blockedAll(p,q,padding=0,contact=null){
  window.test={pad,ops,pilot,sky,shots,blockedAll,blocked,release,reset,orbit,foes,pos,cam,setCruise,
  tick(dt){body.position.y=0;tick(dt)},state:()=>({yaw,pitch,speed,hp,kills,roll,playing})}
  `)
- const js=esbuild.buildSync({stdin:{contents:code,resolveDir:process.cwd()},loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false}).outputFiles[0].text
+ const js=await require('./gpu/harness.cjs').bundle(code)
  await page.goto('file://'+process.cwd()+'/shell.html?practice=flight')
  await page.addScriptTag({content:js})
- await page.waitForFunction(()=>!!window.test,null,{timeout:60000})
+ await page.waitForFunction(()=>!!window.test,null,{timeout:360000})
  await page.tap('#touch')
  const distanceText=()=>page.locator('#camRange span').textContent()
  await page.tap('#camRange')
@@ -193,6 +193,11 @@ function blockedAll(p,q,padding=0,contact=null){
  const heldCourse=state()
  device.axes.fill(0);run(12)
  check(state().yaw===heldCourse.yaw&&state().pitch===heldCourse.pitch,'left stick leveled flight on release')
+ release();reset();orbit.unlock();pos.set(0,174,110);test.setCruise(160)
+ $('pullFree').click()
+ device.axes=[0,-.9,0,0];run(32)
+ check(state().pitch>.35,'Push left stick up to climb with inversion off '+state().pitch)
+ $('pullFree').click();device.axes.fill(0)
  run(1,0);check(pad.fire,'gun button')
  run(1,1);check(!pad.fire&&state().roll>0&&!test.pilot.landing,'B / circle dodge')
  run(1,9);check(!state().playing,'pause')
