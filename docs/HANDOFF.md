@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## 2026-12-19 · Menú único, armamento y flota
+
+Bay abre la bahía, Skybreak inicia el combate y Free flight abre la ciudad vacía. Al cruzar entre entornos se recarga la escena y se inicia el vuelo automáticamente. Debug persiste localmente y habilita diagnóstico, exportación, cámara libre de la bahía y selección manual de prácticas. Se puede abrir directamente con `?perf=1`. En la bahía los proyectiles y efectos pertenecen a la escena visible y se precargan con ella. Las estructuras de la bahía siguen sin daño destructible.
+
+En Balanced se genera una malla reducida por articulación para los enemigos lejanos, compartida por modelo. Hay dos umbrales de distancia para evitar alternancias cerca del límite. Ultra, la vista cercana y el agarre usan los paneles completos. Se evitan escrituras de texto y clases sin cambios en los indicadores de enemigos.
+
+Pruebas locales con Chromium y SwiftShader. Build, controles del HTML compilado (check.cjs), movimiento, Skybreak, menú con disparo en los tres modos (`npm run test:menu`), paso entre torres en Balanced y `node fleetDetail.test.cjs`. En el encuadre inicial de ocho enemigos se pasó de 604.527 a 478.659 triángulos y de 331 a 313 llamadas de dibujo. Falta medir FPS reales en iPhone con Debug y revisar el cambio de detalle al acercarse a una formación.
+
 ## 2026-12-18 · WebGPU Balanced para todo Vertex
 
 Una sola entrada en `index.html`. El build genera además `vertex-gpu.bundle.js` que publica el workflow junto al HTML. Requiere WebGPU en HTTPS o localhost. Al cambiar de entorno se recarga la página para preparar el paquete gráfico de la otra escena. En la ciudad se mantienen los efectos del combate y las pasadas HDR. El build convierte los programas de efectos a WGSL con web-naga. Revisar el adaptador de backend si se actualiza Three. El caché guarda el paquete verificado. Cada sesión prepara sus pipelines.

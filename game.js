@@ -505,7 +505,7 @@ function reset(){
  gyroHeld=false;tiltPitch=null;footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=cool=melee=damage=0;speed=13;hp=100
  shock.visible=false;flyby=null;shockTime=focusTime=dodgeTime=0;debris.clear();fleetFX.clear();fragments.reset();motion.reset()
  carrier.reset();squad.reset();pulse.reset();director.reset();hostile.clear();pilot.reset();grab.reset()
- for(let a of [foes,fx]){a.forEach(o=>scene.remove(o.g));a.length=0}
+ for(let a of [foes,fx]){a.forEach(o=>o.g.removeFromParent());a.length=0}
  $('contacts').replaceChildren()
  wave=survival=link=strikeIndex=queued=0
  flash.intensity=0
@@ -537,7 +537,7 @@ function audioStart(){
  try{sound??=new AudioContext();sound.resume();engine??=turbine(sound)}catch{}
 }
 function cue(name,side){engine?.cue(name,side)}
-for(const id of ['invX','invY','sense','swap','pullFocus','pullFree']){
+for(const id of ['invX','invY','sense','swap','pullFocus','pullFree','useGyro']){
  const el=$(id)
  try{let value=localStorage.getItem(id);if(value!==null){if(id==='sense')el.value=value;else el.checked=value==='true'}}catch{}
  el.oninput=()=>{try{localStorage.setItem(id,id==='sense'?el.value:el.checked)}catch{};read()}
@@ -716,7 +716,7 @@ window.onkeydown=e=>{
  }
  keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)keys.launch=true;if(e.code==='Escape')pause();if(e.code==='KeyQ')dodge();if(e.code==='KeyR')nova()}
 window.onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyH')endSpecial()}
-function remove(a,o){scene.remove(o.g);a.splice(a.indexOf(o),1)}
+function remove(a,o){o.g.removeFromParent();a.splice(a.indexOf(o),1)}
 // The two launch flashes are attached to the suit.
 const emitters=arms.map(arm=>{
 const elbow=group(arm)
@@ -777,9 +777,12 @@ tailorSuit({body,helmet,arms,legs,knees,elbows:emitters.map(e=>e.elbow),ports})
 const up=new V(0,1,0)
 const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,cue})
 import {discharge} from './discharge.js'
-const dischargeFX=discharge(scene)
+// The selected environment owns every world-space weapon effect.
+const weapons=new URLSearchParams(location.search).get('explore')==='bay'?new T.Group():scene
+weapons.userData=scene.userData
+const dischargeFX=discharge(weapons)
 let kick=0
-const missiles=comets({scene,glow,foes,blocked,hitEnemy,burst,strike:city.strike,impactFX:dischargeFX.impact})
+const missiles=comets({scene:weapons,glow,foes,blocked,hitEnemy,burst,strike:city.strike,impactFX:dischargeFX.impact})
 let buildingAim=null,bank=0
 const pullFocus=$('pullFocus'),pullFree=$('pullFree')
 function pitchSign(){
@@ -843,21 +846,21 @@ function nova(){
 }
 $('nova').onpointerdown=nova
 const flash=new T.PointLight(0xff8933,0,16)
-scene.add(flash)
+weapons.add(flash)
 import {combustion} from './combustion.js'
-const showFire=combustion(scene)
+const showFire=combustion(weapons)
 const waveShape=new T.RingGeometry(.975,1,56)
 const waveMaterials=[0xff8536,0x73f7ff].map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.22,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}))
 const sparkMat=new T.MeshBasicMaterial({color:0xffd486})
 import {aftermath} from './aftermath.js'
-const smokeFX=aftermath(scene)
+const smokeFX=aftermath(weapons)
 function burst(point,large=false,blue=false,silent=false){
  if(large||!blue)smokeFX.ignite(point,large)
  if(engine&&!silent){
  const offset=point.clone().sub(pos)
  engine.impact(large?'blast':'hit',offset.length(),offset.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
  }
- const g=group();g.position.copy(point)
+ const g=group(weapons);g.position.copy(point)
  const light=glow(g,0,0,0,large?12:4,blue?0x32cfff:0xff6724)
  const wave=new T.Mesh(waveShape,waveMaterials[+blue]);wave.quaternion.copy(cam.quaternion);g.add(wave)
  const bits=[]
@@ -1472,13 +1475,15 @@ function tick(dt){
  const onscreen=q.z<1&&q.z>0&&Math.abs(q.x)<.97&&Math.abs(q.y)<.93
  const clear=onscreen&&d<480&&!f.cloaked&&blocked(cam.position,p)===1
  f.visible=clear||ops.scan>0&&onscreen&&d<320
- f.mark.hidden=!f.visible
+ hudHidden(f.mark,!f.visible)
  if(!f.visible)continue
  f.mark.style.opacity=clear?'1':'.62'
  f.mark.style.left=(50+q.x*50)+'%';f.mark.style.top=(50-q.y*50)+'%'
- f.mark.className='contact'+(f.wind>0?' charging':'')+(f.type===3?' boss':'')
- if(f.module)f.mark.classList.add(f.module==='relay'?'relay':'system')
- f.mark.textContent=f.module?'':(d>115&&(d<225||f===orbit.target||f.type===3))?Math.round(d)+' m':''
+ const markerClass='contact'+(f.wind>0?' charging':'')+(f.type===3?' boss':'')
+ +(f.module?(f.module==='relay'?' relay':' system'):'')
+ if(f.mark.className!==markerClass)f.mark.className=markerClass
+ const markerText=f.module?'':(d>115&&(d<225||f===orbit.target||f.type===3))?Math.round(d)+' m':''
+ hudText(f.mark,markerText)
  if(f.grabbed){f.mark.hidden=true;continue}
  if(orbit.pinned&&f!==orbit.target)continue
  if(!clear||d>(f.module?220:ops.range)||blocked(pos,p)<1)continue
@@ -1568,9 +1573,10 @@ const fragments=fracture(scene)
 
 const shock=new T.Mesh(new T.RingGeometry(.79,1,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9eeaff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
 let shockTime=0
-shock.visible=false;scene.add(shock)
+shock.visible=false;weapons.add(shock)
 import {breakwater} from './breakwater.js'
 const bay=breakwater({pos,hero,original:scene,asphalt,patina,cam,renderer:r,release,controls:()=>({keys,pad})})
+if(weapons!==scene)bay.scene.add(weapons)
 const pilot=locomotion({pos,bay,deck:carrier.deck,separateHull:carrier.separate,lot:currentLot,separateCars:traffic.separate,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
  const heavy=landingSpeed>35
  const nearby=foes.filter(f=>f.sentry&&pos.distanceTo(f.g.position)<35).sort((a,b)=>pos.distanceTo(a.g.position)-pos.distanceTo(b.g.position))
@@ -1629,10 +1635,11 @@ function engage(subject,rush=false){
 }
 const gripControl=gripInput(grab,()=>engage(grabCandidate))
 import {skybreak} from './skybreak.js'
-const sky=skybreak({recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.076)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash||!!abilitiesFX.warp,cancelSpecial:()=>abilitiesFX.cancel(),aiming:()=>abilitiesFX.aiming,scene,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.076)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,aim:()=>buildingAim?.point,busy:()=>grab.active||!!dash||!!abilitiesFX.warp,cancelSpecial:()=>abilitiesFX.cancel(),aiming:()=>abilitiesFX.aiming,scene:weapons,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 // Test only the nearby lots. Each tower can collapse once per pass.
 const warpContact=new V(),warpSample=new V()
 function hitCity(segment,radius,crossed){
+ if(bay.active)return
  const {start:a,end:b}=segment
  const x0=Math.max(-36,Math.floor((Math.min(a.x,b.x)-radius)/44))
  const x1=Math.min(35,Math.floor((Math.max(a.x,b.x)+radius)/44))
@@ -1650,7 +1657,7 @@ function hitCity(segment,radius,crossed){
  }
  }
 }
-const abilitiesFX=abilities({scene,sky,pos,foes,energy,orbit,hitCity,
+const abilitiesFX=abilities({scene:weapons,sky,pos,foes,energy,orbit,hitCity,
  waveFX(kind,p){dischargeFX.wave(kind,p,kind==='warp'?new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,0,'YXZ')):null)},
  aimWarp(target){
  // Commit once. The camera can keep tracking after the jet passes.
@@ -1700,7 +1707,7 @@ special.onpointerup=special.onpointercancel=special.onlostpointercapture=e=>{
 const trails=exhaust(scene,[...sky.wakes,...[jets[0],jets[2]].map(anchor=>({
  anchor,power:()=>body.visible&&anchor.visible?body.scale.x*.52:0
 }))])
-const ops=operations({carrier,squad,transform:(direction=1)=>sky.change((sky.mode+direction+3)%3),robot:()=>{if(sky.mode!==2)sky.change(2);return sky.mode===2},blocked,scene,glass,pos,foes,locomotion:pilot,sun,rim,
+const ops=operations({start,carrier,squad,transform:(direction=1)=>sky.change((sky.mode+direction+3)%3),robot:()=>{if(sky.mode!==2)sky.change(2);return sky.mode===2},blocked,scene,glass,pos,foes,locomotion:pilot,sun,rim,
  release,restart:reset,
  spawn(routes,level){
  const units=fleet(level,routes);foes.push(...units);return units
@@ -1725,6 +1732,16 @@ function resumeClock(){resume=true}
 document.addEventListener('visibilitychange',resumeClock)
 window.addEventListener('pageshow',resumeClock)
 window.addEventListener('focus',resumeClock)
+const debug=$('debug')
+debug.checked=document.body.classList.contains('debug')
+debug.onchange=()=>{
+ if(!debug.checked)bay.exitInspect()
+ nativeBay.setDebug(debug.checked)
+ const url=new URL(location.href)
+ url.searchParams.delete('perf')
+ history.replaceState(history.state,'',url)
+ try{localStorage.vertexDebug=debug.checked?'1':'0'}catch{}
+}
 const measureBay=nativeBay.probe
 function frame(now){
  const interrupted=resume||now-last>250
@@ -1752,8 +1769,9 @@ function frame(now){
  legs[0].rotation.x=-.49;legs[1].rotation.x=.12;arms[0].rotation.x=.33;arms[1].rotation.x=-.42;body.position.y=Math.sin(now*.002)*.075
  }
  engine?.update(playing,speed,driveX,grab,abilitiesFX.boost,abilitiesFX.charge)
- if(!bay.active){
  showFire(fx)
+ if(!bay.active){
+ for(const f of foes)f.detail?.(cam,nativeBay.ultra)
  traffic(time,pos)
  trails(dt,dash||grab.reaching?54:speed+31*envelope(roll),cam)
  measureBay?.scene(cam,pos,yaw,pitch,speed,false)
@@ -1783,8 +1801,8 @@ T.DefaultLoadingManager.onLoad=async()=>{
  pos.copy(origin);trails(1/60,54,cam)
  traffic(0,pos)
  showFire([{g:hero,t:.14,large:true,blue:false}])
- const extras=[...warmModels,hostile.model,new T.Mesh(cube,sparkMat),...waveMaterials.map(m=>new T.Mesh(waveShape,m))]
- await nativeBay.load(bay,cam,hero,scene,renderFlight,extras)
+ const extras=[...(bay.active?[]:[...warmModels,hostile.model]),new T.Mesh(cube,sparkMat),...waveMaterials.map(m=>new T.Mesh(waveShape,m))]
+ await nativeBay.load(bay,cam,hero,scene,renderFlight,extras,weapons)
  warmModels.length=0
  showFire(fx);trails(0,0,cam);seed=initialSeed
  loadingStatus('Ready',100)
@@ -1792,6 +1810,13 @@ T.DefaultLoadingManager.onLoad=async()=>{
  frame(last)
  $('menu').inert=false
  $('loading').hidden=true
+ const url=new URL(location.href)
+ if(url.searchParams.get('launch')==='1'){
+ url.searchParams.delete('launch')
+ history.replaceState(history.state,'',url)
+ window.addEventListener('pointerdown',audioStart,{once:true})
+ await start($('useGyro').checked)
+ }
  }catch(err){
  if(nativeBay)return nativeBay.fail(err)
  console.error(err)

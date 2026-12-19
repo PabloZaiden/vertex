@@ -10,7 +10,7 @@
 
 **Skybreak** opens by default. Fight waves of moving enemies in a transforming aircraft. Switch from Jet for speed to Hybrid for level hover or Robot for close combat and landing.
 
-**Explore → Breakwater Bay** (`?explore=bay`) opens a flight without enemies. Use **Camera** (B) to leave the aircraft and **Pilot** (B) to resume. Drag to look and use WASD to move, Shift to accelerate, Space to rise and left Ctrl to descend. On touch, drag on the left to move and on the right to look. Both controller sticks work in free camera. **View** (P) cycles twelve viewpoints. After the first six, inspect the quay, cargo stacks, warehouse, roofs, tower gardens and waterfalls up close. **Hide UI** (U) clears the frame. Double tap or press U to restore it.
+**Bay** (`?explore=bay`) opens a flight without enemies. Enable **Debug** for the inspection tools. Use **Camera** (B) to leave the aircraft and **Pilot** (B) to resume. Drag to look and use WASD to move, Shift to accelerate, Space to rise and left Ctrl to descend. On touch, drag on the left to move and on the right to look. Both controller sticks work in free camera. **View** (P) cycles twelve viewpoints. After the first six, inspect the quay, cargo stacks, warehouse, roofs, tower gardens and waterfalls up close. **Hide UI** (U) clears the frame. Double tap or press U to restore it.
 
 Use [city diagnostics](http://localhost:8080/?perf=1) or [bay diagnostics](http://localhost:8080/?explore=bay&perf=1). **Late** counts shader modules and pipelines requested after loading. **Save debug** exports up to two minutes of active flight.
 
@@ -69,13 +69,15 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 
 [Play Vertex in your browser](https://pablozaiden.github.io/vertex/)
 
-Choose **Skybreak** or **Practice** from the main or pause menu. Practice uses the same transforming aircraft, flight controls and shared missile rack as Skybreak. Switching modes ends the current run. Choose Tilt controls, Joystick or Play on a gamepad.
+Choose **Bay** for Breakwater Bay, **Skybreak** for combat or **Free flight** for the same city without enemies. Weapons are available in all three. The pause menu lets you resume the current mode or switch to a new run.
+
+**Debug** enables diagnostics, log export, camera tools in the bay and manual drill selection. With Debug enabled, pick a mode and confirm with Play, Joystick or Tilt controls. Choose Free flight to see the five practice drills.
 
 Run `npm run build` after installing dependencies to generate `index.html` and `vertex-gpu.bundle.js`. Run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
 Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold speed. Jet has a minimum of 35 km/h. Hybrid and Robot can brake to zero. On a keyboard, use ↑ and ↓ for 5 km/h steps, Space for full throttle and Left Shift to brake.
 
-Desktop browsers show **Play** for controller and keyboard. Phones and tablets offer **Tilt controls** or **Joystick**. Tilt steering pauses while Focus tracks a rival. The left stick still works. Releasing focus uses the current phone position as neutral. Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to hold your new heading and nose angle. Tilt steering resumes from the phone position at release.
+On phones and tablets, check **Gyro** before choosing a level to enable tilt steering. Tilt steering pauses while Focus tracks a rival. The left stick still works. Releasing focus uses the current phone position as neutral. Tilt starts immediately using the first phone position as neutral. Tap **Recenter** in flight to reset it. In tilt mode, the left stick stays visible in flight. Hold it to steer without tilting your phone. Release it to hold your new heading and nose angle. Tilt steering resumes from the phone position at release.
 
 In Flight, tap **Land** to descend or **Abort** to pull up. On foot, push forward to walk or run, pull back to reverse and steer left or right to turn. Looking around and Focus leave your heading alone. Tap **Launch** to hover or raise the throttle while running to fly out of your stride. Tap **Repeat drill** to reset.
 

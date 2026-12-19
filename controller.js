@@ -13,7 +13,7 @@ function readStick(raw,i,out){
 export function controller(api){
  const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
- $('gyroOptions').hidden=$('motion').hidden=!mobile
+ $('gyroChoice').hidden=$('gyroOptions').hidden=$('motion').hidden=!mobile
  if(!mobile){$('touch').textContent='Play';$('touch').classList.add('primary')}
  const guide=padGuide(),app=$('app')
  const axes=[0,0,0,0]
@@ -118,11 +118,11 @@ export function controller(api){
  }
  function menu(dt){
  const area=$('menu')
- if(edge(9)){$('touch').click();return}
+ if(edge(9)){(document.body.classList.contains('debug')?$('touch'):area.querySelector('#playType [aria-pressed=true]')).click();return}
  const items=[...area.querySelectorAll('button:not(:disabled),input')].filter(el=>el.getClientRects().length&&!el.matches('[data-full],#motion'))
  if(!items.length)return
  let i=items.indexOf(document.activeElement)
- if(i<0)i=Math.max(0,items.indexOf($('touch')))
+ if(i<0)i=Math.max(0,items.indexOf($('playType').querySelector('[aria-pressed=true]')))
  const dir=edge(12)||edge(14)?-1:edge(13)||edge(15)?1:0
  const item=items[(i+dir+items.length)%items.length]
  if(item!==document.activeElement)item.focus()

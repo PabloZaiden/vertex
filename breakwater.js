@@ -130,7 +130,7 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  function hide(){clean=!clean;ui()}
  $('cleanBay').onclick=hide
  window.addEventListener('keydown',e=>{
- if(!active||$('hud').hidden||e.repeat)return
+ if(!document.body.classList.contains('debug')||!active||$('hud').hidden||e.repeat)return
  if(e.code==='KeyB')toggle()
  if(e.code==='KeyP')next()
  if(e.code==='KeyU')hide()
@@ -211,5 +211,5 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  if(Math.abs(Math.abs(p.z)-z)<5.5||y>41&&y<48&&Math.abs(p.z)<24)p.x=x+Math.sign(old.x-x||1)*8.6
  }
  }
- return {scene,timing,invalidate,select,draw,floor,separate,get active(){return active},get free(){return free}}
+ return {scene,exitInspect(){if(free)toggle();clean=false;ui()},timing,invalidate,select,draw,floor,separate,get active(){return active},get free(){return free}}
 }

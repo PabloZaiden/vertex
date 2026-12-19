@@ -43,7 +43,14 @@ async function start(){
  const stats={quality:balanced?"balanced":ultra?"ultra":nativeResolution?"native":"mobile",shaders:0,pipelines:0,late:0}
  localBindings(r.backend)
  const jobs=compiler(device,stats,fail)
- const probe=url.searchParams.get('perf')==='1'?monitor(stats,r):null
+ const probe=monitor(stats,r)
+ let debug=url.searchParams.get('perf')==='1'
+ if(!url.searchParams.has('perf'))try{debug=localStorage.vertexDebug==='1'}catch{}
+ function setDebug(on){
+ document.body.classList.toggle('debug',on)
+ probe.enable(on)
+ }
+ setDebug(debug)
  function createView(scene,screen){
  const ocean=oceanPass(screen)
  const target=new G.RenderTarget(1,1,{type:G.HalfFloatType,samples:ultra?4:0,
@@ -73,15 +80,15 @@ async function start(){
  view={bind,ocean,resolve:()=>quad.render(r)}
  return {draw}
  }
- async function load(bay,cam,hero,world,flight,extras){
+ async function load(bay,cam,hero,world,flight,extras,weapons){
  const combat=!bay.active
- if(combat){
- view=flight
- world.add(...extras)
- for(const p of world.getObjectsByProperty('isPoints',true))particles(p)
- }
+ if(combat)view=flight
+ weapons.add(...extras)
  await stage('Preparing terrain and aircraft',35)
  const scene=combat?world:bay.scene
+ const weaponMaterials=new Set()
+ for(const p of weapons.getObjectsByProperty('isPoints',true))particles(p)
+ if(!combat)weapons.traverse(o=>{if(o.material)weaponMaterials.add(o.material)})
  const cache=new Map()
  // Cached world shadows can project the aircraft onto its next pose.
  if(!combat&&balanced&&matchMedia("(pointer: coarse)").matches)hero.traverse(o=>{o.castShadow=false})
@@ -91,7 +98,7 @@ async function start(){
  if(!o.material||drops.includes(o))return
  if(o.isMesh&&o.geometry.attributes.position&&!o.geometry.attributes.normal)o.geometry.computeVertexNormals()
  const m=o.material
- if(combat&&m.isShaderMaterial)return
+ if((combat||weaponMaterials.has(m))&&m.isShaderMaterial)return
  if(!cache.has(m)){
  if(ultra)for(const tex of Object.values(m)){
  if(tex?.isTexture&&tex.generateMipmaps)tex.anisotropy=16
@@ -189,7 +196,7 @@ async function start(){
  scene.onBeforeRender=select
  r.setRenderTarget(null)
  }
- if(combat)world.remove(...extras)
+ weapons.remove(...extras)
  await stage('Resolving reflections and lighting',90)
  if(combat)flight(scene,cam,0);else bay.draw(0,0,0)
  await device.queue.onSubmittedWorkDone()
@@ -199,7 +206,7 @@ async function start(){
  if(failed)throw Error('Rendering failed')
  jobs.beginFlight()
  }
- globalThis.vertexBayDevice={nativeResolution,ultra,balanced,renderer:r,probe,createView,load,fail,stats}
+ globalThis.vertexBayDevice={nativeResolution,ultra,balanced,renderer:r,probe,setDebug,createView,load,fail,stats}
  await stage('Building flight scene',26)
  require('../game.js')
 

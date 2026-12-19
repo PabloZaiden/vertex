@@ -15,18 +15,23 @@ export function monitor(stats,renderer){
  a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  }
+ let debug=false
  return {
+ enable(on){
+ debug=on
+ if(!on){output.hidden=save.hidden=true;rows.length=0;head=elapsed=0;last=undefined;renderer.info.autoReset=true}
+ },
  begin(now,enabled){
- active=enabled&&document.visibilityState==='visible'
- if(!active){last=undefined;return}
+ active=debug&&enabled&&document.visibilityState==='visible'
+ if(!active){last=undefined;output.hidden=save.hidden=true;return}
  if(last===undefined){last=mark=now;count=0}
  start=now
  renderStart=performance.now()
  renderer.info.autoReset=false
  renderer.info.reset()
  },
- scene(cam,pos,yaw,pitch,speed,free){view=[pos.x,pos.y,pos.z,speed,free]},
- cached(_,scale){view.push(scale)},
+ scene(cam,pos,yaw,pitch,speed,free){if(active)view=[pos.x,pos.y,pos.z,speed,free]},
+ cached(_,scale){if(active)view.push(scale)},
  end(){
  if(!active)return
  const dt=start-last

@@ -25,7 +25,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  gap(){return emitters.map(({elbow},i)=>elbow.localToWorld(new V(0,-.69,0)).distanceTo(foes[0].hull.localToWorld(new V(i?.48:-.48,.57,.74))))}}
  `)
  const js=await require('./gpu/harness.cjs').bundle(source)
- await p.goto('file://'+process.cwd()+'/shell.html?practice=combat')
+ await p.goto('file://'+process.cwd()+'/shell.html?practice=combat&perf=1')
  await p.addScriptTag({content:js})
  await p.waitForFunction(()=>window.api,null,{timeout:360000})
  const step=n=>p.evaluate(n=>api.step(n),n)

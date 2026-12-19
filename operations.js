@@ -12,7 +12,7 @@ export function operations(api){
  const query=new URLSearchParams(location.search),param=query.get('practice')
  const drill=query.get('explore')==='bay'?'bay':Object.hasOwn(drills,param)?param:null
  const data={drill,attack:1,melee:1,resist:1,agility:1,range:115,scan:0,paused:false}
- let lastDrill=drill&&drill!=='bay'?drill:'flight',round=0,nextAttack=0
+ let round=0,nextAttack=0
  function describe(){
  $('fullGame').setAttribute('aria-pressed',!data.drill)
  const bay=data.drill==='bay'
@@ -87,8 +87,7 @@ export function operations(api){
  $('stance').onclick=()=>{if(api.robot())pilot.land()}
 
  function select(drill=null){
- if(data.drill===drill)return
- if(drill&&drill!=='bay')lastDrill=drill
+ if(data.drill===drill)return true
  data.drill=drill
  const url=new URL(location.href)
  url.searchParams.delete('mode')
@@ -96,13 +95,20 @@ export function operations(api){
  if(drill==='bay'){url.searchParams.delete('practice');url.searchParams.set('explore','bay')}
  else if(drill)url.searchParams.set('practice',drill)
  else url.searchParams.delete('practice')
- if((drill==='bay')!== (new URL(location.href).searchParams.get('explore')==='bay')){location.assign(url);return}
- if(['http:','https:'].includes(url.protocol))history.replaceState(history.state,'',url)
- api.restart();$('title').textContent='VERTEX'
+ if((drill==='bay')!== (new URL(location.href).searchParams.get('explore')==='bay')){
+ if(!document.body.classList.contains('debug'))url.searchParams.set('launch','1')
+ location.assign(url);return false
  }
- $('explore').onclick=()=>select('bay')
- $('fullGame').onclick=()=>select()
- $('practice').onclick=()=>select(lastDrill)
+ if(['http:','https:'].includes(url.protocol))history.replaceState(history.state,'',url)
+ api.restart();$('title').textContent='VERTEX';return true
+ }
+ function choose(mode){
+ const debug=document.body.classList.contains('debug')
+ if(select(mode)&&!debug)api.start($('useGyro').checked)
+ }
+ $('explore').onclick=()=>choose('bay')
+ $('fullGame').onclick=()=>choose(null)
+ $('practice').onclick=()=>choose('flight')
  for(const b of document.querySelectorAll('[data-drill]'))b.onclick=()=>select(b.dataset.drill)
  return Object.assign(data,{init,update,describe,scanNow:api.transform})
 }

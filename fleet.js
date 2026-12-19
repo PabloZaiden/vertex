@@ -1,3 +1,4 @@
+import {prepareFleetDetail,bindFleetDetail} from './fleetDetail.js'
 import {profiles,flightRig,steerRig,animateRig} from './enemy-rigs.js'
 import {bindRig} from './flight-damage.js'
 import {mantaWing,steerManta,animateManta} from './manta.js'
@@ -245,6 +246,7 @@ function chassis(hull,crawler){
  }
  flightRig(hull,type,{group,part,shell,glow,combinePanels})
  combinePanels(hull)
+ prepareFleetDetail(hull)
  scene.remove(root);warmModels.push(root)
  return root
  })
@@ -269,6 +271,7 @@ function chassis(hull,crawler){
  bindRig(f,slots[type]++%2?1:-1,pivots)
  f.rig.jets=hullJets(f.hull)
  }
+ bindFleetDetail(f)
  g.position.copy(route(f,0))
  return f
  })

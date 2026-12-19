@@ -30,7 +30,7 @@ function blockedAll(p,q,padding=0,contact=null){
  tick(dt){body.position.y=0;tick(dt)},state:()=>({yaw,pitch,speed,hp,kills,roll,playing})}
  `)
  const js=await require('./gpu/harness.cjs').bundle(code)
- await page.goto('file://'+process.cwd()+'/shell.html?practice=flight')
+ await page.goto('file://'+process.cwd()+'/shell.html?practice=flight&perf=1')
  await page.addScriptTag({content:js})
  await page.waitForFunction(()=>!!window.test,null,{timeout:360000})
  await page.tap('#touch')

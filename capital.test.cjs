@@ -14,7 +14,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed,abilitiesFX)}}
  `)
  const js=await require('./gpu/harness.cjs').bundle(code)
- await p.goto('file://'+process.cwd()+'/shell.html')
+ await p.goto('file://'+process.cwd()+'/shell.html?perf=1')
  await p.addScriptTag({content:js})
  await p.waitForFunction(()=>window.api!=null,null,{timeout:360000})
  async function shot(name){
