@@ -1,4 +1,3 @@
-import {scenery} from './scenery.js'
 const $=id=>document.getElementById(id)
 const drills={
  capital:'Break both blue shields, then the core. Land on the striped deck in Robot.',
@@ -8,20 +7,23 @@ const drills={
  defense:'Face waves of one, two and three missiles. Tap Anti on amber or Dodge when the diamond turns red.'
 }
 export function operations(api){
- const {foes,pos,locomotion:pilot}=api,env=scenery(api)
+ const {foes,pos,locomotion:pilot}=api
  const query=new URLSearchParams(location.search),param=query.get('practice')
  const drill=query.get('explore')==='bay'?'bay':Object.hasOwn(drills,param)?param:null
- const data={drill,attack:1,melee:1,resist:1,agility:1,range:115,scan:0,paused:false}
+ const data={drill,paused:false}
  let round=0,nextAttack=0
  function describe(){
  $('fullGame').setAttribute('aria-pressed',!data.drill)
  const bay=data.drill==='bay'
+ $('bayMode').hidden=!bay
  $('explore').setAttribute('aria-pressed',bay)
  $('practice').setAttribute('aria-pressed',!!data.drill&&!bay)
  $('drills').hidden=!data.drill||bay
  if(bay){
- $('record').textContent='EXPLORE  /  BREAKWATER BAY'
- $('info').textContent='Fly under the bridge or land on the road. Camera unlocks free flight. View cycles 6 wide and 6 close views. Double tap to restore the HUD.'
+ const empty=query.get('free')==='1'||query.has('start')
+ $('bayMode').textContent=empty?'Switch to Black Tide':'Switch to empty bay'
+ $('record').textContent='BREAKWATER BAY  /  '+(empty?'EXPLORE':'BLACK TIDE')
+ $('info').textContent=empty?'Fly under the bridge or land on the road. Camera unlocks free flight. View cycles 6 wide and 6 close views. Double tap to restore the HUD.':'Destroy the interceptors, cut the supply line and sink Vesper.'
  $('tip').textContent='B Camera · P View · U HUD · WASD Move · Drag to look'
  return
  }
@@ -49,8 +51,8 @@ export function operations(api){
  describe()
  }
  function update(time){
- if(data.drill==='bay'){if($('mission').textContent!=='BREAKWATER BAY')$('mission').textContent='BREAKWATER BAY';return}
- env.update({time,pos})
+ if(data.drill==='bay')return
+
  if(!data.drill)return
  $('mission').textContent='PRACTICE  /  '+data.drill.toUpperCase()
  if(data.drill==='flight')return
@@ -90,7 +92,7 @@ export function operations(api){
  if(data.drill===drill)return true
  data.drill=drill
  const url=new URL(location.href)
- url.searchParams.delete('mode')
+ url.searchParams.delete('free');url.searchParams.delete('start')
  url.searchParams.delete('explore')
  if(drill==='bay'){url.searchParams.delete('practice');url.searchParams.set('explore','bay')}
  else if(drill)url.searchParams.set('practice',drill)
@@ -106,9 +108,16 @@ export function operations(api){
  const debug=document.body.classList.contains('debug')
  if(select(mode)&&!debug)api.start($('useGyro').checked)
  }
+ $('bayMode').onclick=()=>{
+ const url=new URL(location.href)
+ if(query.get('free')==='1'||query.has('start')){
+ url.searchParams.delete('free');url.searchParams.delete('start')
+ }else url.searchParams.set('free','1')
+ location.assign(url)
+ }
  $('explore').onclick=()=>choose('bay')
  $('fullGame').onclick=()=>choose(null)
  $('practice').onclick=()=>choose('flight')
  for(const b of document.querySelectorAll('[data-drill]'))b.onclick=()=>select(b.dataset.drill)
- return Object.assign(data,{init,update,describe,scanNow:api.transform})
+ return Object.assign(data,{init,update,describe,transform:api.transform})
 }

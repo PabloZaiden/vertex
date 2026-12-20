@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## 2026-12-19 · Black Tide
+
+Bay inicia la incursión en Breakwater. Interceptar a tres cazas, destruir el carguero y los dos depósitos marcados, romper los dos escudos de Vesper y destruir su núcleo. Tras la victoria se puede seguir volando. Debug ofrece Switch to empty bay. También se puede abrir `?explore=bay&free=1`. Las vistas de prueba con `start` se mantienen sin enemigos.
+
+El combate utiliza la misma escena WebGPU que la costa. Los módulos del jefe se preparan antes de jugar. `blackTide.js` controla las fases. `bayDamage.js` resuelve impactos por volumen, resistencia y caída de piezas agrupadas. `bayWrecks.js` maneja escombros, brasas y espuma. Los escombros son visuales y la caída de estructuras usa transformaciones cinemáticas. Se eliminaron los sistemas viejos de escolta, patrullas de campaña, escaneo de distritos, golpes, insignias y comparación de reflejos. Se conservan prácticas de combate y pruebas de compatibilidad de partidas antiguas.
+
+Validación en Chromium con SwiftShader. Build, display, preparación GPU, sombras, encuentros, movimiento, combate, agarre, Skybreak, Vesper, paso entre torres del HTML compilado y `npm run test:raid`. La prueba de misión usa una simulación instrumentada y posiciones controladas para revisar objetivos, derrumbes, victoria, reinicio y salvas. Próxima prueba en iPhone con Debug durante el combate junto a las grúas y el jefe. Verificar tiempos, visibilidad del marcador, navegación entre depósitos y dificultad en vuelo real.
+
 ## 2026-12-19 · Menú único, armamento y flota
 
 Bay abre la bahía, Skybreak inicia el combate y Free flight abre la ciudad vacía. Al cruzar entre entornos se recarga la escena y se inicia el vuelo automáticamente. Debug persiste localmente y habilita diagnóstico, exportación, cámara libre de la bahía y selección manual de prácticas. Se puede abrir directamente con `?perf=1`. En la bahía los proyectiles y efectos pertenecen a la escena visible y se precargan con ella. Las estructuras de la bahía siguen sin daño destructible.

@@ -4,7 +4,7 @@
 
 [Dirección visual de Breakwater](breakwater/README.md) · El 3D jugable debe igualar o superar las seis referencias. El primer tramo a validar es el vuelo rasante bajo el puente.
 
-El próximo hito es una pelea reproducible de 60 a 90 segundos en la bahía actual. Grabar la misma secuencia desde la cámara de juego y en primer plano. Incluir una pasada rápida en Jet, transformación a Hybrid, marcado y defensa, agarre con Robot y salida en Jet. Mantener los controles actuales. El escenario queda para más adelante.
+Black Tide es la primera misión ofensiva en la bahía. Para la siguiente revisión, grabar una pasada bajo el puente, el ataque a los depósitos, un agarre de Robot y el combate con Vesper. Revisar la transición entre formas, la lectura de los objetivos y el costo de una salva durante un derrumbe en el teléfono.
 
 | Orden | Trabajo | Cómo evaluarlo |
 |---|---|---|

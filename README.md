@@ -10,7 +10,11 @@
 
 **Skybreak** opens by default. Fight waves of moving enemies in a transforming aircraft. Switch from Jet for speed to Hybrid for level hover or Robot for close combat and landing.
 
-**Bay** (`?explore=bay`) opens a flight without enemies. Enable **Debug** for the inspection tools. Use **Camera** (B) to leave the aircraft and **Pilot** (B) to resume. Drag to look and use WASD to move, Shift to accelerate, Space to rise and left Ctrl to descend. On touch, drag on the left to move and on the right to look. Both controller sticks work in free camera. **View** (P) cycles twelve viewpoints. After the first six, inspect the quay, cargo stacks, warehouse, roofs, tower gardens and waterfalls up close. **Hide UI** (U) clears the frame. Double tap or press U to restore it.
+**Bay** starts [Black Tide](http://localhost:8080/?explore=bay). Fly under the bridge, intercept the three fighters and cut off the port's supply line. The amber marker points to the nearest objective. Strike the marked freighter and both depots, then destroy Vesper's two shield relays and its exposed core. You can keep flying after victory. Choose Pause and Restart for a fresh bay.
+
+**Destruction** persists for the run. Aim at a structure with Focus off, fire directly, throw an enemy at it or line up a Warp pass. Nova damages structures within its blast radius. A fallen support takes adjacent bridge sections with it. Watch your altitude when a landing surface collapses.
+
+**Empty bay** (`?explore=bay&free=1`) keeps weapons and destructible scenery enabled. In Debug, choose Bay and use **Switch to empty bay**. Enable **Debug** for the inspection tools. Use **Camera** (B) to leave the aircraft and **Pilot** (B) to resume. Drag to look and use WASD to move, Shift to accelerate, Space to rise and left Ctrl to descend. On touch, drag on the left to move and on the right to look. Both controller sticks work in free camera. **View** (P) cycles twelve viewpoints. After the first six, inspect the quay, cargo stacks, warehouse, roofs, tower gardens and waterfalls up close. **Hide UI** (U) clears the frame. Double tap or press U to restore it.
 
 Use [city diagnostics](http://localhost:8080/?perf=1) or [bay diagnostics](http://localhost:8080/?explore=bay&perf=1). **Late** counts shader modules and pipelines requested after loading. **Save debug** exports up to two minutes of active flight.
 
@@ -69,7 +73,7 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 
 [Play Vertex in your browser](https://pablozaiden.github.io/vertex/)
 
-Choose **Bay** for Breakwater Bay, **Skybreak** for combat or **Free flight** for the same city without enemies. Weapons are available in all three. The pause menu lets you resume the current mode or switch to a new run.
+Choose **Bay** for Black Tide, **Skybreak** for combat or **Free flight** for the same city without enemies. Weapons are available in all three. The pause menu lets you resume the current mode or switch to a new run.
 
 **Debug** enables diagnostics, log export, camera tools in the bay and manual drill selection. With Debug enabled, pick a mode and confirm with Play, Joystick or Tilt controls. Choose Free flight to see the five practice drills.
 

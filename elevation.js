@@ -27,7 +27,7 @@ export function architecture(surface,skybox){
  varying vec2 seed;
  uniform samplerCube skybox;
  uniform sampler2D heights,shops,elevations;
- uniform float online[6],night,sweep;
+
  void main(){
  vec3 v=world-cameraPosition;
  float dist=length(v);
@@ -87,13 +87,9 @@ export function architecture(surface,skybox){
  col+=glazing*env*(fresnel+.06);
  col+=glazing*vec3(2.9,1.52,.64)*pow(max(dot(ray,sun),0.),200.)*(1.-shadow);
  if(abs(n.y)>.5)col=vec3(.1,.115,.145);
- int zone=world.z< -198.?(world.x<0.?4:5):world.z<198.?(world.x<0.?0:1):(world.x<0.?3:2);
- col*=mix(vec3(1.),vec3(.11,.17,.29),night);
- col+=light*vec3(1.,.58,.27)*(.64+night*2.)*step(0.,online[zone]);
+ col+=light*vec3(1.,.58,.27)*.64;
  if(max(tint.r,max(tint.g,tint.b))<.11)col*=.37;
- if(online[zone]<0.)col*=vec3(.69,.77,.92)*(1.-light*.7);
- if(sweep>0.)col+=vec3(.03,.49,.61)*(1.-smoothstep(0.,9.,abs(dist-(4.-sweep)*155.)));
- gl_FragColor=vec4(mix(col,air*(1.-.78*night),1.-exp(-dist*dist*.000009)),1.);
+ gl_FragColor=vec4(mix(col,air,1.-exp(-dist*dist*.000009)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`})

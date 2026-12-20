@@ -5,16 +5,15 @@ export function mount(){
  <div id="playType" role="group" aria-label="Play type">
  <button id="explore">Bay</button><button id="fullGame" data-mode="sky">Skybreak</button><button id="practice">Free flight</button></div>
  <div id="choices"><label><input id="debug" type="checkbox"> Debug</label><label id="gyroChoice"><input id="useGyro" type="checkbox"> Gyro</label></div>
+ <button id="bayMode" hidden></button>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
  <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button><button data-drill="squad">Squad</button><button data-drill="capital">Vesper</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
  <div id="bayScreen"></div><div id="bayTools"><button id="freeBay">Camera</button><button id="viewBay">View</button><button id="cleanBay">Hide UI</button></div>
  <div id="skyLocks"  hidden aria-label="Incoming locks"></div><div id="skyStatus" hidden></div>
- <div id="scanner" hidden></div><div id="waypoint" hidden><b>◇</b><span></span></div>
  <button id="objective" hidden></button>
- <div id="atlas" hidden></div>
  <div id="gripMeter" hidden><b id="gripLabel"></b><i></i><span>DRAG TO AIM · RELEASE TO THROW</span></div>
- <div id="radio" hidden></div><div id="escapeHint" hidden></div>`)
+`)
  $('hud').querySelector('footer').insertAdjacentHTML('beforeend',`
  <button id="prevForm">ROBOT</button><button id="scan">HYBRID</button>
  <button id="stance">LAND</button>
@@ -53,13 +52,16 @@ export function mount(){
  .sky #hud .contact.painted{color:#ffea95;font:bold 14px monospace;text-shadow:0 1px 3px black}
  @keyframes skyLock{from{scale:1.45;rotate:45deg;opacity:.48}to{scale:1;rotate:0deg;opacity:1}}
  .sky #hud .contact.painted:before{bottom:100%;translate:-50% 15%;transform:none;animation:skyLock .48s ease-out infinite alternate;width:24px;height:24px;border:2px solid #ffcf59;border-radius:50%;background:#ffb52633;box-shadow:0 0 9px #ffaa44}
- .sky #atlas,.sky #hit svg,.sky #counter{display:none!important}
+ .sky #hit svg,.sky #counter{display:none!important}
  .sky #hud #hit{color:#ffe3a3;background:#352510cc;border:2px solid #ffc56e;font-size:12px}
  .sky #hud #scan{color:#9ff7ff;border-color:var(--ice)}
  @media(max-width:900px){#skyStatus{font-size:10px;letter-spacing:.1px;padding:6px}}
  @media(max-width:800px){#skyStatus{bottom:22%;font-size:9px}}
  @media(max-width:600px){#skyStatus{bottom:32%}}
  .sky .usingPad #skyStatus{bottom:80px}
+ #raidPin,#raidOrders{position:absolute;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);font:700 10px monospace;letter-spacing:.6px;color:#ffdc91;background:#071825d9;border-left:2px solid #ffab36;padding:4px 7px}
+ #raidOrders{top:24%;left:50%;padding:8px 14px;letter-spacing:1.2px;font-size:clamp(10px,2vw,14px);background:linear-gradient(90deg,#05131aea,#143041ce);color:white;border-color:var(--ice)}
+ #raidOrders.won{color:var(--ice);box-shadow:0 0 30px #30ebff44}
  #bayTools,#bayScreen{display:none}
  .debug.explore #bayTools{position:absolute;display:flex;gap:4px;bottom:52px;left:50%;transform:translateX(-50%);pointer-events:auto;z-index:11}
  .explore #bayTools button{position:static;min-width:56px;padding:10px;font:700 11px monospace;background:#071c2bd9;color:white;border:1px solid #9bd6db77;border-radius:5px}
@@ -91,30 +93,23 @@ export function mount(){
  #choices input{margin:0;width:16px;height:16px;accent-color:var(--ice)}
  .debug #hud #objective{top:62px}
  .debug #gyroChoice,body:not(.debug) #objective:not(.command){display:none!important}
- body:not(.debug) #menu :is(#record,#touch,#motion,#info,#drills,#tip){display:none!important}
+ body:not(.debug) #menu :is(#record,#touch,#motion,#info,#drills,#tip,#bayMode){display:none!important}
  body:not(.debug) #menu #playType button{border:1px solid #96cde052;border-radius:9px;min-height:50px;letter-spacing:.55px}
  body:not(.debug) #menu #playType #fullGame{background:var(--ice);color:#071525}
  .debug.explore:not(.inspect) #hud #bayTools{bottom:0;top:64px;height:30px}
  .debug.explore #hud #bayTools button{padding:3px 6px}
+ #menu #bayMode{border:1px solid #96cde052;border-radius:6px;padding:5px 10px}
  #menu #drills{flex-wrap:wrap}
  #menu #drills button{font-size:11px;padding-inline:4px}
  #objective.command:after{content:'';position:absolute;bottom:0;left:0;width:var(--life);height:2px;background:#78f5ff;transition:width .18s}
  .contact.system:before{width:4px;height:4px;border-color:#ffd299}
  .contact.relay:before{border-color:#70ffff;background:#13cfff44;box-shadow:0 0 7px #33dcff}
  #menu #modes button[aria-pressed=true]{color:#0a1b29;background:var(--ice)}
- #hud #atlas,#prevForm,#scan,#stance,#cycle,#grab,#special{position:absolute;z-index:2;padding:0;display:grid;place-items:center;background:#03182bd9;border:1px solid #93eafa99;border-radius:15px;font:bold 10px monospace;letter-spacing:.7px;width:62px;height:40px}
- #hud #atlas{top:78px;left:var(--edge);width:clamp(68px,21dvh,106px);height:clamp(68px,21dvh,106px);border:0;border-radius:50%;background:none;align-content:end;padding-bottom:1px;font-size:9px;text-shadow:0 1px 3px #000}
- #hud #atlas:active,#hud #scan.on,#hud #stance:active,#hud #cycle:active{color:#03131e;background:var(--ice)}
+ #prevForm,#scan,#stance,#cycle,#grab,#special{position:absolute;z-index:2;padding:0;display:grid;place-items:center;background:#03182bd9;border:1px solid #93eafa99;border-radius:15px;font:bold 10px monospace;letter-spacing:.7px;width:62px;height:40px}
+ #hud #scan.on,#hud #stance:active,#hud #cycle:active{color:#03131e;background:var(--ice)}
  #hud #grab,#hud #special{border-color:#ffc773;color:#ffd598}
  #objective{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:linear-gradient(100deg,#041324ed,#0c1b2bd4);border:1px solid #ffd09266;border-left:3px solid #ffbd64;width:max-content;max-width:34%;min-height:40px;font:700 11px/1.3 system-ui;padding:5px 10px;color:white;z-index:2}
  #objective em{display:block;font:700 9px/1.3 monospace;color:#ffd394;letter-spacing:.65px;font-style:normal}
- #waypoint{position:absolute;pointer-events:none;text-align:center;color:#ffcf7a;text-shadow:0 1px 4px black;transform:translate(-50%,-50%);font:700 10px monospace}
- #waypoint b{display:block;font:800 28px/1 system-ui;color:#ffda81}
- #waypoint span{display:block;background:#171524b8;border-radius:3px;padding:3px}
- #scanner{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#44cff014,transparent 2px,transparent 5px);box-shadow:inset 0 0 75px #16bfe780}
- #radio,#escapeHint{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);text-align:center;bottom:7%;width:max-content;max-width:min(33%,calc(100% - 525px));font:600 11px/1.45 system-ui;border-radius:5px;padding:7px 11px;color:#dcfaff;background:#031424e6;border-bottom:2px solid var(--ice)}
- #radio:before{content:'IRIS  /  ';font:bold 10px monospace;color:var(--ice)}
- #escapeHint{bottom:19%;font:700 10px monospace;color:#ffcd7e}
  #hud:has(#objective:not([hidden])) #nav{display:none}
  #hud.ops #alert{top:17%}
  #hud.ops #msg{top:29%;max-width:54%;font-size:10px}
@@ -132,20 +127,16 @@ export function mount(){
  #pitchOptions{margin-top:0}
  #menu #record{margin-top:6px}
  #menu button:not([data-full]){padding:8px 10px}
- #hud #atlas{width:61px;height:61px;top:72px}
  }
  @media(max-width:740px){
  #objective{top:68px;max-width:43%;font-size:10px}
  #hud.ops #alert{top:112px}
  #hud.ops #msg{top:41%}
  #hud.ops #bossBar{top:112px}
- #radio{font-size:10px;bottom:24%;max-width:37%}
- #escapeHint{bottom:37%}
  }
  @media(max-width:580px){
  #menu{justify-content:end;background:linear-gradient(0deg,#04101c 8%,#04101cec 34%,transparent 78%)}
  #menu #info,#menu #tip{max-width:100%}
- #radio{bottom:38%;max-width:65%}
  #hud.ops #msg{top:30%}
  #objective{max-width:47%}
  }
@@ -162,7 +153,6 @@ export function mount(){
  #hud #lever{background:#0715225e;box-shadow:none;border-color:#b7ebff48}
  #hud #pad.fine{background:radial-gradient(circle,#0a1b2580 29%,#aff3ff5a 30%,#071c2a37 31%,#101e3036 62%,#a0edff55 63%,#101e3044 65%)}
  #hud #objective{background:linear-gradient(100deg,#061423dc,#15212b88);border-radius:2px;box-shadow:none;text-shadow:0 1px 5px #000;border-width:0 0 0 2px}
- #hud #radio{background:linear-gradient(90deg,transparent,#081625a6 15%,#081625a6 85%,transparent);border:none;box-shadow:none;text-shadow:0 1px 3px #000,0 0 4px #000;bottom:1.5%;font-weight:500}
  #hud #enemyBox{border:0;border-radius:0;background:linear-gradient(90deg,transparent,#040811c4 17%,#040811c4 83%,transparent);box-shadow:none}
  #hud #stance,#hud #prevForm,#hud #scan,#hud #grab,#special,#hud #cycle{border-radius:7px;font-size:9px;letter-spacing:1px}
  #hud #fire.salvo{border-color:#ffbc69;box-shadow:inset 0 0 16px #ff9a354d}
@@ -209,11 +199,10 @@ export function mount(){
  #hud #hit.rush:after{content:'';height:3px;width:var(--recovery);max-width:75%;position:absolute;bottom:18%;background:var(--ice)}
  #hud #grab,#hud #special{min-height:44px;color:#ffe1a1;border-color:#ffca67bc;background:#19160f99}
  #hud.gripping #grab{opacity:.63;color:#19170d;background:#ffcc7a;text-shadow:none;font-size:8px}
- #hud.gripping :is(#skyStatus,#target,#waypoint,#radio,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#prevForm,#scan,#atlas,#pad,#lever,#bossBar,#emp,#cycle,#special,#fire,#hit,#nova,#reverse){visibility:hidden;pointer-events:none}
+ #hud.gripping :is(#skyStatus,#target,#raidOrders,#raidPin,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#prevForm,#scan,#pad,#lever,#bossBar,#emp,#cycle,#special,#fire,#hit,#nova,#reverse){visibility:hidden;pointer-events:none}
  #gripMeter{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:#fff;pointer-events:none;text-align:center;font:700 11px monospace;letter-spacing:1.1px;white-space:nowrap;text-shadow:0 1px 4px #000;background:linear-gradient(90deg,transparent,#051523c9 17% 83%,transparent);padding:9px 32px}
  #gripMeter span{display:block;font-size:9px;letter-spacing:.4px;color:#dbf5ff}
  #gripMeter i{display:block;margin:6px auto;width:145px;height:5px;background:linear-gradient(90deg,#91feff var(--charge),#b4f9ff30 0) top/100% 2px,linear-gradient(90deg,#ffc970 var(--hold),transparent 0) bottom/100% 1px;background-repeat:no-repeat}
- @media(max-width:580px){#hud #radio{bottom:36%}}
  `
  document.head.append(style)
 }

@@ -15,7 +15,6 @@ function compile(raw){
  .replace(/\b(uniform|varying|attribute)\s+(\w+)\s+([^;]+);/g,(_,kind,type,names)=>{
  for(const name of names.split(',').map(x=>x.trim())){
  if(type.startsWith('sampler'))textures.push([name,type.slice(7)])
- else if(name==='online[6]')for(let i=0;i<6;i++)args['online'+i]='float'
  else (kind==='varying'&&vertex?outputs:args)[name]=type
  }
  return ''
@@ -23,7 +22,6 @@ function compile(raw){
  for(const [key,type] of Object.entries(builtins))if(new RegExp('\\b'+key+'\\b').test(src)&&!(key==='uv'&&!vertex))args[key]=type
  outputs[vertex?'gl_Position':'gl_FragColor']='vec4'
  if(src.includes('gl_PointSize'))outputs.gl_PointSize='float'
- if(src.includes('online['))src=src.replace('void main(){','void main(){float online[6]=float[6](online0,online1,online2,online3,online4,online5);')
  const all={...args,...outputs}
  const globals=Object.entries(all).map(([name,type])=>type+' '+name+';').join('\n')
  const bindings=textures.map(([name,t],i)=>{

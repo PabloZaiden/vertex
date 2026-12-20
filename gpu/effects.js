@@ -31,7 +31,6 @@ function effect(m){
  const data=new G.InstancedInterleavedBuffer(attr.array,16,1)
  return N.mat4(...[0,4,8,12].map(i=>N.instancedDynamicBufferAttribute(data,'vec4',16,i)))
  }).once()()
- if(/^online\d/.test(name))return N.uniform(0).onRenderUpdate(()=>m.uniforms.online.value[+name.at(-1)])
  if(m.uniforms[name])return N.uniform(m.uniforms[name].value,type).onRenderUpdate(()=>m.uniforms[name].value)
  return N.attribute(name,type)
  }

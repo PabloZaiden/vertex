@@ -247,7 +247,7 @@ function chassis(hull,crawler){
  flightRig(hull,type,{group,part,shell,glow,combinePanels})
  combinePanels(hull)
  prepareFleetDetail(hull)
- scene.remove(root);warmModels.push(root)
+ root.removeFromParent();warmModels.push(root)
  return root
  })
  return (wave,formation=routes)=>{
@@ -289,7 +289,7 @@ function hullJets(hull){
 export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  const p=f.g.position,dist=p.distanceTo(pos),spec=f.spec
  const clear=blocked(p,pos)===1
- f.active=f.patrol?f.patrol.fighting&&dist<171:dist<(f.stealth?98:148)
+ f.active=dist<148
  const chasing=f.active&&clear
  const direction=pos.clone().sub(p).normalize()
  const side=new V(direction.z,0,-direction.x).normalize()
@@ -323,9 +323,6 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  }else if(!clear){
  desired.y=pos.y>p.y||p.y<178?31:4
  }
- if(f.courier&&f.path){
- desired.copy(f.path).sub(p).multiplyScalar(3).clampLength(0,44)
- }
  if(f.sentry){
  desired.set(0,0,T.MathUtils.clamp(pos.z-p.z,-7,7))
  if(Math.abs(pos.z-p.z)<10)desired.z=0
@@ -350,17 +347,6 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  desired.multiplyScalar(2).clampLength(0,21)
  f.wait=2
  }
- if(f.patrol&&!f.patrol.fighting){
- desired.copy(f.station).sub(p).multiplyScalar(2).clampLength(0,32)
- if(p.y<145&&blocked(p,f.station,1)<1)desired.set(0,32,0)
- }
- if(f.raid){
- desired.copy(f.raid).sub(p).multiplyScalar(2).clampLength(0,39)
- if(blocked(p,f.raid,1)<1){
- if(p.y<161)desired.set(0,32,0)
- else desired.set(f.raid.x-p.x,0,f.raid.z-p.z).clampLength(0,40)
- }
- }
  if(f.order&&f.breakTime<=0&&!f.locking&&!(f.rig?.pass>0)){
  const blend=f.role==='COVER'?.86:f.type===4?.72:.64
  desired.lerp(f.order,blend)
@@ -378,7 +364,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  else p.y+=dt*18
  f.velocity.set(0,16,0);f.side*=-1
  }
- p.y=f.sentry?f.home.y:T.MathUtils.clamp(p.y,6,215)
+ p.y=f.sentry?f.home.y:T.MathUtils.clamp(p.y,6,f.ceiling||215)
  let heading=chasing?pos:p.clone().add(f.velocity)
  if(f.sentry)heading=heading.clone().setY(p.y)
  const facing=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(heading,p,new V(0,1,0)))
@@ -395,12 +381,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  vane.rotation.x=-.13-.011*Math.min(40,f.velocity.length())+.42*power
  }
  f.eye.scale.setScalar(1.35+charge*2.55)
- if(f.crest){
- const unfold=f.enraged?1.16:1
- f.crest.scale.x+=(unfold+power*.19-f.crest.scale.x)*(1-Math.exp(-7*dt))
- f.crest.rotation.z=f.commander===4?time*.9:Math.sin(phase)*.06
- f.crest.rotation.x=.14*Math.sin(phase*1.25)-power*.19
- }
+
  if(f.rotor){
  f.rotor.rotation.z+=dt*(f.enraged?2.8:.54)*(1+power*2)
  f.rotor.scale.setScalar(T.MathUtils.damp(f.rotor.scale.x,(f.enraged?1.17:1)+power*.06,5,dt))
@@ -447,7 +428,7 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  }
  }
  f.wait-=dt
- f.ready=!f.locking&&!f.raid&&chasing&&dist<(f.type===7?15:110)&&f.stun<=0&&f.wait<=0
+ f.ready=!f.locking&&chasing&&dist<(f.type===7?15:110)&&f.stun<=0&&f.wait<=0
  if(!chasing||f.stun>0){
  f.wind=0
  if(f.rig)for(const wing of f.rig.wings)wing.signal.visible=false

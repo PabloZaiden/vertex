@@ -43,7 +43,7 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {padGuide} from '
  }
  await page.tap('#padBack')
  await page.evaluate(()=>{
- for(const id of ['hud','cycle','grab','pad','atlas','scan'])document.getElementById(id).hidden=false
+ for(const id of ['hud','cycle','grab','pad','scan'])document.getElementById(id).hidden=false
  document.getElementById('menu').hidden=true
  })
  for(const action of ['grab','special']){
@@ -57,11 +57,11 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {padGuide} from '
  const focus=document.getElementById('focus').getBoundingClientRect(),lever=document.getElementById('lever').getBoundingClientRect()
  if(focus.left-lever.right>36||focus.bottom<lever.top||focus.top>lever.bottom)throw Error('Focus too far from throttle')
  const items=[]
- for(const id of [...left,...right,'atlas']){
+ for(const id of [...left,...right]){
  const el=document.getElementById(id),r=el.getBoundingClientRect()
  const fail=why=>{throw Error(innerWidth+'×'+innerHeight+' '+id+' '+why)}
  if(r.width<44||r.height<44||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight)fail('out of bounds or too small')
- if(id!=='atlas'&&(left.includes(id)?r.right>innerWidth/2:r.left<innerWidth/2))fail('wrong thumb')
+ if((left.includes(id)?r.right>innerWidth/2:r.left<innerWidth/2))fail('wrong thumb')
  for(const [name,b] of items)if(r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)fail('overlaps '+name)
  items.push([id,r])
  if(!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))fail('cannot tap center')

@@ -72,7 +72,7 @@ export function padGuide(){
  .padBar strong{flex-basis:100%;text-align:center}
  }
  #app.usingPad #menu :focus{outline:2px solid #ffda85;outline-offset:1px}
- #app.usingPad #hud :is(footer,header button,#atlas){display:none}
+ #app.usingPad #hud :is(footer,header button){display:none}
  #app:not(.usingPad) #padReadout,#hud.gripping #padReadout{display:none}
  #padReadout{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:var(--edge);font:bold 10px/1.6 monospace;white-space:pre-line;color:#a8faff;text-shadow:0 1px 3px #000;background:#031224a6;padding:5px 9px;border-left:2px solid currentColor;pointer-events:none}
  `

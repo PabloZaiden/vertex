@@ -65,7 +65,7 @@ export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse
  wave('nova',p);impact(p);cue('novaBlast')
  for(const f of [...foes]){
  const d=f.g.position.distanceTo(p)
- if(d<100)hitEnemy(f,26*(1-d/100),false,true)
+ if(!f.site&&d<100)hitEnemy(f,26*(1-d/100),false,true)
  }
  }
  // Charge time follows the player clock even when the simulation slows.
@@ -122,7 +122,7 @@ export function abilities({scene,sky,pos,foes,energy,orbit,aimWarp,hostile,pulse
  for(const f of [...foes]){
  if(crossed.has(f))continue
  segment.closestPointToPoint(f.g.position,true,point)
- if(point.distanceTo(f.g.position)<=warpRadius&&blocked(point,f.g.position)===1){
+ if(!f.site&&point.distanceTo(f.g.position)<=warpRadius&&blocked(point,f.g.position)===1){
  crossed.add(f);hitEnemy(f,22,false,true)
  }
  }

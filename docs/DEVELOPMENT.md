@@ -43,6 +43,7 @@ El orden está en [package.json](../package.json). Para aislar un fallo, ejecuta
 | `node display.test.cjs` | Pantalla completa y gestos simulados, distribución táctil, proximidad de Focus y ambos diagramas. |
 | `node encounters.test.mjs` | Ataques y trayectoria de lanzamientos contra enemigo, fachada y calle. |
 | `node audio.test.cjs` | Render de audio offline, niveles de impactos y colas, estrés y silencio al pausar. |
+| `npm run test:raid` | Black Tide en Chromium con WebGPU. Revisa fases, misiles, destrucción, victoria, reinicio y compilación tardía. |
 | `node skybreak.test.cjs` | Transformaciones, CORE, Warp, Nova, EMP, Rush, reparto de objetivos, antimisiles, gyro con foco y mando simulado. |
 | `node movement.test.cjs` | Escala humana, descenso a calle y azotea, carrera, frenada, salto, dirección respecto de la cámara, despegue y cancelación. |
 | `node combat.test.cjs` | Flight, Combat y Defense en paso fijo, salvas de una a tres amenazas, mando, colisiones y multitouch. |
@@ -67,8 +68,8 @@ Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `fram
 | Movimiento y vista | `locomotion.js` mueve al piloto. `orbit.js` mantiene los ángulos relativos, objetivo y cámara libre. `maneuver.js` anima la evasión. `radar.js` dibuja rumbo y amenazas. |
 | Combate y agarres | `game.js`, `action.js`, `comets.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
 | Habilidades y energía | `forms.js`, `abilities.js` y `coreFX.js`. |
-| Modos y rivales | `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `squadron.js`, `capital.js`, `vesper.js`, `reaper.js`. |
-| Presentación | `carapace.js`, `hardware.js`, `flight.js`, `gpu/main.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `scenery.js`, `cityDamage.js` y `fracture.js`. |
+| Modos y rivales | `blackTide.js`, `bayDamage.js`, `bayWrecks.js`, `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `squadron.js`, `capital.js`, `vesper.js`, `reaper.js`. |
+| Presentación | `carapace.js`, `hardware.js`, `flight.js`, `gpu/main.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `cityDamage.js` y `fracture.js`. |
 
 Los controles se guardan en `localStorage` bajo `pullFocus`, `pullFree`, `invX`, `invY`, `swap` y `sense`. Skybreak y las prácticas ignoran el perfil histórico de campaña.
 

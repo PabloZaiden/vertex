@@ -63,15 +63,16 @@ export function cargoKit(finishes,detail){
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const label=new T.MeshStandardMaterial({map,alphaTest:.38,roughness:.74})
  const shellFar=new T.BoxGeometry(12.1,2.62,2.45)
- return (parent,data,aboard)=>{
+ return (parent,data,aboard,bind)=>{
  const wall=new T.InstancedMesh(painted,paint,data.length)
  const hinges=new T.InstancedMesh(hardware,hardwareMat,data.length)
  const signs=new T.InstancedMesh(decal,label,data.length*2)
- data.forEach(([x,y,z,c],i)=>{
+ data.forEach(([x,y,z,c,owner],i)=>{
  const m=new T.Matrix4().makeRotationY(aboard?Math.PI/2:0).setPosition(x,y,z)
  wall.setMatrixAt(i,m);wall.setColorAt(i,new T.Color(c))
  hinges.setMatrixAt(i,m)
  for(const s of [-1,1])signs.setMatrixAt(i*2+(s>0?1:0),m.clone().multiply(new T.Matrix4().makeRotationY(s*Math.PI/2).setPosition(s*6.049,.62,-s*.55)))
+ if(bind){bind(owner,wall,i);bind(owner,hinges,i);bind(owner,signs,i*2);bind(owner,signs,i*2+1)}
  })
  wall.castShadow=wall.receiveShadow=hinges.receiveShadow=signs.receiveShadow=true
  parent.add(wall,hinges,signs)

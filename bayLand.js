@@ -25,34 +25,7 @@ export function ground(x,z){
  const top=max(48*lip-12,-14+cliffs,rock,-12+smooth(island+(h-1)*.09,0,.13)*29)
  return top+(min(top,49)-top)*apron*(1-smooth(abs(x),630,725))
 }
-// Share vertex attributes with the full mesh. Dry 6x6 patches keep their
-// entire perimeter so coarse triangles meet the shore and neighboring tiles.
-function reflectedTerrain(tile,p,local,x,z,span){
- const indices=[]
- for(let j=z;j<z+span;j+=6)for(let i=x;i<x+span;i+=6){
- const at=(u,v)=>(j+v)*505+i+u
- let dry=true
- for(let v=0;v<=6&&dry;v++)for(let u=0;u<=6;u++)if(p.getY(at(u,v))<10){dry=false;break}
- if(dry){
- const center=at(3,3)
- for(let k=0;k<6;k++){
- indices.push(center,at(0,k),at(0,k+1),center,at(k,6),at(k+1,6),
- center,at(6,k+1),at(6,k),center,at(k+1,0),at(k,0))
- }
- }else{
- for(let v=0;v<6;v++)for(let u=0;u<6;u++){
- const a=at(u,v),b=a+505
- if(Math.max(p.getY(a),p.getY(a+1),p.getY(b),p.getY(b+1))>=-1)indices.push(a,b,a+1,b,b+1,a+1)
- }
- }
- }
- const proxy=new T.BufferGeometry()
- for(const [key,value] of Object.entries(tile.attributes))proxy.setAttribute(key,value)
- proxy.boundingSphere=tile.boundingSphere
- proxy.setIndex(new T.BufferAttribute(Uint16Array.from(indices,i=>local.get(i)),1))
- return proxy
-}
-export function terrain(scene,basalt,rand,detail,layers,compare=false){
+export function terrain(scene,basalt,rand,detail){
  const geo=new T.PlaneGeometry(2,2,504,504).rotateX(-Math.PI/2)
  const p=geo.attributes.position,colors=new T.BufferAttribute(new Float32Array(p.count*3),3)
  const c=new T.Color(),stone=new T.Color(0x535152),pine=new T.Color(0x244331),snow=new T.Color(0xebe9e0)
@@ -91,7 +64,7 @@ export function terrain(scene,basalt,rand,detail,layers,compare=false){
  }
  // Copy border normals from the continuous surface. Closed water
  // covers every triangle below the minimum wave trough.
- const span=72,tiles=[]
+ const span=72
  for(let z=0;z<504;z+=span)for(let x=0;x<504;x+=span){
  const tile=new T.BufferGeometry(),indices=[],bounds=new T.Box3(),v=new T.Vector3()
  for(let j=z;j<z+span;j++)for(let i=x;i<x+span;i++){
@@ -113,8 +86,7 @@ export function terrain(scene,basalt,rand,detail,layers,compare=false){
  }
  tile.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
  tile.setIndex(new T.BufferAttribute(Uint16Array.from(indices,i=>local.get(i)),1))
- const land=new T.Mesh(tile,mat);land.receiveShadow=true;land.castShadow=true;(layers?.TERRAIN??scene).add(land);tiles.push(land)
- if(compare)land.userData.mirrorGeometry=reflectedTerrain(tile,p,local,x,z,span)
+ const land=new T.Mesh(tile,mat);land.receiveShadow=true;land.castShadow=true;scene.add(land)
  }
  // Radial tiers of textured boughs share a central trunk.
  const leaves=[],tex=[]
@@ -183,8 +155,8 @@ export function terrain(scene,basalt,rand,detail,layers,compare=false){
  ctx.lineTo(64-w,240*t+12);ctx.lineTo(64,230*t+8);ctx.lineTo(64+w,248*t+8);ctx.fill()
  }
  const distant=new T.MeshBasicMaterial({map:new T.CanvasTexture(silhouette),side:T.DoubleSide,alphaTest:.35})
- districts(layers?.FOREST??scene,trees,detail,[[1050,reduced],[1750,far,distant]])
- districts(layers?.FOREST??scene,trunks,detail,[[740,null]])
+ districts(scene,trees,detail,[[1050,reduced],[1750,far,distant]])
+ districts(scene,trunks,detail,[[740,null]])
  const boulder=new T.IcosahedronGeometry(1,2)
  const points=boulder.attributes.position
  for(let i=0;i<points.count;i++){
@@ -212,8 +184,8 @@ export function terrain(scene,basalt,rand,detail,layers,compare=false){
  rocks.setMatrixAt(j,object.matrix)
  rocks.setColorAt(j++,c.setHex(0x918779).multiplyScalar(.31+rand()*.65))
  }
- rocks.count=j;rocks.castShadow=rocks.receiveShadow=true;districts(layers?.ROCKS??scene,rocks,detail,[[200,new T.IcosahedronGeometry(.98,1)],[470,new T.IcosahedronGeometry(.98,0)],[1150,new T.OctahedronGeometry(1.08)]],96)
- return tiles
+ rocks.count=j;rocks.castShadow=rocks.receiveShadow=true;districts(scene,rocks,detail,[[200,new T.IcosahedronGeometry(.98,1)],[470,new T.IcosahedronGeometry(.98,0)],[1150,new T.OctahedronGeometry(1.08)]],96)
+
 }
 
 // Local bounds let each camera and the moving shadow pass see only the

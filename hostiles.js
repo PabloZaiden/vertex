@@ -52,7 +52,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  if(!s)return false
  const start=f.g.position.clone()
  s.zone=null
- if(!swarm&&(f.type===6||f.type===2||f.commander===3)){
+ if(!swarm&&(f.type===6||f.type===2)){
  const floor=deck(pilotPosition,pilotPosition.y)
  if(pilotPosition.y-floor<9){
  s.zone=pilotPosition.clone().setY(floor+.17)

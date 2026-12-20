@@ -82,7 +82,7 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  let f=state.target
  if(state.pinned&&f){
  const gone=f.h<=0||!foes.includes(f)||pos.distanceTo(f.g.position)>(autoMode()?focusRadius:245)
- const hidden=!autoMode()&&(f.cloaked||blocked(pos,f.g.position)<1)
+ const hidden=!autoMode()&&(blocked(pos,f.g.position)<1)
  lost=hidden?lost+dt:0
  if(gone||lost>=1.1){
  state.next(f);f=state.target
@@ -114,7 +114,7 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  hud.classList.toggle('focused',state.pinned)
  }
  function available(f){
- return f.h>0&&!f.grabbed&&(autoMode()?pos.distanceTo(f.g.position)<=focusRadius:!f.cloaked&&pos.distanceTo(f.g.position)<=210&&blocked(pos,f.g.position)===1)
+ return f.h>0&&!f.grabbed&&(autoMode()?pos.distanceTo(f.g.position)<=focusRadius:pos.distanceTo(f.g.position)<=210&&blocked(pos,f.g.position)===1)
  }
  function choose(except){
  const {yaw,pitch}=view()
@@ -124,7 +124,7 @@ export function orbit(hud,select,{foes,pos,blocked,view,releaseView,onFocus,enab
  const p=f.g.position,d=pos.distanceTo(p)
  const dx=p.x-pos.x,dz=p.z-pos.z
  const angle=Math.hypot(wrap(Math.atan2(-dx,-dz)-yaw),Math.atan2(p.y-pos.y,Math.hypot(dx,dz))-pitch)
- const score=angle+d*.005+(d>115?.44:0)-(f.raid?.3:0)-(f.module==='relay'||f.module==='core'?1.1:0)
+ const score=angle+d*.005+(d>115?.44:0)-(f.module==='relay'||f.module==='core'?1.1:0)
  if(score<best){best=score;pick=f}
  }
  return pick

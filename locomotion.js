@@ -40,7 +40,7 @@ export function locomotion({pos,bay,deck:deckHeight=()=>-Infinity,separateHull,l
  shadow.material.map=new T.CanvasTexture(canvas)
  body.parent.parent.add(shadow)
  function floor(point,limit=Infinity){
- if(bay?.active)return bay.floor(point,limit)
+ if(bay?.active){const deck=deckHeight(point);return Math.max(bay.floor(point,limit),deck<=limit?deck:-Infinity)}
  const i=Math.floor(point.x/44),j=Math.floor(point.z/44)
  const edge=Math.max(Math.abs(point.x-i*44-22),Math.abs(point.z-j*44-22))
  let h=Math.abs(point.x)<418&&Math.abs(point.z)<638?.055:-.5
@@ -146,7 +146,7 @@ export function locomotion({pos,bay,deck:deckHeight=()=>-Infinity,separateHull,l
  else pos.z+=Math.sign(dz||1)*b
  }
  if(bay?.active)bay.separate(pos,was)
- else separateHull?.(pos,was)
+ separateHull?.(pos,was)
  if(!bay?.active&&pos.y<feet+1.33)separateCars(pos)
  const deck=floor(pos,Math.max(was.y,pos.y)+.15)
  if(state.ground&&pos.y-deck-feet>.8){

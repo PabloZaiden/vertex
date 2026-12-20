@@ -33,8 +33,12 @@ export function capital({scene,foes,pos,glow,burst,cue,message,spawn,shoot,block
  g.position.addVectors(origin,n.mount.position)
  scene.add(g);foes.push(f)
  }
+ function prepare(){
+ if(!model){model=buildVesper(glow);scene.add(model.root);model.root.visible=false}
+ return model.nodes.map(n=>n.g)
+ }
  function start(x,z){
- if(!model){model=buildVesper(glow);scene.add(model.root)}
+ prepare()
  reset();active=true;launch=9;volley=2.4
  origin.set(x,169,z)
  model.root.position.copy(origin);model.root.rotation.set(0,0,0)
@@ -145,7 +149,7 @@ export function capital({scene,foes,pos,glow,burst,cue,message,spawn,shoot,block
  }
  }
  }
- return {reset,start,update,destroyed,deck,clip,separate,
+ return {prepare,reset,start,update,destroyed,deck,clip,separate,
  get active(){return active},get won(){return won},
  get status(){return fall?'REACTOR FAILURE':pending('relay')?'SHIELDS '+pending('relay')+'/2':'CORE EXPOSED'},
  get health(){return fall?0:pending('relay')?alive('relay').reduce((a,n)=>a+n.unit.h,0)/36:alive('core')[0].unit.h/65}}

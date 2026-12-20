@@ -9,9 +9,9 @@ Object.assign(shadow,{left:-98,right:98,top:98,bottom:-98,far:1000})
 shadow.updateProjectionMatrix()
 sun.position.set(-300,100,-350)
 scene.add(sun,sun.target)
-const detail=lib.exports.detailLevels(scene,null,scene,true)
+const detail=lib.exports.detailLevels(scene,scene)
 const frames=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),3)
-frames.position.z=-300
+frames.position.z=-260
 scene.add(frames)
 detail(frames,[],Float32Array.of(1800,600,95))
 scene.updateMatrixWorld()
@@ -24,6 +24,6 @@ function draw(cam){
 const still=[draw(pilot),draw(shadow),draw(pilot),draw(shadow)]
 console.log('Stationary camera, before and during shadow passes',still)
 assert.deepEqual(still,[2,2,2,2])
-pilot.position.z=-260
+pilot.position.z=-220
 assert.equal(draw(pilot),3)
 assert.equal(draw(shadow),3)

@@ -2,20 +2,32 @@ import {foliage} from './bayGrove.js'
 import {cargoKit} from './bayCargo.js'
 import * as T from 'three'
 const V=T.Vector3
-export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches){
- const root=scene
- let district=layers?.BRIDGE??scene
- const byDistrict=new Map()
+export function waterfront(scene,kit,rand,finishes,detail){
+ const batches=new Map()
  const solid=[],ships=[]
+ let owner=null
+ function structure(kind,x,z,w,d,h,base,max){
+ const o={kind,x,z,w,d,h,base,top:h,max,life:max,parts:[]}
+ solid.push(o)
+ return o
+ }
+ function bind(o,mesh,i){
+ if(!o)return
+ const m=new T.Matrix4()
+ mesh.getMatrixAt(i,m)
+ o.parts.push({mesh,i,m})
+ }
+ const spans=Array.from({length:58},(_,i)=>structure('Span',(i-28.5)*24,0,24,31,54,44,14))
+ const towers=[structure('Spire',-293,-922,65,62,430,17,90),structure('Spire',-90,-922,65,62,360,17,80)]
+ const piers=[-300,300].map(x=>structure('Pier',x,0,16,53,171,0,56))
+ const buildings=[]
  const silver=0xb4b7b4,steel=0x394751,red=0xaf3621,ink=0x202d34,white=0xdad7ca
  const unit=new T.BoxGeometry(),rod=new T.CylinderGeometry(.5,.5,1,9)
  const axis=new V(0,1,0),q=new T.Quaternion(),v=new V()
  function add(geo,c,m,lit=false){
  const key=lit?'lit':geo
- if(!byDistrict.has(district))byDistrict.set(district,new Map())
- const batches=byDistrict.get(district)
  if(!batches.has(key))batches.set(key,{geo,lit,items:[]})
- batches.get(key).items.push([c,m])
+ batches.get(key).items.push([c,m,0,owner])
  }
  function box(c,x,y,z,w,h,d,lit=false){add(unit,c,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),lit)}
  function beam(c,a,b,w){
@@ -42,8 +54,11 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  finishes.finish(mat,mat.name==='Road'?'road':mat.name==='Concrete'?'concrete':'metal')
  }
  const group=new T.InstancedMesh(o.geometry,mat.name==='Glass'?pane:mat,transforms.length)
- transforms.forEach((m,i)=>group.setMatrixAt(i,m))
- group.castShadow=group.receiveShadow=true;district.add(group)
+ transforms.forEach((m,i)=>{
+ group.setMatrixAt(i,m)
+ bind(name==='Span'?spans[i]:name==='Spire'?towers[i]:name==='Pier'?piers[i]:null,group,i)
+ })
+ group.castShadow=group.receiveShadow=true;scene.add(group)
  })
  }
  repeat('Span',Array.from({length:58},(_,i)=>new T.Matrix4().makeTranslation((i-28.5)*24,0,0)))
@@ -51,6 +66,7 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  for(const sign of [-1,1]){
  const y=x=>Math.abs(x)<=300?64+106*(x/300)**2:64+106*((684-Math.abs(x))/384)**2
  for(let x=-684;x<684;x+=6){
+ owner=spans[Math.floor((x+696)/24)]
  const z=sign*16
  beam(red,[x,y(x),z],[x+6,y(x+6),z],.94)
  if(!(x%12)){
@@ -59,10 +75,10 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  }
  }
  }
- district=layers?.TOWERS??root
+ owner=null
  const towerSites=[[-293,1],[-90,.83]]
  repeat('Spire',towerSites.map(([x,s])=>new T.Matrix4().makeScale(1,s,1).setPosition(x,17,-922)))
- for(const [x,s] of towerSites)solid.push({x,z:-922,w:65,d:62,h:17+413*s})
+
  // Curved sky garden with a glazed deck and two branching buttresses.
  const {geo:canopy,material:leaves}=foliage()
  assigned.set(canopy,leaves)
@@ -79,6 +95,7 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  }
  }
  for(const [x,s] of towerSites){
+ owner=towers.find(o=>o.x===x)
  for(let i=0;i<=12;i+=3){
  const radius=99-i*4.5
  // Follow the exact 32-sided planter profile exported by Blender.
@@ -120,6 +137,7 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  }
  }
  }
+ owner=structure("Skybridge",-191.5,-922,203,29,282,220,25)
  const path=t=>273-39*t-13*Math.sin(Math.PI*t)
  for(let j=0;j<54;j++){
  const t=j/54,x=-293+t*203,y=path(t),next=path(t+1/54)
@@ -140,11 +158,11 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  }
  }
  }
+ owner=null
  for(let i=0;i<1100;i++){
  const a=rand()*Math.PI*2,r=309+rand()*37
  grove(-285+r*Math.cos(a),15,-994+r*.98*Math.sin(a),1.6+rand()*3.9)
  }
- district=layers?.CITY??root
  // Island promenades and gardens between the terraces.
  for(let j=-6;j<=6;j++){
  const length=2*Math.sqrt(311**2-(j*46+23)**2)
@@ -167,7 +185,8 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  const edge=rand()>.76?0xc3bcae:rand()>.4?0x505962:0x272f35
  const bronze=rand()>.58?0xb19463:0x878d90
  const hw=w/2,hd=d/2
- solid.push({x,z,w,d,h:roof+.2})
+ owner=structure('Tower',x,z,w,d,roof+.2,ground,Math.round(8+(roof-ground)*.15))
+ buildings.push(owner)
  glassTowers.push(new T.Matrix4().makeScale(w,roof-ground,d).setPosition(x,(ground+roof)/2,z))
  // Floor slabs, upright mullions and recessed service floors.
  for(let floor=Math.ceil(ground/3.8);floor<roof/3.8-.1;floor++){
@@ -272,6 +291,7 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  for(let k=-1;k<=1;k++)grove(x+side*16+k,ground+.61,z+16,.73)
  }
  }
+ owner=null
  for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){
  const x=i*46-285,z=-994+j*46
  if(Math.hypot(i*46,j*46)>310||Math.abs(z+922)<104&&x>-442)continue
@@ -281,22 +301,23 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  }
  const h=18+rand()**2*(j>2?27:115)
  building(x,14,z,18+rand()*13,21+rand()*10,h)
+ owner=null
  }
  for(let i=0;i<145;i++){
  const x=-648+i%29*46,z=-1555-Math.floor(i/29)*45
  const h=20+Math.pow(rand(),2.4)*(i<29?55:245)
  building(x,-4,z,18+rand()*15,21+rand()*11,h)
+ owner=null
  }
  box(0x535154,0,0,-1662,1340,7,267)
  solid.push({x:0,z:-1662,w:1340,d:267,h:3.5})
  const blocks=new T.InstancedMesh(unit,pane,glassTowers.length)
- glassTowers.forEach((m,i)=>blocks.setMatrixAt(i,m))
- blocks.castShadow=blocks.receiveShadow=true;district.add(blocks)
- district=layers?.PORT??root
+ glassTowers.forEach((m,i)=>{blocks.setMatrixAt(i,m);bind(buildings[i],blocks,i)})
+ blocks.castShadow=blocks.receiveShadow=true;scene.add(blocks)
  // Container terminal, articulated gantries and quay.
  // Sheet pile sea wall, service road and twin crane rails.
  const wharf=new T.Mesh(new T.BoxGeometry(235,13,736),finishes.quay)
- wharf.position.set(561,0,-820);wharf.receiveShadow=true;district.add(wharf)
+ wharf.position.set(561,0,-820);wharf.receiveShadow=true;scene.add(wharf)
  solid.push({x:561,z:-820,w:235,d:736,h:6.5})
  stone(443.4,2,-820,1.25,8.6,736,0xada79a)
  stone(561,2,-452,235,8.6,1.25,0xada79a)
@@ -333,10 +354,11 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  const cargo=[]
  function container(x,y,z){
  const color=palette[Math.floor(rand()*palette.length)]
- cargo.push([x,y,z,color])
+ cargo.push([x,y,z,color,owner])
  }
  for(let i=0;i<6;i++){
  const z=-530-108*i
+ owner=structure("Gantry",473,z,37,21,84,6.5,12)
  for(let n=0;n<12;n++)box(white,605,6.53,z-48+n*9,.13,.02,4.5)
  for(const s of [-1,1]){
  const b=z+s*9
@@ -394,12 +416,12 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  box(red,469,85,z,2,2,20)
  for(let l=0;l<7;l++)for(let k=0;k<17;k++){
  const n=Math.floor(rand()*5)
- if(n)solid.push({x:514+l*13,z:z-41+k*4.9,w:12.12,d:2.49,h:6.5+n*2.66})
+ if(n)owner=structure("Cargo",514+l*13,z-41+k*4.9,12.12,2.49,6.5+n*2.66,6.5,3)
  for(let j=0;j<n;j++)container(514+l*13,7.83+j*2.66,z-41+k*4.9)
  }
  // Back of terminal with sawtooth sheds and ventilation ducts.
+ owner=structure("Depot",646,z,47,87,25,6.5,16)
  box(steel,646,15,z,46,17,87)
- solid.push({x:646,z,w:47,d:87,h:25})
  for(let j=-4;j<=4;j++){
  box(0x7b8385,646,24,z+j*9,47,2,8.6)
  const bayZ=z+j*9
@@ -418,6 +440,7 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  box(0xffc07b,621,21,z+j*9,1,.4,4,true)
  box(0x525055,650,26,z+j*9,7,2,3)
  }
+ owner=null
  for(const x of [499,600]){
  box(steel,x,25,z,1,38,1)
  box(ink,x,44,z,7,3,.9)
@@ -427,7 +450,7 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  const stack=cargoKit(finishes,detail)
  for(let i=0;i<6;i++){
  const center=-530-i*108
- stack(district,cargo.filter(row=>Math.abs(row[2]-center)<54),false)
+ stack(scene,cargo.filter(row=>Math.abs(row[2]-center)<54),false,bind)
  }
  function mobile(list,parts,count){
  const rig=new T.Group()
@@ -435,7 +458,7 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  const m=new T.Mesh(unit,finishes.finish(new T.MeshStandardMaterial({color}),'hull'))
  m.position.set(x,y,z);m.scale.set(w,h,d);rig.add(m)
  }
- for(let i=0;i<count;i++){const obj=rig.clone();(layers?.TRAFFIC??scene).add(obj);list.push(obj)}
+ for(let i=0;i<count;i++){const obj=rig.clone();scene.add(obj);list.push(obj)}
  }
  // Tapered body panels, glazing, lamp clusters and separate wheel rims.
  function saloon(paint){
@@ -484,7 +507,7 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  }
  batch.castShadow=batch.receiveShadow=true
  batch.boundingSphere=new T.Sphere(new V(0,55,0),604)
- ;(layers?.TRAFFIC??scene).add(batch)
+ ;scene.add(batch)
  return {batch,local:part.matrix}
  })
  mobile(ships,[[ink,0,1,6,23,8,92],[red,0,.3,6,23.3,2,92],[white,0,14,30,24,2,13],[ink,0,15.6,30,22,1.4,12],[white,0,16.6,30,24,.6,13],[red,6,15,44,4,9,6],[steel,6,20,44,4,2,6],[white,0,9,32,21,11,16],[steel,0,18,32,.8,16,.8]],3)
@@ -565,13 +588,7 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  const slim=new T.CylinderGeometry(.5,.5,1,4,1,true)
  const simpleLeaves=new T.IcosahedronGeometry(.88,0)
  const green=new T.MeshStandardMaterial({color:0x98a35b,roughness:1})
- // Give the renderer local bounds for each district, including the mirror camera.
- const layouts=[]
- for(const [district,batches] of byDistrict){
- const variants=compareBatches?[160,320]:[160]
- for(const cell of variants){
- const parent=compareBatches?new T.Group():district
- if(compareBatches){district.add(parent);layouts.push([parent,cell===320])}
+ const cell=160
  for(const {geo,lit,items:all} of batches.values()){
  const material=lit?new T.MeshBasicMaterial():assigned.get(geo)||finishes.metal
  const cells=new Map()
@@ -590,25 +607,30 @@ export function waterfront(scene,kit,rand,finishes,detail,layers,compareBatches)
  }
  items.sort((a,b)=>b[2]-a[2])
  const group=new T.InstancedMesh(geo,material,items.length)
- items.forEach(([c,m],i)=>{group.setMatrixAt(i,m);group.setColorAt(i,new T.Color(c))})
- group.receiveShadow=true;group.castShadow=!lit;parent.add(group)
+ items.forEach(([c,m],i)=>{group.setMatrixAt(i,m);group.setColorAt(i,new T.Color(c));bind(items[i][3],group,i)})
+ group.receiveShadow=true;group.castShadow=!lit;scene.add(group)
  const tiers=geo===rod?[[145,slim]]:geo===canopy?[[420,simpleLeaves,green]]:[]
  if(!lit)detail(group,tiers,Float32Array.from(items,item=>item[2]))
  }
  }
- }
- }
- function batching(enabled){
- for(const [group,wide] of layouts)group.visible=wide===enabled
- }
- return {solid,batching,dynamic:[...ships,...traffic.map(item=>item.batch)],update(t){
+ const vessels=ships.map((ship,i)=>{
+ const o=structure('Freighter',136+i*112,-1320+i*535,24,94,20,-4,20)
+ o.ship=ship
+ return o
+ })
+ return {solid,piers,dynamic:[...ships,...traffic.map(item=>item.batch)],update(t){
  for(let i=0;i<fleetSize;i++){
  const s=i%2?1:-1
  const x=s*((Math.floor(i/6)*200+i%6*97+t*(15+i%3*3))%1200-600)
- carMatrix.makeRotationY(s<0?Math.PI:0).setPosition(x,54,s*(2+i%3*4))
+ if(spans[Math.floor((x+696)/24)].falling){carMatrix.makeScale(0,0,0).setPosition(0,-80,0)}
+ else carMatrix.makeRotationY(s<0?Math.PI:0).setPosition(x,54,s*(2+i%3*4))
  for(const {batch,local} of traffic)batch.setMatrixAt(i,partMatrix.multiplyMatrices(carMatrix,local))
  }
  for(const {batch} of traffic)batch.instanceMatrix.needsUpdate=true
- ships.forEach((ship,i)=>ship.position.set(136+i*112,Math.sin(t+i)*.23,((i*535+t*4)%2200)-1320))
+ vessels.forEach((o,i)=>{
+ if(o.falling)return
+ o.z=((i*535+t*4)%2200)-1320
+ o.ship.position.set(o.x,Math.sin(t+i)*.23,o.z)
+ })
  }}
 }

@@ -487,7 +487,7 @@ export function skybreak(api){
  return active.some(urgent)
  }
  function valid(f,acquire=true){
- return f.h>0&&(!acquire||f.visible)&&!f.cloaked&&pos.distanceTo(f.g.position)<220&&blocked(pos,f.g.position)===1
+ return f.h>0&&(!acquire||f.visible)&&pos.distanceTo(f.g.position)<220&&blocked(pos,f.g.position)===1
  }
  function freeAim(distance){
  const point=api.aim()
@@ -587,13 +587,15 @@ export function skybreak(api){
  const start=ports[round%2].getWorldPosition(new V())
  const target=lock&&valid(lock)&&Math.hypot(lock.screen.x,lock.screen.y-.18)<(state.mode===2?.45:.32)?lock:null
  const end=target?target.g.position.clone():freeAim(170)
- const fraction=blocked(start,end)
+ const contact={}
+ const fraction=blocked(start,end,0,contact)
  end.lerp(start,1-fraction)
  line.position.lerpVectors(start,end,.5);line.lookAt(end);line.scale.z=start.distanceTo(end)
  line.life=.048;line.visible=true;cue('cannon',round%2?1:-1)
  const impact={}
  const struck=target&&fraction===1?target:firstContact(foes,start,end,impact)
  if(struck)hitEnemy(struck,1/6,false,true,impact)
+ else if(contact.building)api.gunImpact(contact.building,end)
  }
  $('hit').style.setProperty('--recovery',75*(1-api.rushCooldown()/rushRecovery)+'%')
  hudText($('novaCharge'),String(state.ammo))

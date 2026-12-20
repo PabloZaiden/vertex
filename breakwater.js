@@ -16,7 +16,9 @@ import {terrain,ground} from './bayLand.js'
 import {waterfront} from './bayArchitecture.js'
 
 const $=id=>document.getElementById(id),clamp=T.MathUtils.clamp
-export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,release,controls}){
+import {bayDamage} from './bayDamage.js'
+import {blackTide} from './blackTide.js'
+export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer,release,controls}){
  const scene=new T.Scene(),lens=new T.PerspectiveCamera(59,1,.28,9000)
  const finishes=architecturalMaterials()
  const sky=new T.TextureLoader().load(skyURL)
@@ -55,6 +57,9 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  // Snap the shadow projection in light space to prevent sub-texel drift.
  const right=new T.Vector3(sun.z,0,-sun.x).normalize(),up=new T.Vector3().crossVectors(sun,right)
  const texel=2*radius/light.shadow.mapSize.x
+ const params=new URLSearchParams(location.search)
+ const raid=params.get('free')!=='1'&&!params.has('start')
+ let damage,operation
  let air,render,kit,sea,city,active=false,free=false,clean=false,time=0
  const manager=T.DefaultLoadingManager
  manager.itemStart('Breakwater')
@@ -70,14 +75,17 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  if(mobile)scene.add(land)
  sea=skyAndSea(scene,sky,asphalt,pos,mobile)
  // Unregistered batches retain the original full geometry and instance counts.
- detail=ultra?()=>{}:detailLevels(scene,null,land,true)
+ detail=ultra?()=>{}:detailLevels(scene,land)
 
 
- if(!ultra)detail.setProfile({forest:true,rocks:true,buildings:true})
+
 
  terrain(land,basalt,rand,detail)
  city=waterfront(land,kit,rand,finishes,detail)
  if(mobile)scene.add(...city.dynamic)
+ damage=bayDamage(scene,city,combat,pos,invalidate)
+ if(raid)operation=blackTide(scene,city,combat,pos,cam)
+ else $('mission').textContent='BREAKWATER BAY'
  render=globalThis.vertexBayDevice.createView(scene,sea.screen)
  air=coastalAir(scene,rand)
 
@@ -188,7 +196,7 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  }
  light.position.copy(light.target.position).addScaledVector(sun,475)
  }
- city.update(time)
+ if(!raid)city.update(time)
  air(time,eye)
  probe?.scene(eye,pos,yaw,pitch,speed,free)
  sea(time,eye,yaw,free?0:speed)
@@ -197,19 +205,29 @@ export function breakwater({pos,hero,original,asphalt,patina,cam,renderer,releas
  }
  function floor(p,limit=Infinity){
  let h=Math.max(0,ground(p.x,p.z))
- if(Math.abs(p.x)<696&&Math.abs(p.z)<15&&limit>=54)h=Math.max(h,54)
- for(const o of city?.solid||[])if(Math.abs(p.x-o.x)<o.w*.5&&Math.abs(p.z-o.z)<o.d*.5)h=Math.max(h,o.h)
+
+ for(const o of city?.solid||[])if(o.kind!=="Pier"&&!o.falling&&limit>=(o.base??0)&&Math.abs(p.x-o.x)<o.w*.5&&Math.abs(p.z-o.z)<o.d*.5)h=Math.max(h,o.h)
  return h
  }
  function separate(p,old){
- if(Math.abs(p.x)<696&&Math.abs(p.z)<15.5&&p.y<54&&p.y>44&&old.y<54){
- if(old.y<=44)p.y=44
- else p.z=Math.sign(old.z||1)*15.6
+ if(!city)return
+ for(const o of city.solid){
+ if(o.kind==="Pier"||o.falling||p.y>o.h||p.y<(o.base??-6)||old.y>=o.h)continue
+ const dx=o.w*.5+.7-Math.abs(p.x-o.x),dz=o.d*.5+.7-Math.abs(p.z-o.z)
+ if(dx<=0||dz<=0)continue
+ if(old.y<o.base){p.y=o.base-.1;continue}
+ if(dx<dz)p.x=o.x+(o.w*.5+.71)*Math.sign(old.x-o.x||1)
+ else p.z=o.z+(o.d*.5+.71)*Math.sign(old.z-o.z||1)
  }
- for(const x of [-300,300])if(Math.abs(p.x-x)<8.5&&p.y<171){
+ for(const {x,falling} of city.piers)if(!falling&&Math.abs(p.x-x)<8.5&&p.y<171){
  const y=p.y,z=y<54?22:y<112?22-(y-54)*.33:3+(y-112)*.24
  if(Math.abs(Math.abs(p.z)-z)<5.5||y>41&&y<48&&Math.abs(p.z)<24)p.x=x+Math.sign(old.x-x||1)*8.6
  }
  }
- return {scene,exitInspect(){if(free)toggle();clean=false;ui()},timing,invalidate,select,draw,floor,separate,get active(){return active},get free(){return free}}
+ return {scene,raid,get phase(){return operation?.phase},get solids(){return city?.solid},
+ reset(){time=0;damage?.reset();operation?.reset();city?.update(0);invalidate()},
+ tick(dt,t){if(raid)city?.update(t);damage?.tick(dt);operation?.tick(t)},
+ clip:(...args)=>damage?.clip(...args)??1,hit:(...args)=>damage?.hit(...args),
+ warp:(...args)=>damage?.warp(...args),nova:p=>damage?.nova(p),
+ exitInspect(){if(free)toggle();clean=false;ui()},timing,invalidate,select,draw,floor,separate,get active(){return active},get free(){return free}}
 }
