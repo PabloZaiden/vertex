@@ -4,7 +4,7 @@ export function mount(){
  $('title').insertAdjacentHTML('afterend',`<div id="modes">
  <div id="playType" role="group" aria-label="Play type">
  <button id="explore">Bay</button><button id="fullGame" data-mode="sky">Skybreak</button></div>
- <div id="choices"><label><input id="freeFlight" type="checkbox"> Free flight</label><label><input id="debug" type="checkbox"> Debug</label><label id="gyroChoice"><input id="useGyro" type="checkbox"> Gyro</label></div>
+ <div id="choices"><label><input id="freeFlight" type="checkbox"> Free flight</label><label><input id="lite" type="checkbox"> Lite</label><label><input id="debug" type="checkbox"> Debug</label><label id="gyroChoice"><input id="useGyro" type="checkbox"> Gyro</label></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
  <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button><button data-drill="squad">Squad</button><button data-drill="capital">Vesper</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
@@ -87,7 +87,7 @@ export function mount(){
  #menu #modes #playType button{flex:1;text-transform:uppercase;letter-spacing:1.3px;font-size:11px;border-radius:6px 6px 0 0;border-bottom:2px solid #c1e3fa40;background:#071525ad}
  #menu #modes #playType button[aria-pressed=true]{background:#103443ed;color:var(--ice);border-color:currentColor}
  #menu #modes button{flex:auto;font-size:12px;padding:9px 5px;white-space:nowrap;border:0;background:none;color:#c4dbea}
-#modes #choices{border:none;background:transparent;padding:0;display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;margin:8px 0}
+#modes #choices{border:none;background:transparent;padding:0;display:flex;align-items:center;gap:4px 11px;flex-wrap:wrap;margin:8px 0}
  #choices label{display:flex;align-items:center;gap:6px;margin:0;min-height:32px;font-size:13px;color:#d4e8f6}
  #choices input{margin:0;width:16px;height:16px;accent-color:var(--ice)}
  .debug #hud #objective{top:62px}

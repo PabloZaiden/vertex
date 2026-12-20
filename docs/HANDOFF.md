@@ -1,5 +1,17 @@
 # Continuidad de Vertex
 
+## 2026-12-20 · Preferencias del menú y acceso Lite
+
+Lite se lee antes de inicializar WebGPU. El enlace `?quality=lite` guarda la opción incluso si el equipo falla antes del menú. Cambiar el check aplica el nuevo presupuesto al cargar el nivel elegido. El inicio normal recuerda Free flight y respeta los enlaces de práctica. El almacenamiento es local al navegador. Se conservan los ajustes previos de Debug, Gyro, ejes, sensibilidad y cámara.
+
+Pruebas de recuperación, carga Lite de las torres, preferencias y selección de niveles en Chromium. Falta verificar pérdida de dispositivo y reintento en el iPad real.
+
+## 2026-12-20 · Recuperación de WebGPU
+
+La segunda captura del iPad muestra pérdida del dispositivo después de Ready. Se conserva el motivo que entrega WebGPU y se detiene el loop. Retry with lower memory recarga el nivel desde el inicio con `?quality=lite`. Limita el canvas a 1,25 MP, sombras de Bay a 1024 y lotes de compilación y transferencia a 64 y 96 objetos. Balanced permanece como opción predeterminada.
+
+`node gpu/recovery.test.cjs` fuerza device.destroy en Chromium tras cargar Skybreak, pulsa el botón y verifica vuelo en 1.248.975 píxeles. La causa real en Safari sigue sin confirmar. Probar en el iPad con la ruta Lite y registrar el mensaje si vuelve a perderse el dispositivo.
+
 ## 2026-12-20 · Dos niveles y Free flight
 
 El menú abre Bay o Skybreak con enemigos por defecto. Marcar Free flight antes de elegir el nivel permite recorrerlo sin enemigos y con armas. En Bay se usa `?explore=bay&free=1`, en Skybreak `?practice=flight`. Los ejercicios siguen en Debug. La inversión vertical sin foco se llama No focus.

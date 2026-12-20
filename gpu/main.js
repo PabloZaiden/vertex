@@ -27,6 +27,12 @@ async function start(){
  if(!navigator.gpu)throw Error('WebGPU requires a supported browser and secure origin.')
  const url=new URL(location.href)
 
+ // Resolve the allocation budget before the first device or canvas is created.
+ let lowMemory=url.searchParams.get('quality')==='lite'
+ try{
+ if(!url.searchParams.has('quality'))lowMemory=localStorage.vertexLite==='1'
+ if(lowMemory)localStorage.vertexLite='1'
+ }catch{}
  url.searchParams.delete('isolate')
  history.replaceState(null,'',url)
  await stage('Initializing WebGPU',20)
@@ -36,12 +42,24 @@ async function start(){
  if(!r.backend.isWebGPUBackend)throw Error('Native backend unavailable')
  const device=r.backend.device
  device.onuncapturederror=e=>fail(e.error)
- r.onDeviceLost=()=>fail(Error('Device disconnected'))
+ r.onDeviceLost=info=>{
+ if(globalThis.vertexBayDevice)globalThis.vertexBayDevice.lost=true
+ const detail=[info.reason,info.message].filter(Boolean).join(' · ')
+ fail(Error('Graphics device lost · '+detail))
+ const retry=el('retryGpu')
+ retry.hidden=false
+ retry.textContent=lowMemory?'Restart level':'Retry with lower memory'
+ retry.onclick=()=>{
+ const next=new URL(location.href)
+ next.searchParams.set('quality','lite')
+ location.replace(next)
+ }
+ }
  let view
  const ultra=url.searchParams.get("quality")==="ultra"
  const balanced=!ultra&&url.searchParams.get("quality")!=="native"
  const nativeResolution=ultra||balanced||url.searchParams.get("quality")==="native"
- const stats={quality:balanced?"balanced":ultra?"ultra":nativeResolution?"native":"mobile",shaders:0,pipelines:0,late:0}
+ const stats={quality:lowMemory?'lite':balanced?"balanced":ultra?"ultra":nativeResolution?"native":"mobile",shaders:0,pipelines:0,late:0}
  localBindings(r.backend)
  const jobs=compiler(device,stats,fail)
  const probe=monitor(stats,r)
@@ -163,7 +181,7 @@ async function start(){
  await device.queue.onSubmittedWorkDone()
  receiver.layers.mask=0
  }
- const batchSize=192
+ const batchSize=lowMemory?64:192
  for(let i=0;i<draws.length;i+=batchSize){
  const batch=draws.slice(i,i+batchSize)
  for(const o of batch)o.layers.mask=cam.layers.mask
@@ -178,7 +196,7 @@ async function start(){
  }
  // Use a small viewport on the real target for transfer passes. Avoid
  // shading thousands of hidden meshes at native display resolution.
- const size=384
+ const size=lowMemory?96:384
  for(let i=0;i<draws.length;i+=size){
  const batch=draws.slice(i,i+size)
  await stage('Uploading geometry '+i+' / '+draws.length,79+11*i/draws.length)
@@ -207,7 +225,7 @@ async function start(){
  if(failed)throw Error('Rendering failed')
  jobs.beginFlight()
  }
- globalThis.vertexBayDevice={nativeResolution,ultra,balanced,renderer:r,probe,setDebug,createView,load,fail,stats}
+ globalThis.vertexBayDevice={lowMemory,nativeResolution,ultra,balanced,renderer:r,probe,setDebug,createView,load,fail,stats}
  await stage('Building flight scene',26)
  require('../game.js')
 

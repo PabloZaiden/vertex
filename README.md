@@ -75,6 +75,10 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 
 Choose **Bay** for Black Tide or **Skybreak** for city combat. Check **Free flight** before choosing either level to fly without enemies. Weapons remain available in both levels. The pause menu lets you resume the current mode or switch to a new run.
 
+Check **Lite** before choosing a level to reduce graphics memory usage. If the device disconnects before the menu opens, use [Start in Lite](https://pablozaiden.github.io/vertex/?quality=lite) or **Retry with lower memory**. Uncheck Lite and choose a level to switch back to Balanced. Graphics changes reload the selected level.
+
+The browser remembers Lite, Free flight, Debug, Gyro, tilt settings, camera distance and flight pitch preferences on this device when local storage is available. Explicit level links can override the saved flight mode.
+
 **Debug** enables diagnostics, log export, camera tools in the bay and manual drill selection. With Debug enabled, pick a mode and confirm with Play, Joystick or Tilt controls. Select Skybreak to see the five practice drills.
 
 Run `npm run build` after installing dependencies to generate `index.html` and `vertex-gpu.bundle.js`. Run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.

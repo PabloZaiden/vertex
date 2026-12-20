@@ -9,10 +9,34 @@ const drills={
 export function operations(api){
  const {foes,pos,locomotion:pilot}=api
  const query=new URLSearchParams(location.search),param=query.get('practice')
- const drill=query.get('explore')==='bay'?'bay':Object.hasOwn(drills,param)?param:null
+ const lite=$('lite')
+ const initialLite=globalThis.vertexBayDevice.lowMemory
+ lite.checked=initialLite
+ lite.onchange=()=>{
+ try{localStorage.vertexLite=lite.checked?'1':'0'}catch{}
+ const url=new URL(location.href)
+ url.searchParams.set('quality',lite.checked?'lite':'balanced')
+ if(url.protocol!=='file:')history.replaceState(history.state,'',url)
+ }
+ let savedFree=false
+ try{savedFree=localStorage.vertexFreeFlight==='1'}catch{}
+ const drill=query.get('explore')==='bay'?'bay':Object.hasOwn(drills,param)?param:savedFree&&!query.has('launch')?'flight':null
  const data={drill,paused:false}
  const emptyBay=query.get('free')==='1'||query.has('start')
  const free=$('freeFlight')
+ free.onchange=()=>{
+ try{localStorage.vertexFreeFlight=free.checked?'1':'0'}catch{}
+ // A refresh before launch must not restore a stale mode from a deep link.
+ const url=new URL(location.href)
+ if(url.protocol==='file:')return
+ if(data.drill==='bay'){
+ url.searchParams.delete('start')
+ if(free.checked)url.searchParams.set('free','1')
+ else url.searchParams.delete('free')
+ }else if(free.checked)url.searchParams.set('practice','flight')
+ else url.searchParams.delete('practice')
+ history.replaceState(history.state,'',url)
+ }
  function isFree(){return data.drill==='bay'?emptyBay:data.drill==='flight'}
  let round=0,nextAttack=0
  function describe(){
@@ -90,8 +114,9 @@ export function operations(api){
  $('stance').onclick=()=>{if(api.robot())pilot.land()}
 
  function select(drill=null){
+ const changeQuality=lite.checked!==initialLite
  const changeBay=drill==='bay'&&free.checked!==emptyBay
- if(data.drill===drill&&!changeBay){free.checked=isFree();return true}
+ if(data.drill===drill&&!changeBay&&!changeQuality){free.checked=isFree();return true}
  data.drill=drill
  const url=new URL(location.href)
  url.searchParams.delete('free');url.searchParams.delete('start')
@@ -100,7 +125,8 @@ export function operations(api){
  else if(drill)url.searchParams.set('practice',drill)
  else url.searchParams.delete('practice')
  if(drill==='bay'&&free.checked)url.searchParams.set('free','1')
- if(changeBay||(drill==='bay')!== (new URL(location.href).searchParams.get('explore')==='bay')){
+ if(changeQuality)url.searchParams.set('quality',lite.checked?'lite':'balanced')
+ if(changeQuality||changeBay||(drill==='bay')!== (new URL(location.href).searchParams.get('explore')==='bay')){
  if(!document.body.classList.contains('debug'))url.searchParams.set('launch','1')
  location.assign(url);return false
  }
@@ -116,7 +142,8 @@ export function operations(api){
  $('fullGame').onclick=()=>choose(cityMode())
  // Debug also offers direct launch through the input-device buttons.
  function applyFlightMode(){
- return free.checked===isFree()||select(data.drill==='bay'?'bay':cityMode())
+ if(free.checked===isFree())return lite.checked===initialLite||select(data.drill)
+ return select(data.drill==='bay'?'bay':cityMode())
  }
  for(const b of document.querySelectorAll('[data-drill]'))b.onclick=()=>select(b.dataset.drill)
  return Object.assign(data,{init,update,describe,applyFlightMode,transform:api.transform})

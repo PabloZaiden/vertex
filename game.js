@@ -33,7 +33,9 @@ let lastWidth,lastHeight,lastRatio
 function resize(){
  const w=app.clientWidth,h=app.clientHeight
  if(!w||!h)return
- const ratio=nativeBay?.nativeResolution?Math.min(devicePixelRatio,r.backend.device.limits.maxTextureDimension2D/Math.max(w,h)):Math.min(2.25,Math.max(1.35,devicePixelRatio),Math.sqrt(2250000/(w*h)))
+ // Bound the canvas and all dependent HDR/depth targets before allocation.
+ const budget=nativeBay.lowMemory?Math.sqrt(1250000/(w*h)):Infinity
+ const ratio=nativeBay?.nativeResolution?Math.min(budget,devicePixelRatio,r.backend.device.limits.maxTextureDimension2D/Math.max(w,h)):Math.min(2.25,Math.max(1.35,devicePixelRatio),Math.sqrt(2250000/(w*h)))
  if(lastWidth===w&&lastHeight===h&&lastRatio===ratio)return
  lastWidth=w;lastHeight=h;lastRatio=ratio
  r.setDrawingBufferSize(w,h,ratio)
@@ -1735,6 +1737,7 @@ debug.onchange=()=>{
 }
 const measureBay=nativeBay.probe
 function frame(now){
+ if(nativeBay.lost)return
  const interrupted=resume||now-last>250
  if(!bay.active)renderFlight.timing(playing&&!ops.paused&&!interrupted?now-last:0)
  if(bay.active)bay.timing(playing&&!ops.paused&&!interrupted?now-last:0)
@@ -1796,9 +1799,11 @@ T.DefaultLoadingManager.onLoad=async()=>{
  await nativeBay.load(bay,cam,hero,scene,renderFlight,extras,weapons)
  warmModels.length=0
  showFire(fx);trails(0,0,cam);seed=initialSeed
+ if(nativeBay.lost)return
  loadingStatus('Ready',100)
  last=performance.now()
  frame(last)
+ if(nativeBay.lost)return
  $('menu').inert=false
  $('loading').hidden=true
  const url=new URL(location.href)

@@ -45,7 +45,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  if((mobile||balanced)&&!nativeResolution)scale=resolution(ms,renderer.getPixelRatio())
  }
  const mobileShadows=mobile&&!ultra
- const shadowSize=mobileShadows?1792:4096,radius=mobileShadows?98:140
+ const shadowSize=globalThis.vertexBayDevice.lowMemory?1024:mobileShadows?1792:4096,radius=mobileShadows?98:140
  light.shadow.autoUpdate=!mobileShadows
  let shadowTime=-Infinity
  light.shadow.mapSize.set(shadowSize,shadowSize)
