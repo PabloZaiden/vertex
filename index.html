@@ -154,9 +154,9 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 <div id="bossBar" hidden><span id="phase"></span><i id="bossLife"></i></div><div id="alert"></div><div id="counter" hidden></div><div id="combo"></div><div id="nav"><span id="arrow">↑</span><span id="distance"></span></div><div id="msg"></div>
 <footer><button id="fire"><svg viewBox="0 0 32 32"><path d="M10 18Q15 5 28 4Q27 17 14 22Z M10 18L5 17L12 11L15 11 M14 22L15 27L21 20L21 17 M9 23L4 28 M6 21L3 24 M11 26L8 29"/><circle cx="21" cy="11" r="2"/></svg>GUN</button><button id="hit"><svg viewBox="0 0 32 32"><path d="M12 29 21 16l-12 2L22 3l-3 10 9-2Z M3 10l5 2M6 5l4 4"/></svg><span id="hitText">MISSILES</span></button><div id="pad"><div id="stick"></div></div><button id="nova" aria-label="Launch anti-missiles"><span>ANTI</span><strong id="novaCharge">0%</strong></button><button id="reverse" aria-label="Turn 180 degrees"><svg viewBox="0 0 32 32"><path d="M25 27V14a9 9 0 0 0-18 0v10m-5-6 5 6 6-6"/></svg>180°</button><button id="dodge"><svg viewBox="0 0 32 32"><path d="M15 7 6 16l9 9M25 7l-9 9 9 9"/></svg><span id="dodgeText">DODGE</span></button><div id="lever"><label for="throttle"><output id="setSpeed">50 km/h</output></label><input id="throttle" type="range" aria-orientation="vertical" aria-label="Flight speed in km/h" min="0" max="270" step="5" value="50"></div></footer></div>
 <section id="menu" inert><button data-full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M2 9V2H9 M15 2H22V9 M2 15V22H9 M15 22H22V15"/></svg></button><small>NORTH BAY &nbsp; / &nbsp; SURVIVAL</small><h1 id="title">VERTEX</h1>
-<span id="record"></span><p id="info">Choose Skybreak or a practice drill.</p>
+<span id="record"></span><p id="info">Choose Bay or Skybreak.</p>
 <div><button class="primary" id="motion">Tilt controls</button> <button id="touch">Joystick</button> <button id="again" hidden>Restart</button></div>
-<div id="pitchOptions" role="group" aria-label="Invert flight Y · Touch, pad &amp; keys"><span>Invert flight Y · Touch, pad &amp; keys</span><label><input type="checkbox" id="pullFocus" checked>Focus</label><label><input type="checkbox" id="pullFree" checked>Free flight</label></div>
+<div id="pitchOptions" role="group" aria-label="Invert flight Y · Touch, pad &amp; keys"><span>Invert flight Y · Touch, pad &amp; keys</span><label><input type="checkbox" id="pullFocus" checked>Focus</label><label><input type="checkbox" id="pullFree" checked>No focus</label></div>
 <details id="gyroOptions"><summary>Tilt settings</summary><div><label><input type=checkbox id="swap">Swap axes</label><label><input type=checkbox id="invX">Invert steering</label><label><input type=checkbox id="invY">Invert pitch</label></div>
 <label>Sensitivity <input type=range id="sense" min=12 max=37 value=24></label>
 </details>
@@ -205,4 +205,4 @@ async function boot(name,hash,size){
  }catch(e){console.error(e);failed()}
 }
 
-boot("vertex-gpu.bundle.js","ZB5jD5Ae14/LtNWzyOJuFp4mjDAEhpRZOGtV5Sw89WA=",12946576)</script></html>
+boot("vertex-gpu.bundle.js","WEBtBNbCtUdIWr07zyCROl4mjzVIWJlHK899XthHo8w=",12946439)</script></html>

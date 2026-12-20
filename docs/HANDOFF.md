@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## 2026-12-20 · Dos niveles y Free flight
+
+El menú abre Bay o Skybreak con enemigos por defecto. Marcar Free flight antes de elegir el nivel permite recorrerlo sin enemigos y con armas. En Bay se usa `?explore=bay&free=1`, en Skybreak `?practice=flight`. Los ejercicios siguen en Debug. La inversión vertical sin foco se llama No focus.
+
+Validado con build, display y menú en Chromium con controles táctiles simulados. Se probaron las cuatro combinaciones, presencia de enemigos y disparo de misiles. Queda confirmar en iPad el arranque y el cambio de escenario.
+
 ## 2026-12-20 · Preparación de mallas y carga en iPad
 
 Las instancias estáticas usan atributos por geometría para compartir programas sin compartir transformaciones ni colores entre objetos distintos. Los efectos con bindings propios y las instancias dinámicas conservan su ruta original. El build verifica las sustituciones en Three. Las transferencias iniciales usan rangos alineados y evitan mapear buffers vacíos. El mensaje de error incluye la etapa. Se precarga el material de los fragmentos metálicos.

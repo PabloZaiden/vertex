@@ -12,7 +12,7 @@ await p.tap('#fullGame');await p.waitForFunction(()=>document.getElementById('sk
 await p.tap('#scan');await p.waitForFunction(()=>document.getElementById('skyStatus').textContent.includes('HYBRID'))
 await p.tap('#pause')
 await p.tap('#debug')
-await p.tap('#practice');await p.tap('[data-drill=combat]')
+await p.check('#freeFlight');await p.tap('#fullGame');await p.tap('[data-drill=combat]')
 await p.tap('#touch');await p.evaluate(()=>{
  const rect=id=>document.getElementById(id).getBoundingClientRect()
  for(const id of ['pad','throttle','reverse','dodge','focus','stance'])if(rect(id).right>innerWidth/2)throw Error(id+' must be on the left')
@@ -34,7 +34,7 @@ await p.evaluate(async()=>{
  if(document.getElementById('pullFree').checked||!document.getElementById('pullFocus').checked)throw Error('Flight pitch preferences lost on reload')
  Object.defineProperty(window,'DeviceOrientationEvent',{value:{requestPermission:async()=>'granted'}})
  Object.defineProperty(screen.orientation,'angle',{value:0,configurable:true})
- document.getElementById('practice').click();document.querySelector('[data-drill=combat]').click()
+ document.querySelector('[data-drill=combat]').click()
  document.getElementById('motion').click()
  await Promise.resolve()
  const emit=(beta,gamma)=>window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta,gamma}))

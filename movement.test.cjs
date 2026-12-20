@@ -20,13 +20,14 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.waitForFunction(()=>window.api!=null,null,{timeout:360000})
  // Direct practice links and in-menu changes share the same simulation.
  const selected=async selector=>assert.equal(await p.getAttribute(selector,'aria-pressed'),'true',selector)
- await selected('#practice')
+ assert.ok(await p.isChecked('#freeFlight'))
+ await p.uncheck('#freeFlight')
  await selected('[data-drill=flight]')
  const saved=await p.evaluate(()=>localStorage.getItem('vertex.pilot.v1'))
  await p.tap('#fullGame')
  await selected('[data-mode=sky]')
  assert.equal(await p.locator('[data-mode]').count(),1)
- await p.tap('#practice')
+ await p.check('#freeFlight');await p.tap('#fullGame')
  for(const [drill,count] of [['combat',3],['defense',3],['flight',0]]){
  await p.tap('[data-drill='+drill+']')
  await selected('[data-drill='+drill+']')

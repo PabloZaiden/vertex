@@ -319,7 +319,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.evaluate(()=>api.grab.active),'Robot grab')
  await p.keyboard.up('h');await step(45)
  await p.keyboard.press('Escape')
- await p.tap('#practice')
+ await p.check('#freeFlight');await p.tap('#fullGame')
  assert.equal(await p.evaluate(()=>!api.body.visible&&api.ops.drill==="flight"&&api.sky.mode===0),true)
  await p.tap('[data-drill=combat]')
  await p.tap('#touch')

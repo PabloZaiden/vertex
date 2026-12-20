@@ -615,6 +615,7 @@ function fly(sensor){
  $('menu').hidden=true;$('hud').hidden=false;playing=true
 }
 async function start(sensor){
+ if(!ops.applyFlightMode())return
  audioStart()
  if(hp<=0)reset()
 

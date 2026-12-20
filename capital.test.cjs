@@ -23,7 +23,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  }
  const step=n=>p.evaluate(n=>api.step(n),n)
  assert.equal(await p.getAttribute('[data-mode=sky]','aria-pressed'),'true')
- await p.tap('#practice')
+ await p.check('#freeFlight');await p.tap('#fullGame')
  await p.tap('[data-drill=capital]')
  await shot('vespermenu')
  await p.tap('#touch')

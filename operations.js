@@ -11,17 +11,18 @@ export function operations(api){
  const query=new URLSearchParams(location.search),param=query.get('practice')
  const drill=query.get('explore')==='bay'?'bay':Object.hasOwn(drills,param)?param:null
  const data={drill,paused:false}
+ const emptyBay=query.get('free')==='1'||query.has('start')
+ const free=$('freeFlight')
+ function isFree(){return data.drill==='bay'?emptyBay:data.drill==='flight'}
  let round=0,nextAttack=0
  function describe(){
- $('fullGame').setAttribute('aria-pressed',!data.drill)
+ free.checked=isFree()
  const bay=data.drill==='bay'
- $('bayMode').hidden=!bay
+ $('fullGame').setAttribute('aria-pressed',!bay)
  $('explore').setAttribute('aria-pressed',bay)
- $('practice').setAttribute('aria-pressed',!!data.drill&&!bay)
- $('drills').hidden=!data.drill||bay
+ $('drills').hidden=bay
  if(bay){
- const empty=query.get('free')==='1'||query.has('start')
- $('bayMode').textContent=empty?'Switch to Black Tide':'Switch to empty bay'
+ const empty=emptyBay
  $('record').textContent='BREAKWATER BAY  /  '+(empty?'EXPLORE':'BLACK TIDE')
  $('info').textContent=empty?'Fly under the bridge or land on the road. Camera unlocks free flight. View cycles 6 wide and 6 close views. Double tap to restore the HUD.':'Destroy the interceptors, cut the supply line and sink Vesper.'
  $('tip').textContent='B Camera · P View · U HUD · WASD Move · Drag to look'
@@ -89,7 +90,8 @@ export function operations(api){
  $('stance').onclick=()=>{if(api.robot())pilot.land()}
 
  function select(drill=null){
- if(data.drill===drill)return true
+ const changeBay=drill==='bay'&&free.checked!==emptyBay
+ if(data.drill===drill&&!changeBay){free.checked=isFree();return true}
  data.drill=drill
  const url=new URL(location.href)
  url.searchParams.delete('free');url.searchParams.delete('start')
@@ -97,7 +99,8 @@ export function operations(api){
  if(drill==='bay'){url.searchParams.delete('practice');url.searchParams.set('explore','bay')}
  else if(drill)url.searchParams.set('practice',drill)
  else url.searchParams.delete('practice')
- if((drill==='bay')!== (new URL(location.href).searchParams.get('explore')==='bay')){
+ if(drill==='bay'&&free.checked)url.searchParams.set('free','1')
+ if(changeBay||(drill==='bay')!== (new URL(location.href).searchParams.get('explore')==='bay')){
  if(!document.body.classList.contains('debug'))url.searchParams.set('launch','1')
  location.assign(url);return false
  }
@@ -108,16 +111,13 @@ export function operations(api){
  const debug=document.body.classList.contains('debug')
  if(select(mode)&&!debug)api.start($('useGyro').checked)
  }
- $('bayMode').onclick=()=>{
- const url=new URL(location.href)
- if(query.get('free')==='1'||query.has('start')){
- url.searchParams.delete('free');url.searchParams.delete('start')
- }else url.searchParams.set('free','1')
- location.assign(url)
- }
+ const cityMode=()=>free.checked?'flight':null
  $('explore').onclick=()=>choose('bay')
- $('fullGame').onclick=()=>choose(null)
- $('practice').onclick=()=>choose('flight')
+ $('fullGame').onclick=()=>choose(cityMode())
+ // Debug also offers direct launch through the input-device buttons.
+ function applyFlightMode(){
+ return free.checked===isFree()||select(data.drill==='bay'?'bay':cityMode())
+ }
  for(const b of document.querySelectorAll('[data-drill]'))b.onclick=()=>select(b.dataset.drill)
- return Object.assign(data,{init,update,describe,transform:api.transform})
+ return Object.assign(data,{init,update,describe,applyFlightMode,transform:api.transform})
 }
