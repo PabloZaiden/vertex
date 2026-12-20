@@ -223,6 +223,9 @@ export function terrain(scene,basalt,rand,detail,baked){
 // Local bounds let each camera and the moving shadow pass see only the
 // relevant pieces of the coastline. Choose detail per district.
 function districts(scene,mesh,detail,tiers,cell=192){
+ // Each district owns instance buffers plus bindings per shadow and LOD.
+ // Keep all placements, but group more of them on memory-limited devices.
+ if(globalThis.vertexBayDevice?.lowMemory)cell*=2
  const groups=new Map(),matrix=new T.Matrix4(),tint=new T.Color()
  for(let i=0;i<mesh.count;i++){
  mesh.getMatrixAt(i,matrix)

@@ -105,6 +105,19 @@ async function start(){
  weapons.add(...extras)
  await stage('Preparing terrain and aircraft',35)
  const scene=combat?world:bay.scene
+ if(lowMemory&&!combat){
+ // Only the lighting convolution needs a smaller source. The visible sky
+ // and water still sample the original panorama through oceanPass.
+ const source=scene.environment
+ const canvas=document.createElement('canvas')
+ canvas.width=512
+ canvas.height=Math.round(canvas.width*source.image.height/source.image.width)
+ canvas.getContext('2d').drawImage(source.image,0,0,canvas.width,canvas.height)
+ const lighting=new G.CanvasTexture(canvas)
+ lighting.mapping=source.mapping
+ lighting.colorSpace=source.colorSpace
+ scene.environment=lighting
+ }
  const weaponMaterials=new Set()
  for(const p of weapons.getObjectsByProperty('isPoints',true))particles(p)
  if(!combat)weapons.traverse(o=>{if(o.material)weaponMaterials.add(o.material)})

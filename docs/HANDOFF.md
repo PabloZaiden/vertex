@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## 2026-12-20 · Bay Lite y pérdida de dispositivo en la última transferencia
+
+El iPad informó dispositivo destruido sin motivo al subir 3552/3580 en Lite. En Bay sin enemigos con viewport 1080×724 y DPR 2, Chromium mostró más de 17 mil buffers antes del último lote. Lite ahora agrupa sectores de árboles y rocas al doble de lado y calcula la iluminación ambiental con una copia de 512 px de ancho. El panorama visible y el del agua siguen a resolución original. Puede cambiar la nitidez de los reflejos en materiales y la distancia de transición entre niveles de detalle.
+
+Build y prueba local con `node gpu/memory.test.cjs`. Las asignaciones acumuladas estimadas de texturas bajaron de 193 a 118 MiB y las mallas de 3580 a 2168. No equivale a medir memoria residente. Falta verificar en el iPad con `?explore=bay&free=1&quality=lite`. Safari no identificó el motivo de la desconexión.
+
 ## 2026-12-20 · Preferencias del menú y acceso Lite
 
 Lite se lee antes de inicializar WebGPU. El enlace `?quality=lite` guarda la opción incluso si el equipo falla antes del menú. Cambiar el check aplica el nuevo presupuesto al cargar el nivel elegido. El inicio normal recuerda Free flight y respeta los enlaces de práctica. El almacenamiento es local al navegador. Se conservan los ajustes previos de Debug, Gyro, ejes, sensibilidad y cámara.
