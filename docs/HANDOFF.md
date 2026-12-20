@@ -1,5 +1,15 @@
 # Continuidad de Vertex
 
+## 2026-12-20 · Preparación de mallas y carga en iPad
+
+Las instancias estáticas usan atributos por geometría para compartir programas sin compartir transformaciones ni colores entre objetos distintos. Los efectos con bindings propios y las instancias dinámicas conservan su ruta original. El build verifica las sustituciones en Three. Las transferencias iniciales usan rangos alineados y evitan mapear buffers vacíos. El mensaje de error incluye la etapa. Se precarga el material de los fragmentos metálicos.
+
+La bahía guarda posiciones, normales y colores del terreno en CacheStorage después de la primera generación. El paquete verificado sigue compartido entre modos. Al cruzar entre ciudad y bahía se sigue creando un dispositivo nuevo y sus pipelines se preparan antes del vuelo. La caché es opcional y las aperturas sin almacenamiento regeneran el terreno.
+
+Comparación local en Chromium con SwiftShader, Balanced, aproximación a las torres, sin otras pruebas gráficas simultáneas. Preparación de mallas de 39,95 a 4,28 s, navegación hasta Ready de 64,94 a 29,52 s, pipelines de 211 a 110. Una corrida por versión. El tiempo del dispositivo real puede variar.
+
+Pruebas en Chromium con SwiftShader y controles táctiles simulados. Build, preparación, sombras, display, Black Tide completo sin compilaciones tardías, explosión de ciudad (`node gpu/impact.test.cjs`) y recarga de la bahía (`node gpu/test.cjs --balanced --towers --repeat`). Próximo paso en el iPad físico, abrir el menú y Bay dos veces. Si vuelve a fallar, registrar la etapa y el rango exacto. El error de Safari sigue pendiente de confirmación en ese dispositivo.
+
 ## 2026-12-19 · Black Tide
 
 Bay inicia la incursión en Breakwater. Interceptar a tres cazas, destruir el carguero y los dos depósitos marcados, romper los dos escudos de Vesper y destruir su núcleo. Tras la victoria se puede seguir volando. Debug ofrece Switch to empty bay. También se puede abrir `?explore=bay&free=1`. Las vistas de prueba con `start` se mantienen sin enemigos.

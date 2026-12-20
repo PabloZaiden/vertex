@@ -8,15 +8,30 @@ const {shareLayouts,localBindings,compiler}=api.exports
 
 async function test(){
  const share=shareLayouts()
- for(const [count,capacity] of [[1,16],[17,32],[32,32],[900,1000],[1001,1001]]){
- const attr=new G.InstancedBufferAttribute(new Float32Array(count*16),16)
- attr.array[count*16-1]=1
- const a={isInstancedMesh:true,count,instanceMatrix:attr},b={...a}
+ for(const count of [1,17,32,900,1001]){
+ const base=new G.BoxGeometry()
+ const a=new G.InstancedMesh(base,null,count),b=new G.InstancedMesh(base,null,count)
+ a.setColorAt(0,new G.Color(0xff0000))
  share(a);share(b)
- assert.equal(a.instanceMatrix,b.instanceMatrix)
- assert.equal(a.count,count)
- assert.equal(a.instanceMatrix.count,capacity)
- assert.equal(a.instanceMatrix.array[count*16-1],1)
+ assert.notEqual(a.geometry,b.geometry)
+ assert.equal(a.geometry.index,base.index)
+ assert.equal(a.geometry.attributes.vertexTint,a.instanceColor)
+ assert.equal(b.geometry.attributes.vertexTint,undefined)
+ const column=a.geometry.attributes.vertexMatrix3
+ assert.equal(column.data.count,count)
+ a.setMatrixAt(count-1,new G.Matrix4().makeTranslation(7,8,9))
+ a.instanceMatrix.needsUpdate=true
+ assert.equal(column.getX(count-1),7)
+ assert.equal(column.data.version,a.instanceMatrix.version)
+ assert.equal(b.geometry.attributes.vertexMatrix3.getX(count-1),0)
+ }
+ const geo=new G.BoxGeometry()
+ const dynamic=new G.InstancedMesh(geo,null,3)
+ dynamic.instanceMatrix.setUsage(G.DynamicDrawUsage)
+ const custom=new G.InstancedMesh(geo,new G.ShaderMaterial(),3)
+ for(const mesh of [dynamic,custom]){
+ share(mesh)
+ assert.equal(mesh.geometry,geo)
  }
  const backend={createNodeBuilder:()=>({getUniformFromNode:(n,type,stage,name)=>name})}
  localBindings(backend)

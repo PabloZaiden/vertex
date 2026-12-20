@@ -1791,7 +1791,7 @@ T.DefaultLoadingManager.onLoad=async()=>{
  pos.copy(origin);trails(1/60,54,cam)
  traffic(0,pos)
  showFire([{g:hero,t:.14,large:true,blue:false}])
- const extras=[...warmModels,hostile.model,...carrier.prepare(),new T.Mesh(cube,sparkMat),...waveMaterials.map(m=>new T.Mesh(waveShape,m))]
+ const extras=[...warmModels,hostile.model,...carrier.prepare(),new T.Mesh(cube,sparkMat),new T.Mesh(cube,materials.get(steel)),...waveMaterials.map(m=>new T.Mesh(waveShape,m))]
  await nativeBay.load(bay,cam,hero,scene,renderFlight,extras,weapons)
  warmModels.length=0
  showFire(fx);trails(0,0,cam);seed=initialSeed

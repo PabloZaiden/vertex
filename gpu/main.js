@@ -13,7 +13,8 @@ function fail(error){
  failed=true
  console.error(error.stack||error.message||error)
  el('loading').hidden=false
- el('loadStep').textContent='WebGPU · '+error.message+' '
+ const label=el('loadStep')
+ label.textContent='WebGPU · '+label.textContent+' · '+error.message
 
 }
 async function stage(name,value){
@@ -92,7 +93,7 @@ async function start(){
  const cache=new Map()
  // Cached world shadows can project the aircraft onto its next pose.
  if(!combat&&balanced&&matchMedia("(pointer: coarse)").matches)hero.traverse(o=>{o.castShadow=false})
- if(!combat)scene.traverse(shareLayouts())
+ scene.traverse(shareLayouts())
  const drops=scene.getObjectsByProperty('isPoints',true).filter(o=>o.geometry.attributes.density)
  scene.traverse(o=>{
  if(!o.material||drops.includes(o))return
@@ -162,7 +163,7 @@ async function start(){
  await device.queue.onSubmittedWorkDone()
  receiver.layers.mask=0
  }
- const batchSize=96
+ const batchSize=192
  for(let i=0;i<draws.length;i+=batchSize){
  const batch=draws.slice(i,i+batchSize)
  for(const o of batch)o.layers.mask=cam.layers.mask

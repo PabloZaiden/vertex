@@ -12,7 +12,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import model from './assets/breakwater.glb'
 import skyURL from './assets/breakwater-sky.webp'
 import {skyAndSea} from './baySea.js'
-import {terrain,ground} from './bayLand.js'
+import {terrain,ground,readTerrain} from './bayLand.js'
 import {waterfront} from './bayArchitecture.js'
 
 const $=id=>document.getElementById(id),clamp=T.MathUtils.clamp
@@ -62,13 +62,18 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  let damage,operation
  let air,render,kit,sea,city,active=false,free=false,clean=false,time=0
  const manager=T.DefaultLoadingManager
+ const grid=params.get('explore')==='bay'?readTerrain():null
  manager.itemStart('Breakwater')
- new GLTFLoader().parse(model.buffer.slice(model.byteOffset,model.byteOffset+model.byteLength),'',file=>{
+ new GLTFLoader().parse(model.buffer.slice(model.byteOffset,model.byteOffset+model.byteLength),'',async file=>{
+ try{
+ const baked=await grid
+ if(grid)globalThis.vertexBayDevice.stats.terrain=baked?'cached':'generated'
  kit=file.scene
- if(active)build()
+ if(active)build(baked)
+ }catch(err){console.error(err);manager.itemError('Breakwater')}
  manager.itemEnd('Breakwater')
  },err=>{console.error(err);manager.itemError('Breakwater');manager.itemEnd('Breakwater')})
- function build(){
+ function build(baked){
  if(city||!kit)return
  let seed=42
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -80,7 +85,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
 
 
 
- terrain(land,basalt,rand,detail)
+ terrain(land,basalt,rand,detail,baked)
  city=waterfront(land,kit,rand,finishes,detail)
  if(mobile)scene.add(...city.dynamic)
  damage=bayDamage(scene,city,combat,pos,invalidate)

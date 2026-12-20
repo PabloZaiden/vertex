@@ -25,10 +25,40 @@ export function ground(x,z){
  const top=max(48*lip-12,-14+cliffs,rock,-12+smooth(island+(h-1)*.09,0,.13)*29)
  return top+(min(top,49)-top)*apron*(1-smooth(abs(x),630,725))
 }
-export function terrain(scene,basalt,rand,detail){
+// The grid, noise and seed are deterministic. Cache the exact Float32
+// data after the first bake. Bump the revision if any of them change.
+const terrainKey='vertex-terrain-504-seed42-v1'
+export async function readTerrain(){
+ if(location.protocol==='file:')return
+ try{
+ const cache=await caches.open('vertex-land')
+ const hit=await cache.match(terrainKey)
+ if(hit){
+ const bytes=await hit.arrayBuffer()
+ if(bytes.byteLength===505*505*9*4)return new Float32Array(bytes)
+ }
+ }catch{} // Private browsing or storage disabled. Bake normally.
+}
+async function saveTerrain(position,normal,color){
+ if(location.protocol==='file:')return
+ try{
+ const cache=await caches.open('vertex-land')
+ await cache.put(terrainKey,new Response(new Blob([position,normal,color])))
+ }catch{} // Storage pressure must not prevent launch.
+}
+export function terrain(scene,basalt,rand,detail,baked){
  const geo=new T.PlaneGeometry(2,2,504,504).rotateX(-Math.PI/2)
  const p=geo.attributes.position,colors=new T.BufferAttribute(new Float32Array(p.count*3),3)
- const c=new T.Color(),stone=new T.Color(0x535152),pine=new T.Color(0x244331),snow=new T.Color(0xebe9e0)
+ const c=new T.Color()
+ if(baked){
+ const n=p.array.length
+ p.array.set(baked.subarray(0,n))
+ geo.attributes.normal.array.set(baked.subarray(n,2*n))
+ colors.array.set(baked.subarray(2*n))
+ // Subsequent scenery shares the same seeded generator.
+ for(let i=0;i<p.count;i++)rand()
+ }else{
+ const stone=new T.Color(0x535152),pine=new T.Color(0x244331),snow=new T.Color(0xebe9e0)
  for(let i=0;i<p.count;i++){
  const x=p.getX(i),z=p.getZ(i)
  const a=x*(1300+x**4*3600),b=z*(1850+z**4*3050)
@@ -41,6 +71,8 @@ export function terrain(scene,basalt,rand,detail){
  c.copy(stone).lerp(pine,smooth(flat+.21*k,.57,1.03)).multiplyScalar(.4+k*.6+.32*rand())
  c.lerp(snow,smooth(y+flat*260+k*150,610,795))
  colors.setXYZ(i,c.r,c.g,c.b)
+ }
+ saveTerrain(p.array,geo.attributes.normal.array,colors.array)
  }
  geo.setAttribute('color',colors)
  basalt.wrapS=basalt.wrapT=T.MirroredRepeatWrapping

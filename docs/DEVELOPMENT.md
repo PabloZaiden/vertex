@@ -99,3 +99,7 @@ Si difieren, comprobar rama, commit, estado del deploy y propagación de la cach
 El build usa web-naga para generar WGSL a partir de las funciones de efectos. El compilador queda fuera del paquete del navegador. Servir los dos archivos juntos por HTTPS o localhost. La caché del paquete verifica el hash antes de ejecutarlo. La GPU prepara los pipelines por sesión.
 
 Con el servidor local en 8080, ejecutar `npm run test:gpu` para comprobar la carga y la aproximación a las torres. Usar `?perf=1` en cualquier modo para exportar el registro.
+
+Para comprobar también la segunda apertura, ejecutar `node gpu/test.cjs --balanced --towers --repeat`. La prueba arranca en un contexto limpio, valida los rangos de los buffers, recarga en el mismo contexto y comprueba que el terreno se leyó desde CacheStorage. El tiempo entre "Preparing meshes 0" y "Uploading geometry 0" mide la preparación de mallas. Comparar en el mismo equipo sin otras pruebas gráficas en paralelo.
+
+Al cambiar la grilla, el algoritmo de terreno o la semilla de Breakwater, actualizar `terrainKey` en `bayLand.js`. Si cambia Three, revisar las sustituciones verificadas de `gpu/backend.cjs` antes de actualizar la versión. Los efectos propios y los buffers dinámicos mantienen los bindings por objeto.

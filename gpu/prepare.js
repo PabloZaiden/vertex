@@ -1,23 +1,32 @@
-import {InstancedBufferAttribute} from 'three/webgpu'
+import {StaticDrawUsage,BufferGeometry,InstancedInterleavedBuffer,InterleavedBufferAttribute} from 'three/webgpu'
 
-// Uniform array lengths are part of the WGSL program. Round small batches
-// into reusable capacities without changing their draw count. Three uses
-// vertex buffers above 1000 matrices, so those need no padding.
+// Share the source geometry's heavy arrays, but bind each draw's instance
+// attributes independently. Keep setMatrixAt and dynamic updates intact.
 export function shareLayouts(){
- const layouts=new WeakMap()
+ const streams=new WeakMap()
  return object=>{
- if(!object.isInstancedMesh)return
- const attr=object.instanceMatrix
- if(attr.count>1000||!attr.count)return
- let fixed=layouts.get(attr)
- if(!fixed){
- const size=Math.min(1000,Math.max(16,2**Math.ceil(Math.log2(attr.count))))
- const data=new Float32Array(size*16)
- data.set(attr.array)
- fixed=new InstancedBufferAttribute(data,16).setUsage(attr.usage)
- layouts.set(attr,fixed)
+ // Partial uploads and custom effects can reference the original buffers directly.
+ if(!object.isInstancedMesh||object.morphTexture||object.material?.isShaderMaterial)return
+ const {geometry:base,instanceMatrix:matrix,instanceColor:tint}=object
+ if(matrix.usage!==StaticDrawUsage||!matrix.count||base.hasAttribute('vertexMatrix0')||Object.keys(base.attributes).length>5)return
+ let stream=streams.get(matrix)
+ if(!stream){
+ stream=new InstancedInterleavedBuffer(matrix.array,16).setUsage(matrix.usage)
+ Object.defineProperty(stream,'version',{get:()=>matrix.version})
+ streams.set(matrix,stream)
  }
- object.instanceMatrix=fixed
+ const g=new BufferGeometry()
+ g.index=base.index
+ g.attributes={...base.attributes}
+ g.groups=base.groups
+ g.drawRange=base.drawRange
+ g.boundingBox=base.boundingBox
+ g.boundingSphere=base.boundingSphere
+ g.morphAttributes=base.morphAttributes
+ g.morphTargetsRelative=base.morphTargetsRelative
+ for(let i=0;i<4;i++)g.setAttribute('vertexMatrix'+i,new InterleavedBufferAttribute(stream,4,i*4))
+ if(tint)g.setAttribute('vertexTint',tint)
+ object.geometry=g
  }
 }
 

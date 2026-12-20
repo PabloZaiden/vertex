@@ -14,13 +14,23 @@ async function run(){
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  await p.addInitScript(()=>{
  window.progress=[]
+ const create=GPUDevice.prototype.createBuffer,write=GPUQueue.prototype.writeBuffer
+ GPUDevice.prototype.createBuffer=function(d){
+ if(!d.size)throw Error("Empty GPU buffer")
+ return create.call(this,d)
+ }
+ GPUQueue.prototype.writeBuffer=function(buffer,dst,src,start=0,length){
+ const unit=src.BYTES_PER_ELEMENT||1,offset=start*unit,size=length===undefined?src.byteLength-offset:length*unit
+ if(offset<0||size<0||offset+size>src.byteLength||dst+size>buffer.size||size%4||dst%4)throw Error("Invalid GPU upload range")
+ return write.apply(this,arguments)
+ }
  let last=''
  new MutationObserver(()=>{
  const label=document.getElementById('loadStep')
  if(label&&last!==label.textContent){
  last=label.textContent
  progress.push(document.getElementById('loadProgress').value)
- console.log(last)
+ console.log(Math.round(performance.now()),last)
  }
  }).observe(document,{childList:true,subtree:true})
  })
@@ -29,7 +39,22 @@ async function run(){
  const ultra=process.argv.includes('--ultra')
  const native=ultra||process.argv.includes('--native')
  await p.goto('http://localhost:8080/index.html?explore=bay&perf=1'+(towers?'&start=towers':'')+(balanced?'&quality=balanced':ultra?'&quality=ultra':native?'&quality=native':''))
- await p.waitForFunction(()=>loading.hidden||loadStep.textContent.includes('Retry'))
+ async function ready(){
+ await p.waitForFunction(()=>loading.hidden||loadStep.textContent.includes('Retry')||loadStep.textContent.startsWith('WebGPU ·'))
+ assert.ok(await p.locator('#loading').isHidden(),await p.locator('#loadStep').textContent())
+ }
+ await ready()
+ if(process.argv.includes('--repeat')){
+ const cold=await p.evaluate(()=>vertexBayDevice.stats)
+ assert.equal(cold.terrain,'generated')
+ await p.reload()
+ await ready()
+ const warm=await p.evaluate(()=>vertexBayDevice.stats)
+ assert.equal(warm.terrain,'cached')
+ assert.equal(warm.late,0)
+ assert.equal(warm.pipelines,cold.pipelines)
+ console.log('Terrain cache verified',warm)
+ }
  assert.ok(await p.locator('#loading').isHidden(),errors.join(' '))
  const values=await p.evaluate(()=>progress)
  assert.equal(values.at(-1),100)
