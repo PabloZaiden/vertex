@@ -1,3 +1,4 @@
+import {initialQuality} from './quality.mjs'
 import {effects,particles} from './effects.js'
 import {shareLayouts,compiler,localBindings} from './prepare.js'
 import {monitor} from './diagnostics.js'
@@ -28,11 +29,14 @@ async function start(){
  const url=new URL(location.href)
 
  // Resolve the allocation budget before the first device or canvas is created.
- let lowMemory=url.searchParams.get('quality')==='lite'
+ const requested=url.searchParams.get('quality')
+ let saved
  try{
- if(!url.searchParams.has('quality'))lowMemory=localStorage.vertexLite==='1'
- if(lowMemory)localStorage.vertexLite='1'
+ saved=localStorage.vertexLite
+ if(requested==='lite')localStorage.vertexLite='1'
  }catch{}
+ const profile=initialQuality(requested,saved,navigator)
+ const lowMemory=profile!=='standard'
  url.searchParams.delete('isolate')
  history.replaceState(null,'',url)
  await stage('Initializing WebGPU',20)
@@ -73,13 +77,13 @@ async function start(){
  function createView(scene,screen){
  const ocean=oceanPass(screen)
  const target=new G.RenderTarget(1,1,{type:G.HalfFloatType,samples:ultra?4:0,
- generateMipmaps:ultra||balanced,minFilter:ultra||balanced?G.LinearMipmapLinearFilter:G.LinearFilter,
+ generateMipmaps:!lowMemory&&(ultra||balanced),minFilter:!lowMemory&&(ultra||balanced)?G.LinearMipmapLinearFilter:G.LinearFilter,
  depthTexture:new G.DepthTexture(1,1)})
  const color=texture(target.texture),depth=texture(target.depthTexture)
  const inv=uniform(new G.Matrix4()),basis=uniform(new G.Matrix3()),eye=uniform(new G.Vector3())
  const output=new G.NodeMaterial()
  output.depthTest=output.depthWrite=false
- output.fragmentNode=resolveWater(ultra,balanced)(screenUV,color,sampler(color),depth,inv,basis,eye,ocean.sky,sampler(ocean.sky),ocean.wind,sampler(ocean.wind),ocean.time)
+ output.fragmentNode=resolveWater(ultra,balanced,lowMemory)(screenUV,color,sampler(color),depth,inv,basis,eye,ocean.sky,sampler(ocean.sky),ocean.wind,sampler(ocean.wind),ocean.time)
  const quad=new G.QuadMesh(output),size=new G.Vector2()
  function bind(scale){
  r.getDrawingBufferSize(size)
@@ -110,7 +114,7 @@ async function start(){
  // and water still sample the original panorama through oceanPass.
  const source=scene.environment
  const canvas=document.createElement('canvas')
- canvas.width=512
+ canvas.width=384
  canvas.height=Math.round(canvas.width*source.image.height/source.image.width)
  canvas.getContext('2d').drawImage(source.image,0,0,canvas.width,canvas.height)
  const lighting=new G.CanvasTexture(canvas)
@@ -169,6 +173,7 @@ async function start(){
  viewport.set(0,0,8,8)
  scene.onBeforeRender=()=>{}
  scene.traverse(o=>{
+ if(lowMemory)o.castShadow=false
  if(o.isLight&&o.castShadow)shadows.push(o.shadow)
  saved.push([o,o.visible,o.frustumCulled,o.count,o.boundingSphere,o.layers.mask])
  if(o.material){draws.push(o);o.layers.mask=0}
@@ -181,7 +186,7 @@ async function start(){
  // draws, with progress inside a batch coming from device promises.
  // Allocate the shadow attachment before the compiled materials bind it.
  await stage('Preparing shadow maps',41)
- const receiver=draws.find(o=>o.receiveShadow)
+ const receiver=!lowMemory&&draws.find(o=>o.receiveShadow)
  // A receiver triggers the shadow pass. Keep one present even in
  // batches of casters only, and invalidate the mobile shadow cache.
  function prepareShadows(){
@@ -238,7 +243,7 @@ async function start(){
  if(failed)throw Error('Rendering failed')
  jobs.beginFlight()
  }
- globalThis.vertexBayDevice={lowMemory,nativeResolution,ultra,balanced,renderer:r,probe,setDebug,createView,load,fail,stats}
+ globalThis.vertexBayDevice={autoLite:profile==='auto-lite',lowMemory,nativeResolution,ultra,balanced,renderer:r,probe,setDebug,createView,load,fail,stats}
  await stage('Building flight scene',26)
  require('../game.js')
 

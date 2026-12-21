@@ -130,7 +130,7 @@ const lens=(samples,balanced)=>`
  color+=strength[k]*max(vec3f(0.),spread*.25-.28);
  }
 `
-export function resolveWater(ultra,balanced=false){
+export function resolveWater(ultra,balanced=false,lite=false){
  const steps=ultra?32:balanced?16:12
  return wgslFn(`
 fn resolveBay(v:vec2f,image:texture_2d<f32>,linearSampler:sampler,zMap:${ultra?"texture_depth_multisampled_2d":"texture_depth_2d"},inv:mat4x4f,basis:mat3x3f,eye:vec3f,sky:texture_2d<f32>,skyS:sampler,wind:texture_2d<f32>,windS:sampler,t:f32)->vec4f{
@@ -147,6 +147,7 @@ fn resolveBay(v:vec2f,image:texture_2d<f32>,linearSampler:sampler,zMap:${ultra?"
  let dir=normalize(basis*p);
  let r=normalize(vec3f(dir.x,abs(dir.y),dir.z)+vec3f(.026*ripple.x,.064*ripple.y,0.)*(.32+min(1.,65./length(p))));
  var reflected=horizon(r,t,sky,skyS);
+ ${lite?"":`
  let ray=transpose(basis)*r;
  let q=p+ray*min(3500.,-.95*p.z/max(.00001,ray.z));
  let segment=.5+vec2f(-.5,.5)*q.xy/(q.z*vec2f(inv[0].x,inv[1].y))-uv;
@@ -172,9 +173,10 @@ fn resolveBay(v:vec2f,image:texture_2d<f32>,linearSampler:sampler,zMap:${ultra?"
  }
  lo=f32(i)/${steps}.;
  }
+ `}
  color+=reflected*(1.-source.a);
  }
- ${ultra||balanced?lens(ultra?24:8,balanced):""}
+ ${!lite&&(ultra||balanced)?lens(ultra?24:8,balanced):""}
  let light=dot(color,vec3f(.2126,.7152,.0722));
  let grade=mix(vec3f(light),color,.91)*mix(vec3f(.94,1.,1.045),vec3f(1.04,1.,.955),smoothstep(.06,.72,light));
  return vec4f(grade*(1.07-.58*dot(v-.5,v-.5)),1.);

@@ -28,12 +28,13 @@ export function skyAndSea(scene,panorama,grain,pos,mobile){
  }))
  dome.frustumCulled=false;dome.renderOrder=-100;scene.add(dome)
  const uniforms={clock:time,grain:{value:grain},wind:{value:windMap()},pilot:{value:pos},heading:{value:new T.Vector2()},power:{value:0}}
- const geo=new T.PlaneGeometry(2,2,320,320),attr=geo.attributes.position
+ const segments=globalThis.vertexBayDevice?.lowMemory?112:320
+ const geo=new T.PlaneGeometry(2,2,segments,segments),attr=geo.attributes.position
  // Exponential spacing keeps wave crests resolved beyond the aircraft.
  const warp=v=>12*Math.sinh(v*6.77)
  for(let i=0;i<attr.count;i++){
  const x=attr.getX(i),y=attr.getY(i)
- geo.attributes.uv.setX(i,12*6.77/160*Math.cosh(6.77*Math.max(Math.abs(x),Math.abs(y))))
+ geo.attributes.uv.setX(i,24*6.77/segments*Math.cosh(6.77*Math.max(Math.abs(x),Math.abs(y))))
  attr.setXY(i,warp(x),warp(y))
  }
  const water=new T.Mesh(geo,new T.ShaderMaterial({uniforms}))

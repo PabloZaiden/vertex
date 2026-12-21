@@ -1,3 +1,4 @@
+import {textureBudget} from './gpu/textureBudget.js'
 
 
 
@@ -21,15 +22,15 @@ import {blackTide} from './blackTide.js'
 export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer,release,controls}){
  const scene=new T.Scene(),lens=new T.PerspectiveCamera(59,1,.28,9000)
  const finishes=architecturalMaterials()
- const sky=new T.TextureLoader().load(skyURL)
- const basalt=new T.TextureLoader().load(rockURL)
+ const sky=new T.TextureLoader().load(skyURL,textureBudget(1280))
+ const basalt=new T.TextureLoader().load(rockURL,textureBudget())
  sky.colorSpace=T.SRGBColorSpace;sky.wrapS=T.ClampToEdgeWrapping
  sky.mapping=T.EquirectangularReflectionMapping
  scene.environment=sky;scene.environmentIntensity=.55
  scene.environmentRotation.y=-.55
  scene.fog=new T.FogExp2(0x84919c,.00041)
  const light=new T.DirectionalLight(0xffd49a,5.4)
- light.castShadow=true
+ light.castShadow=!globalThis.vertexBayDevice.lowMemory
  // Avoid a 16 megapixel depth pass on memory-constrained touch devices.
  const mobile=matchMedia('(pointer: coarse)').matches
  const land=mobile?new T.Group():scene
@@ -42,7 +43,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  const resolution=balanced?balancedResolution():bayResolution()
  let scale=1
  function timing(ms){
- if((mobile||balanced)&&!nativeResolution)scale=resolution(ms,renderer.getPixelRatio())
+ if(!globalThis.vertexBayDevice.lowMemory&&(mobile||balanced)&&!nativeResolution)scale=resolution(ms,renderer.getPixelRatio())
  }
  const mobileShadows=mobile&&!ultra
  const shadowSize=globalThis.vertexBayDevice.lowMemory?1024:mobileShadows?1792:4096,radius=mobileShadows?98:140

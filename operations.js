@@ -12,7 +12,9 @@ export function operations(api){
  const lite=$('lite')
  const initialLite=globalThis.vertexBayDevice.lowMemory
  lite.checked=initialLite
+ if(globalThis.vertexBayDevice.autoLite)$('liteLabel').textContent='Lite (auto)'
  lite.onchange=()=>{
+ $('liteLabel').textContent='Lite'
  try{localStorage.vertexLite=lite.checked?'1':'0'}catch{}
  const url=new URL(location.href)
  url.searchParams.set('quality',lite.checked?'lite':'balanced')

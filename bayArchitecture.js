@@ -588,7 +588,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  const slim=new T.CylinderGeometry(.5,.5,1,4,1,true)
  const simpleLeaves=new T.IcosahedronGeometry(.88,0)
  const green=new T.MeshStandardMaterial({color:0x98a35b,roughness:1})
- const cell=160
+ const cell=globalThis.vertexBayDevice?.lowMemory?280:160
  for(const {geo,lit,items:all} of batches.values()){
  const material=lit?new T.MeshBasicMaterial():assigned.get(geo)||finishes.metal
  const cells=new Map()

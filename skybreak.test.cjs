@@ -122,8 +122,8 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  setCruise(0)
  if(Number(document.getElementById('throttle').value)!==(mode===0?35:0))throw Error('Throttle minimum')
  }
- const pull=document.getElementById('pullFree')
- pull.click()
+ const pull=document.getElementById('invertY')
+ document.getElementById('invertY').click()
  reset();orbit.unlock();setCruise(130);stick(0,1);step(8)
  if(api.pitch()<=0)throw Error('Touch forward should climb with inversion off')
  release();pull.click()

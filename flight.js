@@ -315,7 +315,7 @@ export function flightCamera(renderer,asphalt){
  }
 
  draw.scale=1
- draw.timing=ms=>{draw.scale=adjust(ms,renderer.getPixelRatio())}
+ draw.timing=ms=>{draw.scale=globalThis.vertexBayDevice?.lowMemory?1:adjust(ms,renderer.getPixelRatio())}
  draw.bind=()=>{
  renderer.getDrawingBufferSize(size).multiplyScalar(draw.scale).round()
  target.setSize(size.x,size.y)

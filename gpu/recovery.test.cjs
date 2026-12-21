@@ -20,7 +20,7 @@ const assert=require('node:assert/strict')
  const {width,height}=vertexBayDevice.renderer.domElement
  return width*height
  })
- assert.ok(pixels>1200000&&pixels<=1250000)
+ assert.ok(pixels>500000&&pixels<=520000)
  await page.tap('#fullGame')
  await page.waitForSelector('#hud')
  console.log('Device loss, recovery and flight verified',pixels)

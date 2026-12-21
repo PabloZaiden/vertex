@@ -118,7 +118,7 @@ async function run(){
  return {passes,changes,moved:start.distanceTo(eye.position)}
  })
  console.log('Shadow checks',check)
- assert.ok(check.passes>=2&&check.changes===0&&check.moved===0)
+ assert.ok((lite?check.passes===0:check.passes>=2)&&check.changes===0&&check.moved===0)
  await p.evaluate(()=>document.getElementById('touch').click())
  const capture=async name=>{
  if(process.env.BAY_CAPTURE)await p.screenshot({path:process.env.BAY_CAPTURE+name+'.png',scale:'css'})

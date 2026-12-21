@@ -1,3 +1,4 @@
+import {textureBudget} from './gpu/textureBudget.js'
 import {hudText,hudHidden} from './hudValues.js'
 import {capital} from './capital.js'
 import {squadron} from './squadron.js'
@@ -34,7 +35,7 @@ function resize(){
  const w=app.clientWidth,h=app.clientHeight
  if(!w||!h)return
  // Bound the canvas and all dependent HDR/depth targets before allocation.
- const budget=nativeBay.lowMemory?Math.sqrt(1250000/(w*h)):Infinity
+ const budget=nativeBay.lowMemory?Math.sqrt(520000/(w*h)):Infinity
  const ratio=nativeBay?.nativeResolution?Math.min(budget,devicePixelRatio,r.backend.device.limits.maxTextureDimension2D/Math.max(w,h)):Math.min(2.25,Math.max(1.35,devicePixelRatio),Math.sqrt(2250000/(w*h)))
  if(lastWidth===w&&lastHeight===h&&lastRatio===ratio)return
  lastWidth=w;lastHeight=h;lastRatio=ratio
@@ -54,7 +55,7 @@ import {architecture} from './elevation.js'
 import slab from './assets/concrete_floor_01.webp'
 import pavement from './assets/asphalt_02.webp'
 function surface(url){
- const map=new T.TextureLoader().load(url)
+ const map=new T.TextureLoader().load(url,textureBudget())
  map.wrapS=map.wrapT=T.RepeatWrapping
  map.anisotropy=4
  return map
@@ -64,10 +65,10 @@ const patina=surface(coating)
 const cement=surface(slab),asphalt=surface(pavement)
 const environment=new URLSearchParams(location.search).get('explore')==='bay'?null:atmosphere(r,scene)
 scene.add(new T.HemisphereLight(0xcadbf5,0x405168,.38))
-r.shadowMap.enabled=true
+r.shadowMap.enabled=!nativeBay.lowMemory
 r.shadowMap.type=T.PCFShadowMap
 const sun=new T.DirectionalLight(0xffca88,4.8);sun.position.set(3,2,-10);scene.add(sun,sun.target)
-sun.castShadow=true
+sun.castShadow=!nativeBay.lowMemory
 Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:.5,far:124})
 sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.00024;sun.shadow.normalBias=.022
@@ -540,9 +541,10 @@ function audioStart(){
  try{sound??=new AudioContext();sound.resume();engine??=turbine(sound)}catch{}
 }
 function cue(name,side){engine?.cue(name,side)}
-for(const id of ['invX','invY','sense','swap','pullFocus','pullFree','useGyro']){
+for(const id of ['invX','invY','sense','swap','useGyro']){
  const el=$(id)
- try{let value=localStorage.getItem(id);if(value!==null){if(id==='sense')el.value=value;else el.checked=value==='true'}}catch{}
+ try{let value=localStorage.getItem(id)
+ if(value!==null){if(id==='sense')el.value=value;else el.checked=value==='true'}}catch{}
  el.oninput=()=>{try{localStorage.setItem(id,id==='sense'?el.value:el.checked)}catch{};read()}
 }
 function read(){
@@ -788,10 +790,13 @@ const dischargeFX=discharge(weapons)
 let kick=0
 const missiles=comets({scene:weapons,glow,foes,blocked,hitEnemy,burst,strike:(b,p)=>bay.active?bay.hit(b,p,5):city.strike(b,p),impactFX:dischargeFX.impact})
 let buildingAim=null,bank=0
-const pullFocus=$('pullFocus'),pullFree=$('pullFree')
-function pitchSign(){
- return (orbit.pinned?pullFocus:pullFree).checked?-1:1
-}
+const invertY=$('invertY')
+try{
+ const saved=localStorage.getItem('invertY')??localStorage.getItem('touchFree')??localStorage.getItem('pullFree')
+ if(saved!==null)invertY.checked=saved==='true'
+}catch{}
+invertY.onchange=()=>{try{localStorage.setItem('invertY',invertY.checked)}catch{}}
+function pitchSign(){return invertY.checked?-1:1}
 const orbit=makeOrbit($('hud'),(x,y)=>{
  let closest=null,best=44
  for(const f of foes){

@@ -30,20 +30,26 @@ const {launch}=require('./harness.cjs')
  }
  }
  })
- await page.goto('http://localhost:8080/?explore=bay&quality=lite&free=1')
+ const city=process.argv.includes('--city')
+ await page.goto('http://localhost:8080/?quality=lite&'+(city?'practice=flight':'explore=bay&free=1'))
  await page.waitForFunction(()=>loading.hidden||loadStep.textContent.startsWith('WebGPU ·'),null,{timeout:160000})
  assert.ok(await page.isHidden('#loading'),await page.textContent('#loadStep'))
  const totals=await page.evaluate(()=>allocations())
  console.log('Cumulative allocations at Ready',totals)
- assert.ok(totals.count<12000&&totals.textures<140*1048576)
- await page.tap('#explore')
+ assert.ok(totals.count<8000&&totals.textures<85*1048576)
+ await page.tap(city?'#fullGame':'#explore')
  await page.waitForSelector('#hud')
+ if(process.argv.includes('--flight')){
+ await page.waitForTimeout(65000)
+ console.log('After 65s',await page.evaluate(()=>[allocations(),document.querySelector('#score').textContent]))
+ await page.screenshot({path:city?'/tmp/lite-city.png':'/tmp/lite-bay.png',scale:'css'})
+ }
  await page.evaluate(async()=>{
  await new Promise(requestAnimationFrame)
  await vertexBayDevice.renderer.backend.device.queue.onSubmittedWorkDone()
  })
  assert.ok(await page.isHidden('#loading'))
  assert.equal(await page.evaluate(()=>vertexBayDevice.stats.late),0)
- console.log('Bay Lite flight OK')
+ console.log(city?'Skybreak':'Bay','Lite flight OK')
  }finally{await browser.close()}
 })()

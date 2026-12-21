@@ -1,5 +1,17 @@
 # Continuidad de Vertex
 
+## 2026-12-21 · Inversión táctil y Lite automático
+
+Invert Y-axis unifica el stick táctil, el mando y W/S. Al migrar se prioriza el ajuste táctil anterior. Hover, caminar, cámara y gyro conservan sus ejes. Lite automático se decide antes de crear WebGPU. Los enlaces con calidad explícita y la elección manual prevalecen. La detección es heurística y usa memoria y procesadores lógicos declarados, con umbral propio para iPad. Si faltan señales, sigue Balanced.
+
+Pruebas con Skybreak, selección de calidad y preferencias en Chromium simulando un iPad. Confirmar en el equipo físico qué perfil sugiere en una sesión sin preferencias.
+
+## 2026-12-21 · Lite para vuelo sostenido
+
+Lite limita el 3D a 520.000 píxeles sin reescalar durante el vuelo, reduce texturas y elimina sombras dinámicas. Bay conserva oleaje y cielo reflejado, sin trazado de reflejos en pantalla, oclusión ambiental ni bloom de la bahía. Simplifica árboles, terreno, agua y detalle lejano. Skybreak reduce el mapa de entorno. Balanced conserva sus ajustes.
+
+Build, preparación GPU, sombras, Black Tide completo con `node raid.test.cjs --lite` y 65 segundos reales por nivel en Chromium con SwiftShader mediante `node gpu/memory.test.cjs --flight` y la variante `--city`. En Bay, 6.391 buffers y 43 MiB estimados en texturas. En Skybreak, 3.380 y 57 MiB. Sin nuevas asignaciones observadas entre Ready y el muestreo final. Esto no mide memoria residente ni reproduce la velocidad real de un iPad. Verificar un vuelo largo en el dispositivo afectado.
+
 ## 2026-12-20 · Bay Lite y pérdida de dispositivo en la última transferencia
 
 El iPad informó dispositivo destruido sin motivo al subir 3552/3580 en Lite. En Bay sin enemigos con viewport 1080×724 y DPR 2, Chromium mostró más de 17 mil buffers antes del último lote. Lite ahora agrupa sectores de árboles y rocas al doble de lado y calcula la iluminación ambiental con una copia de 512 px de ancho. El panorama visible y el del agua siguen a resolución original. Puede cambiar la nitidez de los reflejos en materiales y la distancia de transición entre niveles de detalle.

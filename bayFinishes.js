@@ -1,10 +1,11 @@
+import {textureBudget} from './gpu/textureBudget.js'
 import * as T from 'three'
 import surfaces from './assets/bay-surfaces.webp'
 import offices from './assets/bay-offices.webp'
 
 export function architecturalMaterials(){
  const loader=new T.TextureLoader()
- const atlas=loader.load(surfaces),windows=loader.load(offices)
+ const atlas=loader.load(surfaces,textureBudget()),windows=loader.load(offices,textureBudget(768))
  atlas.anisotropy=windows.anisotropy=8
  windows.colorSpace=T.SRGBColorSpace
  // Project in metres, including on non-uniformly scaled instances and GLB modules.

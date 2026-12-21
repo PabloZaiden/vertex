@@ -4,7 +4,7 @@ export function mount(){
  $('title').insertAdjacentHTML('afterend',`<div id="modes">
  <div id="playType" role="group" aria-label="Play type">
  <button id="explore">Bay</button><button id="fullGame" data-mode="sky">Skybreak</button></div>
- <div id="choices"><label><input id="freeFlight" type="checkbox"> Free flight</label><label><input id="lite" type="checkbox"> Lite</label><label><input id="debug" type="checkbox"> Debug</label><label id="gyroChoice"><input id="useGyro" type="checkbox"> Gyro</label></div>
+ <div id="choices"><label><input id="freeFlight" type="checkbox"> Free flight</label><label><input id="lite" type="checkbox"> <span id="liteLabel">Lite</span></label><label><input id="debug" type="checkbox"> Debug</label><label id="gyroChoice"><input id="useGyro" type="checkbox"> Gyro</label></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
  <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button><button data-drill="squad">Squad</button><button data-drill="capital">Vesper</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`
@@ -76,11 +76,8 @@ export function mount(){
  #menu #record{margin:11px 0 0;color:#ffca86;font:700 10px monospace;letter-spacing:1px}
  #menu #info{font-size:13px;line-height:1.45;max-width:min(46vw,385px);margin:5px 0 14px;min-height:38px}
  #menu #tip{max-width:46vw;margin-top:9px}
- #pitchOptions{display:flex;align-items:center;gap:4px;color:#d4e8f6;font-size:11px;margin-top:6px}
- #pitchOptions span{margin-right:4px}
- #pitchOptions label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 7px;margin:0;cursor:pointer;font-size:11px}
- #pitchOptions input{margin:0;width:15px;height:15px}
- #pitchOptions label:has(:checked){color:var(--ice)}
+ #pitchOptions{display:flex;align-items:center;gap:6px;min-height:32px;color:#d4e8f6;font-size:13px;margin:0;cursor:pointer}
+ #pitchOptions input{margin:0;width:16px;height:16px;accent-color:var(--ice)}
  #modes{width:min(100%,376px);flex:none}
  #modes>div{display:flex;gap:3px;border-radius:10px;background:#050f1eca;border:1px solid #c1e3fa38;padding:3px}
  #modes #playType{margin-bottom:4px;background:transparent;border:0;padding:0}
@@ -122,7 +119,6 @@ export function mount(){
  @media(max-height:360px){
  #menu #info{font-size:11px;line-height:1.35;margin:4px 0 9px;min-height:29px}
  #menu #tip{font-size:10px;margin-top:0}
- #pitchOptions{margin-top:0}
  #menu #record{margin-top:6px}
  #menu button:not([data-full]){padding:8px 10px}
  }

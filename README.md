@@ -75,7 +75,7 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 
 Choose **Bay** for Black Tide or **Skybreak** for city combat. Check **Free flight** before choosing either level to fly without enemies. Weapons remain available in both levels. The pause menu lets you resume the current mode or switch to a new run.
 
-Check **Lite** before choosing a level to reduce graphics memory usage. If the device disconnects before the menu opens, use [Start in Lite](https://pablozaiden.github.io/vertex/?quality=lite) or **Retry with lower memory**. Uncheck Lite and choose a level to switch back to Balanced. Graphics changes reload the selected level.
+On first launch, **Lite (auto)** indicates that browser memory or CPU hints triggered a lighter preset. You can override it by toggling Lite. Check **Lite** before choosing a level to reduce graphics memory usage. Lite limits 3D rendering to 520,000 pixels, uses smaller textures and disables dynamic shadows. Bay also uses simpler scenery, sky reflections on water and reduced post-processing. The interface stays at screen resolution. If the device disconnects before the menu opens, use [Start in Lite](https://pablozaiden.github.io/vertex/?quality=lite) or **Retry with lower memory**. Uncheck Lite and choose a level to switch back to Balanced. Graphics changes reload the selected level.
 
 The browser remembers Lite, Free flight, Debug, Gyro, tilt settings, camera distance and flight pitch preferences on this device when local storage is available. Explicit level links can override the saved flight mode.
 
@@ -91,7 +91,7 @@ In Flight, tap **Land** to descend or **Abort** to pull up. On foot, push forwar
 
 Tap the speed readout to brake. In Hybrid and Robot, hover works like walking in the air. Push up to advance, pull back to reverse and steer left or right to turn. Altitude stays level. Return the stick to neutral to stop. Use the throttle to fly again.
 
-By default in powered flight, pull the touch stick down to climb and push up to dive in all three forms. Release to hold your heading and pitch. Dragging the camera keeps its normal axes. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. Under **Invert flight Y · Touch, pad & keys**, toggle **Focus** and **No focus** separately in the start or pause menu. Uncheck both to push up to climb on touch, gamepad and keyboard. The browser remembers both settings. With a gamepad, push up to move forward. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** under **Tilt settings** in the menu.
+By default in powered flight, pull the touch stick down to climb and push up to dive in all three forms. Release to hold your heading and pitch. Dragging the camera keeps its normal axes. Small movements give finer control. On a gamepad, by default, pull the left stick down to climb and push up to dive. On a keyboard, S climbs and W dives in flight. In the start or pause menu, uncheck **Invert Y-axis** to push up to climb. The setting is shared by touch, gamepad and keyboard and saved on this device. With a gamepad, push up to move forward. On foot, the stick and W/S move forward and back. Tilt uses **Invert pitch** under **Tilt settings** in the menu.
 
 Drag to look around while flying with the left stick or tilt. Drag up to look up. Camera controls keep their normal axes regardless of flight preferences. The camera stays on a focused enemy until you release focus. Tap an enemy to lock on.
 

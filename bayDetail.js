@@ -24,7 +24,7 @@ export function detailLevels(scene,land){
  }
  function select(camera){
  eye.setFromMatrixPosition(camera.matrixWorld)
- const scale=2/Math.abs(camera.projectionMatrix.elements[5])
+ const scale=(globalThis.vertexBayDevice?.lowMemory?4:2)/Math.abs(camera.projectionMatrix.elements[5])
  for(const item of list){
  const {sphere,levels,cutoffs,draws}=item
  let mesh=item.mesh

@@ -29,7 +29,7 @@ export function atmosphere(renderer,scene){
  }`})
  const sphere=new T.Mesh(new T.SphereGeometry(10,32,16),material)
  dome.add(sphere)
- const env=new CubeRenderTarget(512,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const env=new CubeRenderTarget(globalThis.vertexBayDevice?.lowMemory?128:512,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const camera=new T.CubeCamera(.1,20,env)
 
  scene.environment=env.texture

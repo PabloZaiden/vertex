@@ -76,7 +76,7 @@ export function terrain(scene,basalt,rand,detail,baked){
  }
  geo.setAttribute('color',colors)
  basalt.wrapS=basalt.wrapT=T.MirroredRepeatWrapping
- basalt.anisotropy=8
+ basalt.anisotropy=globalThis.vertexBayDevice?.lowMemory?1:8
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97})
  mat.onBeforeCompile=s=>{
  s.uniforms.rock={value:basalt}
@@ -96,13 +96,15 @@ export function terrain(scene,basalt,rand,detail,baked){
  }
  // Copy border normals from the continuous surface. Closed water
  // covers every triangle below the minimum wave trough.
+ const lite=globalThis.vertexBayDevice?.lowMemory
  const span=72
  for(let z=0;z<504;z+=span)for(let x=0;x<504;x+=span){
  const tile=new T.BufferGeometry(),indices=[],bounds=new T.Box3(),v=new T.Vector3()
- for(let j=z;j<z+span;j++)for(let i=x;i<x+span;i++){
- const a=j*505+i,b=a+505
- if(Math.max(p.getY(a),p.getY(a+1),p.getY(b),p.getY(b+1))< -1)continue
- indices.push(a,b,a+1,b,b+1,a+1)
+ const step=lite?2:1
+ for(let j=z;j<z+span;j+=step)for(let i=x;i<x+span;i+=step){
+ const a=j*505+i,b=a+505*step
+ if(Math.max(p.getY(a),p.getY(a+step),p.getY(b),p.getY(b+step))< -1)continue
+ indices.push(a,b,a+step,b,b+step,a+step)
  }
  if(!indices.length)continue
  // Keep indices local and 16-bit even in the outermost sectors.
@@ -187,9 +189,14 @@ export function terrain(scene,basalt,rand,detail,baked){
  ctx.lineTo(64-w,240*t+12);ctx.lineTo(64,230*t+8);ctx.lineTo(64+w,248*t+8);ctx.fill()
  }
  const distant=new T.MeshBasicMaterial({map:new T.CanvasTexture(silhouette),side:T.DoubleSide,alphaTest:.35})
+ if(lite){
+ trees.geometry=far;trees.material=distant
+ districts(scene,trees,detail,[])
+ }else{
  districts(scene,trees,detail,[[1050,reduced],[1750,far,distant]])
  districts(scene,trunks,detail,[[740,null]])
- const boulder=new T.IcosahedronGeometry(1,2)
+ }
+ const boulder=new T.IcosahedronGeometry(1,lite?1:2)
  const points=boulder.attributes.position
  for(let i=0;i<points.count;i++){
  const x=points.getX(i),y=points.getY(i),z=points.getZ(i)
@@ -225,7 +232,7 @@ export function terrain(scene,basalt,rand,detail,baked){
 function districts(scene,mesh,detail,tiers,cell=192){
  // Each district owns instance buffers plus bindings per shadow and LOD.
  // Keep all placements, but group more of them on memory-limited devices.
- if(globalThis.vertexBayDevice?.lowMemory)cell*=2
+ if(globalThis.vertexBayDevice?.lowMemory)cell*=2.5
  const groups=new Map(),matrix=new T.Matrix4(),tint=new T.Color()
  for(let i=0;i<mesh.count;i++){
  mesh.getMatrixAt(i,matrix)
