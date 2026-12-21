@@ -2,8 +2,8 @@
 // preserve the fraction charged, including partially reloaded slots.
 export const forms=[
  {name:'JET',speed:270,turn:1.52,hover:0,rack:5,dodge:1.5,recovery:.78},
- {name:'HYBRID',speed:135,turn:1.21,hover:10,rack:10,dodge:1,recovery:1.48},
- {name:'ROBOT',speed:90,turn:2.04,hover:8,rack:6,dodge:1.4,recovery:.94}
+ {name:'HYBRID',speed:75,turn:1.21,hover:10,rack:10,dodge:1,recovery:1.48},
+ {name:'ROBOT',speed:180,turn:2.04,hover:8,rack:6,dodge:1.4,recovery:.94}
 ]
 export const grabCost=24,rushRange=110,rushRecovery=1.5
 export const coreCost={warp:100,nova:100,emp:75,burn:10}

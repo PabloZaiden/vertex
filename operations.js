@@ -3,7 +3,7 @@ const drills={
  capital:'Break both blue shields, then the core. Land on the striped deck in Robot.',
  squad:'Break the pincer. Hunt Eclipse to disrupt command and strike while the survivors regroup.',
  flight:'Explore without enemies. Cycle through Jet, Hybrid and Robot. Land on a street or rooftop and launch again.',
- combat:'Robot uses Rush to close in for free. Hold Grab to target a second rival, drag to aim manually and release to throw.',
+ combat:'Robot · Hold Drive to mark up to 8 fighters and release to strike. Rush is free. Grab within 42 m to throw.',
  defense:'Face waves of one, two and three missiles. Tap Anti on amber or Dodge when the diamond turns red.'
 }
 export function operations(api){
@@ -57,7 +57,7 @@ export function operations(api){
  for(const button of document.querySelectorAll('[data-drill]'))button.setAttribute('aria-pressed',button.dataset.drill===data.drill)
  $('record').textContent=data.drill?'PRACTICE   /   '+data.drill.toUpperCase():'SKYBREAK   /   TRANSFORM'
  $('info').textContent=drills[data.drill]||'Hold Missiles to mark, release to fire. Anti uses one shared missile per threat. Focus tracks within 1,200 m in any direction.'
- $('tip').textContent='G Form · F Burn/Gun · H Warp/Nova/Grab · V EMP · E Missiles/Rush · R Anti · Q Dodge'
+ $('tip').textContent='G Form · F Burn/Gun · H Warp/Nova/Drive · J Grab · V EMP · E Missiles/Rush · R Anti · Q Dodge'
  }
  function init(){
  $('objective').classList.toggle('command',data.drill==='capital')

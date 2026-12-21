@@ -5,7 +5,7 @@
   "main": "index.html",
   "scripts": {
     "start": "http-server . -a 127.0.0.1 -c-1 -d false --no-dotfiles",
-    "test": "node gpu/compile.mjs && node gpu/prepare.test.cjs && node gpu/shadow.test.cjs && node motion.test.mjs && node display.test.cjs && node encounters.test.mjs && node audio.test.cjs && node fleetDetail.test.cjs && node movement.test.cjs && node skybreak.test.cjs && node combat.test.cjs && node grapple.test.cjs && node capital.test.cjs && node bayResolution.test.mjs && node check.cjs",
+    "test": "node gpu/compile.mjs && node gpu/prepare.test.cjs && node gpu/shadow.test.cjs && node overdrive.test.cjs && node motion.test.mjs && node display.test.cjs && node encounters.test.mjs && node audio.test.cjs && node fleetDetail.test.cjs && node movement.test.cjs && node skybreak.test.cjs && node combat.test.cjs && node grapple.test.cjs && node capital.test.cjs && node bayResolution.test.mjs && node check.cjs",
     "test:raid": "node gpu/compile.mjs && node raid.test.cjs",
     "test:menu": "node gpu/compile.mjs && node menu.test.cjs",
     "test:gpu": "npm run build && node gpu/test.cjs --balanced --towers",

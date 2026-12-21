@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## 2026-12-21 · Robot y Overdrive
+
+Robot llega a 180 km/h, Hybrid a 75. En Robot aéreo, mantener Drive (X/□ o H) y soltar para encadenar hasta ocho golpes por 100 CORE. Grab sigue en touch, pasa a J y a ↓ cuando está disponible. Rush sigue gratis. Probar en /?practice=combat con CORE lleno.
+
+Build, pruebas de Overdrive con intervalos variables, Skybreak con tres blancos en Chromium, combate, Grab, interfaz y audio. Pendiente validar vibración con mando físico y ajustar velocidades y daño en el teléfono.
+
 ## 2026-12-21 · Inversión táctil y Lite automático
 
 Invert Y-axis unifica el stick táctil, el mando y W/S. Al migrar se prioriza el ajuste táctil anterior. Hover, caminar, cámara y gyro conservan sus ejes. Lite automático se decide antes de crear WebGPU. Los enlaces con calidad explícita y la elección manual prevalecen. La detección es heurística y usa memoria y procesadores lógicos declarados, con umbral propio para iPad. Si faltan señales, sigue Balanced.

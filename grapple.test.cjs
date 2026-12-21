@@ -81,10 +81,10 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await step(140)
  assert.equal(await p.evaluate(()=>api.foes.length),0,'Tap slam failed')
  await retry()
- await p.keyboard.down('h');await step(35);await p.keyboard.down('a');await step(28)
+ await p.keyboard.down('j');await step(35);await p.keyboard.down('a');await step(28)
  assert.ok(await p.evaluate(()=>api.grab.yaw>.9),'Keyboard steering')
  await p.keyboard.press('q');await step(4)
- await p.keyboard.up('h');await p.keyboard.up('a')
+ await p.keyboard.up('j');await p.keyboard.up('a')
  assert.ok(await p.evaluate(()=>!api.grab.busy&&api.foes.length===1),'Dodge did not disengage')
  await retry()
  await touch('touchStart');await step(38);await p.evaluate(()=>api.step(95,1/24))
@@ -92,7 +92,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await touch('touchEnd')
  await retry()
  await p.evaluate(()=>{
- const device={mapping:'standard',index:0,axes:[-.9,0,0,0],buttons:{2:{pressed:true}}}
+ const device={mapping:'standard',index:0,axes:[-.9,0,0,0],buttons:{13:{pressed:true}}}
  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[device]})
  for(let i=0;i<60;i++){api.pad.poll(1/60);api.step(1)}
  if(api.grab.phase!=='brace'||api.grab.yaw<.6)throw Error('Gamepad grip aim')

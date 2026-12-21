@@ -24,10 +24,11 @@ Use [city diagnostics](http://localhost:8080/?perf=1) or [bay diagnostics](http:
 | Afterburner in Jet, gun in Hybrid and Robot | Burn / Gun | A / ✕ | F |
 | Hold Warp in Jet, aim Nova in Hybrid, release to fire | Warp / Nova | X / □ | H |
 | Jam nearby enemies and break missile locks | EMP | Y / △ | V |
-| Next target | Next | D-pad down | N |
+| Next target (D-pad down prioritizes an available Grab) | Next | D-pad down | N |
 | Land, abort or launch | Land / Abort / Launch | D-pad up | L |
-| Grab in airborne Robot within 42 m, release to throw | Grab | X / □ | H |
+| Grab in airborne Robot within 42 m, release to throw | Grab | D-pad down | J |
 | Hold to lock, release to launch in Jet or Hybrid | Missiles | RB / R1 | E |
+| Hold Overdrive in airborne Robot, release to chain strikes | Drive | X / □ | H |
 | Rush one rival in airborne Robot | Rush | RB / R1 | E |
 | Cycle camera distance | Camera icon | View / Create or Share | Z |
 | Toggle auto focus | Focus | Right stick click | T |
@@ -47,8 +48,8 @@ Each diamond above your aircraft counts down a three-second threat. Tap **Anti**
 | Form | Max speed | Shared rack | Dodge window | Recovery |
 | --- | ---: | --- | ---: | ---: |
 | Jet | 270 km/h | 5 | 1.5 s | 0.78 s |
-| Hybrid | 135 km/h | 10 | 1 s | 1.48 s |
-| Robot | 90 km/h | 6 Anti only | 1.4 s | 0.94 s |
+| Hybrid | 75 km/h | 10 | 1 s | 1.48 s |
+| Robot | 180 km/h | 6 Anti only | 1.4 s | 0.94 s |
 
 Approach in **Jet**, switch to **Hybrid** for a full salvo, then switch back to escape. Hybrid turns more slowly and can hover. Hybrid and Robot both carry a gun. Six hits cost one health point. Robot keeps its faster gun even at close range. Its camera sits closest to the pilot, Hybrid uses a medium view and Jet gets the widest chase view.
 
@@ -65,6 +66,7 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 | Jet Afterburner | 10% per second | Hold Burn for up to 400 km/h with wider turns. Release to resume cruise. |
 | Jet Warp | 100% | Charging and slow motion start on press. Release before 0.5 seconds to cancel for free. With Auto Focus tracking, tap either side of the view, slide across Warp or flick either stick left or right (A/D on keyboard) to cycle targets. Release to dash toward the selected position at 1,200 km/h for 1.5 seconds. Without a tracked Auto Focus target, steer manually. Break locks and sweep a 7.3 m radius around the flight path. The blue-violet wake marks the pass. Each enemy or module can take one hit per pass. Destructible towers caught by the wake collapse. |
 | Hybrid Nova | 100% | Hold to preview a 100 m blast around a visible target within 220 m. Red means you are in range of your own blast. Release to launch. Damage falls with distance. |
+| Robot Overdrive | 100% | Hold Drive to mark up to eight visible mobile enemies within 240 m. Time slows for the first two seconds. Release to strike each marked enemy once for 24 damage. Cover breaks the route. Releasing without a lock costs nothing. |
 | Robot Rush | 0% | Close in and hit one rival. |
 | Robot Grab | 24% | Slam, throw manually or hold for an assisted throw. |
 | EMP in any form | 75% | Within 120 m, silence enemy weapons and slow enemies to one third speed for five seconds. Incoming missiles caught in the pulse lose their lock. |

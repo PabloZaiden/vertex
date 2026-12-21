@@ -164,7 +164,7 @@ export function turbine(ctx){
  layer.targetPitch=pitch
  }
  }
- function update(running,speed,turn,grip,boost=0,charge=0){
+ function update(running,speed,turn,grip,boost=0,charge=0,tension=0){
  const now=ctx.currentTime
  if(muted===running){
  muted=!running
@@ -173,7 +173,7 @@ export function turbine(ctx){
  }
  if(!running){gripping=false;drive(field,0,.68,.012,now);drive(strain,0,.69,.012,now);return}
  const v=Math.min(1,Math.max(0,speed/62))
- const drag=charge?.56+.44*charge:0
+ const drag=tension?.9*tension:charge?.56+.44*charge:0
  const held=grip?.phase==='brace'||grip?.phase==='drive'
  const load=held?grip.charge:0
  if(gripping&&!held&&grip?.phase==='idle')play('vent',.14,1.18)
@@ -181,7 +181,7 @@ export function turbine(ctx){
  drive(field,charge? .17+.46*charge:0,.68+.68*charge,.048,now)
  drive(wind,(.012+.147*v+.058*boost+.028*Math.abs(turn))*(1-.83*drag),(.56+.58*v)*(1-.77*drag),.066,now)
  drive(core,.033+.16*v+.09*boost,(.63+.68*v+.12*boost)*(1-.76*drag),.085,now)
- drive(strain,held?.072+.138*load:0,.69+.62*load,held?.048:.021,now)
+ drive(strain,tension?.09+.25*tension:held?.072+.138*load:0,tension?.48+1.34*tension:.69+.62*load,held?.048:.021,now)
  }
  // Each group leaves a short direct transient followed by a receding tail.
  // With twenty launches the last group still starts in the final 110 ms.
@@ -263,6 +263,8 @@ export function turbine(ctx){
  case 'roll':play('swipe',.52,.72,side*.6);break
  case 'return':play(choose('latch'),.45,1.38);play('drive',.48,1.33,side,.065);break
  case 'novaBlast':play('pressure',.92,.66);play('rubble',.69,.67,.2,.15);play('ignition',.54,.59,-.28,.08);break
+ case 'ignite':play('pressure',.78,.87);play('drive',.64,1.55,0,.06);break
+ case 'smash':play('ignition',.56,.78+side*.045);play('pressure',.48,.94+side*.06);break
  case 'spool':{
  const drop=play('slide',.56,1.28,0,0,2400)
  if(drop){

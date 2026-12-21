@@ -340,8 +340,8 @@ export function skybreak(api){
  function formButtons(){
  const {mode}=state
  $('fire').lastChild.textContent=mode===0?'BURN':'GUN'
- $('special').hidden=mode===2
- $('special').textContent=mode===0?'WARP':'NOVA'
+ $('special').hidden=false
+ $('special').textContent=['WARP','NOVA','DRIVE'][mode]
  $('scan').textContent=forms[(mode+1)%3].name
  $('prevForm').textContent=forms[(mode+2)%3].name
  $('hitText').textContent=mode===2?'RUSH':'MISSILES'
@@ -601,13 +601,13 @@ export function skybreak(api){
  hudText($('novaCharge'),String(state.ammo))
  $('nova').style.setProperty('--energy',100*state.ammo/capacity+'%')
  $('nova').classList.toggle('charged',state.ammo>0)
- const status=Math.floor(api.energy.value+1e-8)+'% CORE · '+(state.mode===2?'ROBOT  ·  '+(api.canRush()?(locks.length?'RUSH LOCK':'RUSH READY'):api.rushCooldown()>0?'RUSH '+api.rushCooldown().toFixed(1)+' s':'RUSH WAIT'):state.form.name+' '+state.ammo+'/'+capacity+' · '+locks.length+' LOCKED')
+ const status=Math.floor(api.energy.value+1e-8)+'% CORE · '+(api.driveStatus()||(state.mode===2?'ROBOT  ·  '+(api.canRush()?(locks.length?'RUSH LOCK':'RUSH READY'):api.rushCooldown()>0?'RUSH '+api.rushCooldown().toFixed(1)+' s':'RUSH WAIT'):state.form.name+' '+state.ammo+'/'+capacity+' · '+locks.length+' LOCKED'))
  if($('skyStatus').textContent!==status)$('skyStatus').textContent=status
  $('skyStatus').style.setProperty('--charge',api.energy.value+'%')
  $('skyStatus').style.setProperty('--reload',(state.ammo===capacity?100:state.reload/reloadInterval*100)+'%')
  if($('app').classList.contains('usingPad')){
  const text='← '+$('prevForm').textContent+' · '+$('scan').textContent+' →   RB / R1 '+$('hitText').textContent+'   A / ✕ '+(state.mode?'GUN':'BURN')+
- '\nLB ANTI '+state.ammo+' · B / ○ DODGE · X / □ '+['WARP','NOVA','GRAB'][state.mode]+' · Y / △ EMP'
+ '\nLB ANTI '+state.ammo+' · B / ○ DODGE · X / □ '+['WARP','NOVA',$('grab').hidden?'DRIVE':'DRIVE · ↓ GRAB'][state.mode]+' · Y / △ EMP'
  if($('padReadout').textContent!==text)$('padReadout').textContent=text
  }
  }

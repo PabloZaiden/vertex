@@ -170,7 +170,7 @@ function blockedAll(p,q,padding=0,contact=null){
  run(45,7)
  const speed=$('throttle').valueAsNumber
  run(5)
- check(speed===135&&$('throttle').valueAsNumber===speed,'trigger cruise')
+ check(speed===75&&$('throttle').valueAsNumber===speed,'trigger cruise')
  device.axes=[.7,.8,0,0];run(20)
  check(state().pitch>.2&&state().yaw<-.1&&orbit.pinned,'left stick and pitch')
  device.axes=[0,0,0,0];run(60,6)

@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={get kick(){return kick},buildings,get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={drive,get kick(){return kick},buildings,get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed,abilitiesFX)}}
@@ -315,9 +315,9 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.tap('#fire');await step(29)
  assert.ok(await p.evaluate(()=>api.foes[0].h<30),'Robot gun')
  await p.evaluate(()=>{const {foes,pos,step}=api;foes[0].g.position.copy(pos);foes[0].g.position.z-=20;step(22)})
- await p.keyboard.down('h');await step(3)
+ await p.keyboard.down('j');await step(3)
  assert.ok(await p.evaluate(()=>api.grab.active),'Robot grab')
- await p.keyboard.up('h');await step(45)
+ await p.keyboard.up('j');await step(45)
  await p.keyboard.press('Escape')
  await p.check('#freeFlight');await p.tap('#fullGame')
  assert.equal(await p.evaluate(()=>!api.body.visible&&api.ops.drill==="flight"&&api.sky.mode===0),true)
@@ -441,6 +441,26 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.evaluate(()=>{api.reset();api.step(10)})
  await p.tap('#scan');await step(35)
  await p.evaluate(()=>{
+ const {foes,pos,step}=api
+ foes.forEach((f,i)=>{
+ f.stun=10;f.h=40
+ f.g.position.copy(pos);f.g.position.x+=(i-1)*14;f.g.position.z-=42+8*i
+ })
+ step(5)
+ })
+ await p.keyboard.down('h')
+ await p.evaluate(()=>api.frames(90))
+ await shot('drive-lock')
+ assert.equal(await p.evaluate(()=>api.drive.locks.length),3)
+ await p.keyboard.up('h')
+ await p.evaluate(()=>api.frames(20))
+ await shot('drive-strike')
+ await p.evaluate(()=>{
+ api.frames(100)
+ if(api.drive.active||api.energy.value>5||api.foes.some(f=>f.h!==16))throw Error('Overdrive '+api.foes.map(f=>f.h))
+ api.reset();api.sky.change(2);api.step(35)
+ })
+ await p.evaluate(()=>{
  const {foes,pad,energy,sky,step,grab}=api
  const reaper=foes.find(f=>f.spec.name==='REAPER')
  const device={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:{5:{pressed:false}}}
@@ -487,14 +507,14 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  energy.recover(90)
  })
  await step(2)
- await p.keyboard.down('h');await step(60)
+ await p.keyboard.down('j');await step(60)
  await shot('rushgrab')
  await p.evaluate(()=>{
  if(!api.grab.throwTarget||api.energy.value<76||api.energy.value>78)throw Error('Grab follow-up '+[api.grab.phase,api.energy.value])
  window.second=api.grab.throwTarget
  if(api.grab.info.enemy!==second||api.grab.info.distance>110)throw Error('Assisted throw preview')
  })
- await p.keyboard.up('h');await step(100)
+ await p.keyboard.up('j');await step(100)
  await p.evaluate(()=>{
  if(first.h>0||second.h>0||api.grab.busy||api.missiles.available()!==20)throw Error('Grab failed to hit both targets')
  const {sky,reset,energy,step}=api

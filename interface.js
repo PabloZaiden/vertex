@@ -192,6 +192,12 @@ export function mount(){
  #hud #hit.rush{border-color:#ffa34a}
  #hud #hit.rush:after{content:'';height:3px;width:var(--recovery);max-width:75%;position:absolute;bottom:18%;background:var(--ice)}
  #hud #grab,#hud #special{min-height:44px;color:#ffe1a1;border-color:#ffca67bc;background:#19160f99}
+ #hud #grab{bottom:150px}
+ @media(max-width:580px),(max-height:340px){#hud #grab{bottom:134px}}
+ @media(max-width:475px){#hud #grab{bottom:195px}}
+ #contacts .overdrive{color:#ffedba;font-size:13px;text-shadow:0 0 5px #bd001e,0 1px 3px black}
+ #contacts .overdrive:before{width:32px;height:32px;bottom:3px;border:2px dashed #ffecaa;border-radius:50%;box-shadow:0 0 9px #ff1744,inset 0 0 10px #ff2846;animation:driveLock .25s ease-out}
+ @keyframes driveLock{from{transform:translate(-50%,0) scale(2) rotate(90deg)}}
  #hud.gripping #grab{opacity:.63;color:#19170d;background:#ffcc7a;text-shadow:none;font-size:8px}
  #hud.gripping :is(#skyStatus,#target,#raidOrders,#raidPin,#msg,#nav,#stance,#objective,#combo,#counter,#contacts,#radar,#stats,#prevForm,#scan,#pad,#lever,#bossBar,#emp,#cycle,#special,#fire,#hit,#nova,#reverse){visibility:hidden;pointer-events:none}
  #gripMeter{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:#fff;pointer-events:none;text-align:center;font:700 11px monospace;letter-spacing:1.1px;white-space:nowrap;text-shadow:0 1px 4px #000;background:linear-gradient(90deg,transparent,#051523c9 17% 83%,transparent);padding:9px 32px}

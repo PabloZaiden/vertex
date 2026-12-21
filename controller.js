@@ -20,7 +20,14 @@ export function controller(api){
  let index=null,previous=0,bits=0,moving=false,blocked=0,delta=0
  const held=i=>!!(bits&1<<i)
  const edge=i=>held(i)&&!(previous&1<<i)
- const state={active:false,axes,fire:false,hit:false,grabbing:false,poll,clear}
+ const state={active:false,axes,fire:false,hit:false,grabbing:false,poll,clear,rumble}
+ function rumble(strength,duration){
+ if(!state.active||index===null)return
+ try{
+ const motor=navigator.getGamepads()[index]?.vibrationActuator
+ motor?.playEffect?.('dual-rumble',{duration,strongMagnitude:strength,weakMagnitude:strength*.7})?.catch(()=>{})
+ }catch{}
+ }
  function clear(){
  delta=0;state.fire=state.hit=state.grabbing=false
  axes.fill(0)
@@ -96,11 +103,12 @@ export function controller(api){
  if(edge(10))api.reverse()
  if(edge(1))api.dodge()
  if(edge(4))api.anti()
- if(edge(13))api.cycle(1)
+ if(edge(13)){state.grabbing=api.grab();if(!state.grabbing)api.cycle(1)}
+ if(previous&(1<<13)&&!held(13)){api.releaseGrab();state.grabbing=false}
  if(edge(12))api.land()
- if(edge(2))state.grabbing=api.special()
+ if(edge(2))api.special()
  if(edge(3))api.emp()
- if(previous&4&&!held(2)){api.releaseSpecial();state.grabbing=false}
+ if(previous&4&&!held(2))api.releaseSpecial()
  state.fire=held(0)
  state.hit=held(5)
  if(edge(5))api.trigger()
