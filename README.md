@@ -109,6 +109,7 @@ Open **Controller** from the title or pause screen to see the live Xbox or PlayS
 
 All five drills support Jet, Hybrid and Robot. Tap one of the two other forms to switch directly. The button at the top restarts the current drill.
 
+- [Airframe inspection](?inspect=1) opens the playable model. Drag to orbit, select a form or scrub the transformation, and use Zoom to inspect the joints.
 - [Flight](https://pablozaiden.github.io/vertex/?practice=flight) starts in Jet with no enemies. Try a high-speed pass, transform into Hybrid to hover, then land in Robot.
 - [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Choose Robot, tap Rush, then hold Grab until the second target appears and release.
 - [Defense](https://pablozaiden.github.io/vertex/?practice=defense) starts in Hybrid. Nearby attackers take turns firing volleys of one, two and three missiles. Stay within range, watch the diamonds and practice Anti and Dodge.

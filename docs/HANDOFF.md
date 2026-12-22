@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## 2026-12-22 · Kestrel
+
+Se integraron 13 conjuntos originales de Blender al protagonista procedural. La versión Lite omite biseles. Las dos comparten articulaciones, acabado de paneles y la misma secuencia de transformación reversible. Regeneración en assets/README.md. El mecanismo y los anclajes viven en kestrel.js, skybreak.js y flightRig.js.
+
+Abrir /?inspect=1 para girar, acercar y recorrer la transformación. Para revisar la silueta en vuelo usar /?practice=flight y para probar Overdrive usar /?practice=combat. El visor no cambia los controles de juego.
+
+Pruebas locales en Chromium con SwiftShader: tools/airframe-review.cjs (12 vistas), visor compilado en Balanced y Lite, aproximación a las torres en Balanced (131 pipelines, 0 tardíos), movimiento, Skybreak, combate, agarre y Vesper. Pendiente medir en iPhone y en el iPad con Lite. Próximo control visual en dispositivo real: comprobar la silueta de las alas plegadas con la cámara cercana y al esquivar.
+
 ## 2026-12-21 · Robot y Overdrive
 
 Robot llega a 180 km/h, Hybrid a 75. En Robot aéreo, mantener Drive (X/□ o H) y soltar para encadenar hasta ocho golpes por 100 CORE. Grab sigue en touch, pasa a J y a ↓ cuando está disponible. Rush sigue gratis. Probar en /?practice=combat con CORE lleno.

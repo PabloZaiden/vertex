@@ -320,7 +320,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  await p.keyboard.up('j');await step(45)
  await p.keyboard.press('Escape')
  await p.check('#freeFlight');await p.tap('#fullGame')
- assert.equal(await p.evaluate(()=>!api.body.visible&&api.ops.drill==="flight"&&api.sky.mode===0),true)
+ assert.equal(await p.evaluate(()=>api.body.visible&&api.body.scale.x===1&&api.boots.every(b=>b.parent.rotation.x < -2)&&api.ops.drill==="flight"&&api.sky.mode===0),true)
  await p.tap('[data-drill=combat]')
  await p.tap('#touch')
  await p.evaluate(()=>{

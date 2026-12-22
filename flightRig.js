@@ -120,7 +120,7 @@ export function wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,
  hot.visible=!defense&&kick>.035;cool.visible=defense&&kick>.035
  if(kick>.035)(defense?cool:hot).scale.setScalar(4.6*Math.sqrt(kick))
  }
- function pose(dt,loads,flight,armed){
+ function pose(dt,loads,flight,armed,fold){
  if(!dt)opening=kick=hold=0
  hold=Math.max(0,hold-dt)
  kick*=Math.exp(-dt*15)
@@ -134,14 +134,15 @@ export function wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,
  const power=clamp(.25+thrust*.88+accel*.48+loads.boost*.92,.05,2.1)
  heat=flight*power
  condensation=flight*(.09+.92*Math.abs(turn)+.47*Math.abs(pull)+.24*thrust)
- plume.visible=flight>.08
+ const jetLength=flight+(1-flight)*(.15+.4*thrust)*(1-.72*fold)
+ plume.visible=jetLength>.08
  plume.scale.x=plume.scale.z=1+.3*loads.boost
- plume.scale.y=(.68+power*power*2.35)*flight
+ plume.scale.y=(.68+power*power*2.35)*jetLength
  plume.material.uniforms.powerUp.value=loads.boost*loads.boost
  plume.material.uniforms.phase.value=clock*21+s*1.6+loads.boost*37
  exhaust.position.z=2.45+power*.36
  exhaust.scale.set(.74*power,(.69+.05*Math.sin(clock*39+s))*power,1).multiplyScalar(1+1.26*loads.boost**2)
  return kick
  }
- return {socket,fire,pose,wakes}
+ return {socket,fire,pose,wakes,fin,lid}
 }

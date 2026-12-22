@@ -113,6 +113,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  if(pilot.move>.05)throw Error('Hover drift')
  })
  await p.tap('#pause')
+ await p.uncheck('#freeFlight')
  await p.tap('#fullGame')
  await selected('[data-mode=sky]')
  assert.equal(await p.evaluate(()=>api.ops.drill),null)

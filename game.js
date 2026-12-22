@@ -1183,7 +1183,7 @@ function view(orient=true){
  // Preserve each form’s framing and leave room for the cinematic push-in.
  const nearAmount=(.26-.11*scenic)*(1-abilitiesFX.zoom)
  const distanceFactor=1+rangeBlend*(rangeBlend<0?nearAmount:.53)
- off.multiplyScalar(distanceFactor*cameraScale*(reducedMotion.matches?1:1-.39*abilitiesFX.zoom+.17*abilitiesFX.surge))
+ off.multiplyScalar(distanceFactor*cameraScale*(1-.25*T.MathUtils.smoothstep(cameraScale,1.22,1.6))*(reducedMotion.matches?1:1-.39*abilitiesFX.zoom+.17*abilitiesFX.surge))
  // Ease outside the wake during the pass, keeping the nose in view.
  const reveal=reducedMotion.matches?0:abilitiesFX.surge*T.MathUtils.smoothstep(1.5-abilitiesFX.warp,0,.36)
  if(reveal)off.add(new V(10.5,3,4).applyAxisAngle(new V(1,0,0),elevation).applyAxisAngle(up,angle).multiplyScalar(reveal))
@@ -1431,10 +1431,6 @@ function tick(dt){
  surfaces.update(dt,speed,cruise,bank,grab.reaching,surgeRoll,!pilot.ground)
  for(let i=0;i<ports.length;i++)ports[i].rotation.z=(i?1:-1)*(.06+.25*clamp(speed/58,0,1)+.041*Math.sin(time*3))
  grab.pose()
- {
- const progress=1-Math.max(0,roll)/rollDuration
- sky.pose(dt,sky.mode,pitch,bank,-rollSide*2*Math.PI*progress*progress*(3-2*progress),speed,cruise,driveY,abilitiesFX.boost)
- }
  if(drive.active){
  const k=drive.power(),punch=drive.strike
  body.rotation.x=-.28-.58*punch
@@ -1445,6 +1441,10 @@ function tick(dt){
  emitters[i].elbow.rotation.x=1.65*k*(1-thrust)
  legs[i].rotation.x=i===drive.hand?-.54*k:.48*k
  }
+ }
+ {
+ const progress=1-Math.max(0,roll)/rollDuration
+ sky.pose(dt,sky.mode,pitch,bank,-rollSide*2*Math.PI*progress*progress*(3-2*progress),speed,cruise,driveY,abilitiesFX.boost)
  }
  if(!grab.active&&!drive.running){
  orbit.compensate(yaw-startYaw,pitch-startPitch)
@@ -1655,7 +1655,7 @@ function engage(subject,rush=false){
 }
 const gripControl=gripInput(grab,()=>engage(grabCandidate))
 import {skybreak} from './skybreak.js'
-const sky=skybreak({driveStatus:()=>drive.charging?'DRIVE '+drive.locks.length+'/8 LOCKED':drive.running?'OVERDRIVE':'',recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.076)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,gunImpact:(b,p)=>{if(bay.active)bay.hit(b,p,.24)},aim:()=>buildingAim?.point,busy:()=>drive.running||grab.active||!!abilitiesFX.warp,cancelSpecial:()=>{abilitiesFX.cancel();drive.cancel()},aiming:()=>abilitiesFX.aiming,scene:weapons,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({jets,boots,panelFinish,gripLoad:()=>grab.active||drive.running?1:drive.power(),driveStatus:()=>drive.charging?'DRIVE '+drive.locks.length+'/8 LOCKED':drive.running?'OVERDRIVE':'',recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.076)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,gunImpact:(b,p)=>{if(bay.active)bay.hit(b,p,.24)},aim:()=>buildingAim?.point,busy:()=>drive.running||grab.active||!!abilitiesFX.warp,cancelSpecial:()=>{abilitiesFX.cancel();drive.cancel()},aiming:()=>abilitiesFX.aiming,scene:weapons,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 // Test only the nearby lots. Each tower can collapse once per pass.
 const warpContact=new V(),warpSample=new V()
 function hitCity(segment,radius,crossed){
@@ -1775,6 +1775,7 @@ debug.onchange=()=>{
  history.replaceState(history.state,'',url)
  try{localStorage.vertexDebug=debug.checked?'1':'0'}catch{}
 }
+import {airframeView} from "./airframeView.js"
 const measureBay=nativeBay.probe
 function frame(now){
  if(nativeBay.lost)return
@@ -1799,8 +1800,8 @@ function frame(now){
  cam.fov=48;cam.updateProjectionMatrix()
  cam.position.copy(pos).add(new V(small?0:-2.25,small?-.3:1.6,small?8.8:5.8))
  cam.rotation.set(!small?-.25:-.08,0,0)
- hero.rotation.y=-.68+.07*Math.sin(now*.00031);pose(-.19,.07)
- legs[0].rotation.x=-.49;legs[1].rotation.x=.12;arms[0].rotation.x=.33;arms[1].rotation.x=-.42;body.position.y=Math.sin(now*.002)*.075
+ body.position.y=0;hero.rotation.y=-.68+.07*Math.sin(now*.00031);pose(-.19,.07)
+ sky.pose(dt,sky.mode,0,-.19,0)
  }
  engine?.update(playing,speed,driveX,grab,abilitiesFX.boost,abilitiesFX.charge,drive.charging?drive.power():0)
  showFire(fx)
@@ -1830,18 +1831,20 @@ T.DefaultLoadingManager.onLoad=async()=>{
  // enemy AI, timer or player input runs during the loading screen.
  const origin=pos.clone(),initialSeed=seed
  view()
- pose(0,1)
+ pose(0,1);sky.pose(0,sky.mode,0,0,0)
  pos.z+=1;trails(1/60,54,cam)
  pos.copy(origin);trails(1/60,54,cam)
  traffic(0,pos)
  showFire([{g:hero,t:.14,large:true,blue:false}])
  const extras=[...warmModels,hostile.model,...carrier.prepare(),new T.Mesh(cube,sparkMat),new T.Mesh(cube,materials.get(steel)),...waveMaterials.map(m=>new T.Mesh(waveShape,m))]
+ await sky.load(nativeBay.lowMemory)
  await nativeBay.load(bay,cam,hero,scene,renderFlight,extras,weapons)
  warmModels.length=0
  showFire(fx);trails(0,0,cam);seed=initialSeed
  if(nativeBay.lost)return
  loadingStatus('Ready',100)
  last=performance.now()
+ if(new URLSearchParams(location.search).get("inspect")==="1")return airframeView({foes,hero,body,sky,cam,pos,pose,jets,draw:()=>renderFlight(scene,cam,0,null),lost:()=>nativeBay.lost})
  frame(last)
  if(nativeBay.lost)return
  $('menu').inert=false

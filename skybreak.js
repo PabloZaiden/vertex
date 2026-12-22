@@ -1,3 +1,4 @@
+import {kestrel} from './kestrel.js'
 import {hudText,hudHidden} from './hudValues.js'
 import {forms,rushRange,rushRecovery} from './forms.js'
 import {threatPulse} from './threatPulse.js'
@@ -10,10 +11,13 @@ import {firstContact} from './comets.js'
 const V=T.Vector3
 const $=id=>document.getElementById(id)
 // The same swept wings and twin engine housings fold onto the robot's back.
-function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,glow,combinePanels}){
+function airframe({hero,body,helmet,arms,emitters,legs:thighs,knees,ports,jets,boots,panelFinish,gripLoad,shell,group,part,glow,combinePanels}){
  const root=group(hero),keel=group(root),wings=[],engines=[]
+ root.scale.setScalar(.72)
  const rigs=[],sample=airLoads()
  const mechanisms=[],box=new T.BoxGeometry(),slate=0x485763
+ const guards=[]
+ const chassis=kestrel({root,body,helmet,arms,legs:thighs,knees,emitters,ports,jets,boots,guards,wings,engines,mechanisms,rigs,keel,panelFinish,group,part,combinePanels})
  const pearl=0xa2adb1,ink=0x22303c,trim=0xcf5725,ice=0xb9f6ff
  function panel(parent,points,y,depth,color){
  const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,z)))
@@ -23,7 +27,10 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  }
  const alloy=0x8293a4,carbon=0x0b121c
  function skin(parent,color,profile,power){
- return part(parent,color,0,0,0,1,1,1,fairing(profile,power))
+ const sections=parent===keel||parent.userData.cowl?chassis.section(parent,profile):[[parent,profile]]
+ let mesh
+ for(const [socket,rows] of sections)mesh=part(socket,color,0,0,0,1,1,1,fairing(rows,power))
+ return mesh
  }
  skin(keel,ink,[[-3.95,.012,-.084,-.103],[-3.28,.209,.056,-.214],[-2.31,.44,.24,-.31],[-1.12,.65,.37,-.38],[.55,.793,.31,-.32],[1.41,.55,.195,-.26],[1.97,.125,.046,-.113]],.84)
  skin(keel,pearl,[[-3.37,.193,.046,-.167],[-2.68,.375,.206,-.203],[-1.8,.562,.268,-.243],[-.57,.765,.29,-.234],[.56,.85,.22,-.205],[1.36,.53,.16,-.16]],.54)
@@ -49,14 +56,15 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  skin(keel,slate,[[-.34,.357,.624,.39],[-.25,.361,.62,.281],[.26,.371,.55,.213],[1.02,.27,.37,.161],[1.91,.057,.101,.02]])
  for(let i=0;i<10;i++){
  const z=.21+i*.105
- part(keel,carbon,0,.618-z*.24,z,.451-z*.132,.06,.083,box).rotation.x=.53
+ part(chassis.tail,carbon,0,.618-z*.24,z,.451-z*.132,.06,.083,box).rotation.x=.53
  }
  for(const s of [-1,1]){
  skin(keel,alloy,[[-2.31,.019,.26,.161,s*.32],[-1.34,.086,.331,.186,s*.446],[.16,.12,.386,.176,s*.492],[1.55,.034,.203,.061,s*.335]])
  skin(keel,ink,[[.76,.058,.233,-.23,s*.608],[1.29,.225,.224,-.212,s*.491],[1.78,.141,.106,-.14,s*.351]])
- for(let j=0;j<5;j++)part(keel,alloy,s*(.534-.032*j),.213-.02*j,1.29+j*.087,.269,.037,.052,box).rotation.x=.44
- part(keel,ice,s*.415,.155,1.639,.21,.032,.03,box)
- const wing=group(root),engine=group(root)
+ for(let j=0;j<5;j++)part(chassis.tail,alloy,s*(.534-.032*j),.213-.02*j,1.29+j*.087,.269,.037,.052,box).rotation.x=.44
+ part(chassis.tail,ice,s*.415,.155,1.639,.21,.032,.03,box)
+ const wing=group(root),engine=group(root),cowl=group(engine)
+ engine.userData.cowl=cowl
  wings.push(wing);engines.push(engine)
  const sheet=(points,y,d,c)=>panel(wing,points.map(([x,z])=>[s*x,z]),y,d,c)
  // The outer wing pivots on the spar, independently of the inboard flap.
@@ -88,8 +96,12 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  part(ram,alloy,0,.5,0,.056,1,.056,sleeve)
  part(ram,ink,0,1,0,.079,.068,.079,sleeve)
  combinePanels(ram);combinePanels(hinge)
- const flap=group(wing),rotor=group(engine)
- mechanisms.push({tip,flap,rotor,hinge,ram,pivot,up,light:glow(engine,0,0,2.41,1,0x389cff)})
+ const gimbal=group(engine)
+ gimbal.position.z=1.95
+ const bell=group(gimbal)
+ bell.position.z=-1.95
+ const flap=group(wing),rotor=group(bell)
+ mechanisms.push({gimbal,tip,flap,rotor,hinge,ram,pivot,up,light:glow(bell,0,0,2.41,1,0x389cff)})
  flap.scale.x=.51
  flap.position.set(s*1.64,.045,1.187)
  panel(flap,[[0,0],[s*1.65,.25],[s*1.48,.46],[s*.06,.32]],0,.063,ink)
@@ -104,33 +116,33 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  m.rotation.x=Math.PI/2
  return m
  }
- tube(engine,ink,-1.03,.43,.23,1.32)
- tube(engine,slate,.6,.39,.435,2.02)
+ tube(cowl,ink,-1.03,.43,.23,1.32)
+ tube(engine,slate,.68,.39,.435,1.86)
  tube(engine,ink,1.88,.36,.41,.62)
- tube(engine,slate,2.23,.37,.35,.24,true)
- tube(engine,ice,2.21,.303,.303,.025)
+ tube(bell,slate,2.23,.37,.35,.24,true)
+ tube(bell,ice,2.21,.303,.303,.025)
  tube(rotor,ink,2.27,.073,.143,.17)
- const petals=group(engine)
+ const petals=group(bell)
  for(let j=0;j<16;j++){
  const a=j*Math.PI/8,x=Math.cos(a),y=Math.sin(a)
  part(petals,j%2?slate:0x8794a0,x*.371,y*.371,2.1,.045,.121,.44,box).rotation.set(0,-.12,a,'ZYX')
  part(rotor,ink,x*.19,y*.19,2.25,.189,.033,.053,box).rotation.set(.5,0,a+.31,'ZXY')
  }
- for(const z of [-.61,1.6,1.71])tube(engine,z<0?trim:ink,z,.446,.446,.052)
+ for(const z of [-.61,1.6,1.71])tube(z<0?cowl:engine,z<0?trim:ink,z,.446,.446,.052)
  for(const side of [-1,1]){
- const skin=part(engine,pearl,side*.255,.235,.28,.382,.18,2.55)
+ const skin=part(engine,pearl,side*.255,.235,.65,.382,.18,1.79)
  skin.rotation.set(.035,0,-side*.66)
  }
- part(engine,ink,0,.412,.2,.267,.093,2.56)
- for(let j=0;j<9;j++)part(engine,slate,0,.47,-.92+j*.109,.223,.034,.045,box).rotation.x=.38
+ part(engine,ink,0,.412,.64,.267,.093,1.77)
+ for(let j=0;j<9;j++)part(cowl,slate,0,.47,-.92+j*.109,.223,.034,.045,box).rotation.x=.38
  for(let j=0;j<5;j++){
  const y=-.12+j*.045
- part(engine,slate,0,y,-2.026,.283,.014,.044,box).rotation.x=.33
+ part(cowl,slate,0,y,-2.026,.283,.014,.044,box).rotation.x=.33
  }
  skin(engine,carbon,[[-2.02,.18,.064,-.19],[-1.44,.41,.309,-.304],[-.81,.478,.383,-.37],[.59,.475,.37,-.375],[1.57,.387,.252,-.341]],.57)
  for(const side of [-1,1]){
  skin(engine,pearl,[[-1.93,.029,.088,-.193,side*.221],[-1.33,.13,.32,-.21,side*.349],[-.34,.151,.395,-.244,side*.361],[.98,.113,.299,-.174,side*.387],[1.44,.02,.128,-.043,side*.396]])
- for(let i=0;i<6;i++)part(engine,ink,side*.397,.309,-1.01+i*.084,.166,.058,.047,box).rotation.z=-side*.64
+ for(let i=0;i<6;i++)part(cowl,ink,side*.397,.309,-1.01+i*.084,.166,.058,.047,box).rotation.z=-side*.64
  }
  const fin=group(engine)
  fin.position.set(.06*s,.35,.32)
@@ -143,21 +155,21 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  for(const side of [-1,1]){
  for(let j=0;j<4;j++)part(fin,j?alloy:trim,1.311-j*.013,.797-j*.049,.089*side,.098,.02,.012,box)
  }
- rigs.push(wingRig({wing,tip,engine,fin,side:s,part,group,glow,panel,shell,combinePanels,ink,slate,trim,alloy,carbon,box}))
+ rigs.push(wingRig({wing,tip,engine:bell,fin,side:s,part,group,glow,panel,shell,combinePanels,ink,slate,trim,alloy,carbon,box}))
  combinePanels(fin)
  for(const side of [-1,1])stencil(fin,0,.438,1.095,.745,.088*side,0,side>0?0:Math.PI)
  combinePanels(petals);rigs[rigs.length-1].petals=petals
  combinePanels(rotor);combinePanels(flap)
- combinePanels(wing);combinePanels(engine)
+ combinePanels(wing);combinePanels(engine);combinePanels(cowl);combinePanels(bell)
  stencil(wing,3,.369,s*1.511,.127,-.241,-Math.PI/2,0,-s*.678)
  }
- combinePanels(keel)
+ combinePanels(keel);combinePanels(chassis.tail);combinePanels(chassis.radome)
  // Segmented plating moves with the original leg and shoulder joints.
  const armor=[]
  function mount(bone){
  const g=group(bone);armor.push(g);return g
  }
- const guards=[]
+
  const helm=mount(helmet),chest=mount(body)
  skin(helm,carbon,[[-.416,.065,.38,.19],[-.346,.243,.473,.129],[-.146,.296,.519,.064],[.126,.253,.513,.091],[.256,.126,.379,.196]])
  skin(helm,pearl,[[-.482,.027,.432,.39],[-.353,.176,.536,.413],[-.193,.237,.58,.42],[.118,.211,.548,.388],[.273,.139,.358,.27]],.75)
@@ -233,7 +245,7 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  cut(fore,ink,[[.041,-.13],[.136,-.099],[.153,-.192],[.079,-.383]],-.224)
  for(let j=0;j<3;j++)part(fore,j===0?trim:slate,s*.096,-.162-.042*j,-.236,.08,.019,.021,box)
  for(let j=0;j<3;j++)part(fore,j===1?alloy:ink,0,-.483-j*.034,0,.141,.027,.148,new T.CylinderGeometry(1,1,1,12))
- const thigh=mount(legs[i]),shin=mount(knees[i])
+ const thigh=mount(thighs[i]),shin=mount(knees[i])
  skin(thigh,ink,[[-.223,.069,-.123,-.388],[-.136,.186,-.046,-.51],[.056,.211,-.058,-.576],[.206,.131,-.123,-.389]])
  cut(thigh,carbon,[[-.176,-.063],[.068,-.028],[.134,-.167],[-.051,-.213]],-.258,.074)
  for(let j=0;j<3;j++)part(thigh,j===2?trim:alloy,s*(.004+j*.032),-.134,-.269,.016,.091,.017,box).rotation.z=s*.41
@@ -268,42 +280,52 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  for(const s of [-1,1])part(chest,alloy,s*.069,.273,-.494,.014,.229,.034,box)
 
  for(const g of armor)combinePanels(g)
+ for(let i=0;i<2;i++)chassis.side(i,rigs[i].fin,engines[i].userData.cowl)
  stencil(chest,1,.126,0,.115,-.507,0,Math.PI)
  let form=0,armed=false
  function pose(dt,mode,pitch,bank,roll,speed=0,throttle=speed,stick=0,boost=0){
  const loads=sample(dt,speed,throttle,stick,bank,-Math.sin(roll*.5))
- loads.boost=boost
- form=T.MathUtils.damp(form,mode,10,dt)
+ loads.boost=boost;loads.delta=dt
+ // Advance through adjacent detents even on a direct Jet to Robot command.
+ form+=T.MathUtils.clamp(mode-form,-dt*3.45,dt*3.45)
  optics.rotation.y=T.MathUtils.damp(optics.rotation.y,T.MathUtils.clamp(bank*.24,-.18,.18),11,dt)
- const legs=T.MathUtils.smoothstep(form,0,1),fold=T.MathUtils.smoothstep(form,1,2)
- body.visible=legs>.035
- body.scale.setScalar(Math.max(.01,legs))
+ const grip=gripLoad()
+ const deploy=T.MathUtils.smoothstep(form,0,1),fold=T.MathUtils.smoothstep(form,1,2)
 
- root.rotation.set(pitch*(1-fold)-.15*legs,-.05*bank,-bank*.65*(1-fold)+roll,'YXZ')
- root.position.set(0,.35*legs,.5*legs)
- keel.scale.set(1-.5*fold,1-.53*fold,1-.48*legs-.31*fold)
- keel.rotation.x=1.45*fold
+
+ root.rotation.set(pitch*(1-fold)-.08*deploy+.08*fold+.44*body.rotation.x*fold,-.05*bank,-bank*.65*(1-fold)+roll,'YXZ')
+ root.position.set(0,.33*deploy,.21*deploy+.19*fold)
+
  for(let i=0;i<2;i++){
  const s=i?1:-1,w=wings[i],e=engines[i]
- const {tip,flap,rotor,hinge,ram,pivot,up,light}=mechanisms[i]
+ const {gimbal,tip,flap,rotor,light}=mechanisms[i]
  guards[i].position.set(s*(.04*fold+.078*Math.sin(form*Math.PI)),.027+.044*Math.abs(Math.sin(arms[i].rotation.x)),0)
  guards[i].rotation.z=-s*(.086+.17*fold+.09*bank*s)
- tip.rotation.z=s*(.08+.23*legs-3.23*fold)
+ tip.rotation.z=s*(.08+.61*deploy-3.61*T.MathUtils.smoothstep(form,1,1.8))
  const {thrust,flex,pull,turn,brake,lag,accel}=loads
- rigs[i].petals.scale.set(1+.23*boost,1+.23*boost,1+.047*boost)
- const kick=rigs[i].pose(dt,loads,1-legs,armed)
- tip.rotation.z+=s*(flex*1.53-.105*s*lag+.048*kick)*(1-legs)
+ const aperture=1+.12*boost+.052*thrust-.045*brake
+ gimbal.rotation.set(.15*pull+.085*s*turn,-.13*turn,0)
+ rigs[i].petals.scale.set(aperture,aperture,1)
+ rigs[i].petals.position.z=.055*boost-.057*brake
+ const kick=rigs[i].pose(dt,loads,1-deploy,armed,fold)
+ tip.rotation.z+=s*(flex*1.53-.105*s*lag+.048*kick)*(1-deploy)
  rotor.rotation.z+=s*dt*(3+19*thrust)
  light.scale.setScalar(.85+thrust*.91+.46*accel)
- if(!dt)flap.rotation.x=legs*.31
- flap.rotation.x=T.MathUtils.damp(flap.rotation.x,T.MathUtils.clamp(-.53*pull-.54*brake-s*turn*.48,-.82,.82)*(1-legs)+legs*.31,12,dt)
- w.position.set(s*(.65-.36*fold),.08+.21*legs,.07)
- w.rotation.set(0,-s*(.25*legs-.19*fold),s*(.09+.38*legs+.54*fold+(flex-.057*kick)*(1-legs)))
- w.scale.setScalar(1-.24*legs-.41*fold)
- e.position.set(s*(1.06-.43*fold),-.07,.04)
- e.rotation.x=1.11*legs+.44*fold+(.084*pull-.048*s*turn)*(1-legs)
- e.scale.setScalar(1-.32*legs-.42*fold)
- hinge.position.set(.29*s,.23,.918).multiply(keel.scale).applyQuaternion(keel.quaternion)
+ if(!dt)flap.rotation.x=deploy*.31
+ flap.rotation.x=T.MathUtils.damp(flap.rotation.x,T.MathUtils.clamp(-.53*pull-.54*brake-s*turn*.48,-.82,.82)*(1-deploy)+deploy*.31,12,dt)
+ w.position.set(s*(.65+.14*deploy-.06*fold),.08+.83*deploy-.79*fold,.07+1.27*fold)
+ w.rotation.set(.04*deploy-.27*fold,-s*(.12*deploy-.28*fold),s*(.09+.16*deploy+(.82-.3*grip)*fold+(flex-.057*kick)*(1-deploy)),'ZXY')
+
+ e.position.set(s*(1.06+.72*deploy-.26*fold),-.07+.11*deploy+.73*fold,.04+.71*deploy+.31*fold)
+ e.rotation.order="ZYX"
+ e.rotation.y=s*.32*fold
+ e.rotation.z=s*fold*(.46+.07*turn*s)
+ e.rotation.x=.72*deploy+.04*fold+(.084*pull-.048*s*turn)*(1-deploy)
+ }
+ chassis.articulate(form,loads,grip)
+ for(let i=0;i<2;i++){
+ const s=i?1:-1,e=engines[i],{hinge,ram,pivot,up}=mechanisms[i]
+ hinge.position.set(.29*s,.23,.918).add(chassis.tail.position).applyQuaternion(keel.quaternion).add(keel.position)
  pivot.set(-s*.21,.288,1.106).multiply(e.scale).applyQuaternion(e.quaternion).add(e.position).sub(hinge.position)
  ram.scale.y=pivot.length()
  hinge.quaternion.setFromUnitVectors(up,pivot.normalize())
@@ -315,7 +337,7 @@ function airframe({hero,body,helmet,arms,emitters,legs,knees,shell,group,part,gl
  armed=false;form=mode
  pose(0,mode,0,0,0)
  }
- return {pose,reset,arm(value){armed=value},rigs}
+ return {shoot:chassis.shoot,load:chassis.load,pose,reset,arm(value){armed=value},rigs}
 }
 
 export function skybreak(api){
@@ -584,6 +606,7 @@ export function skybreak(api){
  if(state.mode!==0&&fire&&gun<=0){
  gun=state.mode===2?.075:.095
  const line=tracers[round++%tracers.length]
+ frame.shoot(round%2)
  const start=ports[round%2].getWorldPosition(new V())
  const target=lock&&valid(lock)&&Math.hypot(lock.screen.x,lock.screen.y-.18)<(state.mode===2?.45:.32)?lock:null
  const end=target?target.g.position.clone():freeAim(170)
@@ -615,5 +638,5 @@ export function skybreak(api){
  const p=new V()
  outlets[nextSide++%2].emit(p)
  return p
- },wakes:frame.rigs.flatMap(rig=>rig.wakes),turnRate:()=>state.form.turn,reset,change,deploy:flare,cancel,update,threats,pose:frame.pose})
+ },load:frame.load,wakes:frame.rigs.flatMap(rig=>rig.wakes),turnRate:()=>state.form.turn,reset,change,deploy:flare,cancel,update,threats,pose:frame.pose})
 }
