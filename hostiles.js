@@ -34,7 +34,7 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  const start=s.start.copy(f.g.position)
  if(f.rig){
  const arm=f.wings[f.rig.lane>0?1:0]
- const port=arm.localToWorld(new V(0,-2,.45))
+ const port=f.muzzles?.[f.rig.lane>0?1:0].getWorldPosition(new V())??arm.localToWorld(new V(0,-2,.45))
  if(blocked(start,port)===1)start.copy(port)
  }
  s.g.position.copy(start);s.g.quaternion.copy(f.g.quaternion)

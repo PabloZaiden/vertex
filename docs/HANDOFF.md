@@ -1,5 +1,15 @@
 # Continuidad de Vertex
 
+## 2026-12-22 · Carga HTTP
+
+El visor falló en iPhone durante la descarga. El build genera partes gzip en vertex-pack/ con verificación y reintentos individuales. Pages debe incluir esa carpeta. Con el servidor local activo, node gpu/boot.test.cjs abrió /?inspect=fleet después de interrumpir una petición y reparó una entrada dañada al reabrir. Falta confirmar en Safari del teléfono.
+
+## 2026-12-22 · Criaturas de Skybreak
+
+Manta, Reaper, Wasp, Sentinel y Eclipse tienen anatomía orgánica creada en Blender con herramientas propias. Las membranas, las mandíbulas y las extremidades usan superficies suaves con pigmentación por vértice y relieve local en gpu/surfaces.js. fleetHardware.js conecta la respiración, las señales de carga, el punto de disparo y las piezas desprendibles. El detalle lejano usa las mallas Lite. Los tres enemigos terrestres o pesados restantes conservan su diseño.
+
+Abrir /?inspect=fleet y alternar Attack para revisar las poses. Usar /?practice=squad para probar los cinco en combate. Regeneración de recursos en assets/README.md. Se revisaron las capturas Balanced y Lite en Chromium con SwiftShader, los anclajes y cambios de detalle en fleetDetail.test.cjs, el daño y los desprendimientos en skybreak.test.cjs y el agarre en grapple.test.cjs. Falta medir en teléfono y comprobar la lectura de los ataques sin interfaz. El siguiente punto del plan conversado es el entorno, empezando por el vuelo rasante bajo el puente.
+
 ## 2026-12-22 · Kestrel
 
 Se integraron 13 conjuntos originales de Blender al protagonista procedural. La versión Lite omite biseles. Las dos comparten articulaciones, acabado de paneles y la misma secuencia de transformación reversible. Regeneración en assets/README.md. El mecanismo y los anclajes viven en kestrel.js, skybreak.js y flightRig.js.

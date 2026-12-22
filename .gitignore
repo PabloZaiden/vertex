@@ -2,3 +2,5 @@ node_modules/
 
 /vertex-gpu.bundle.js
 gpu/programs.json
+/tools/__pycache__/
+/vertex-pack/

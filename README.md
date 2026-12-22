@@ -83,7 +83,7 @@ The browser remembers Lite, Free flight, Debug, Gyro, tilt settings, camera dist
 
 **Debug** enables diagnostics, log export, camera tools in the bay and manual drill selection. With Debug enabled, pick a mode and confirm with Play, Joystick or Tilt controls. Select Skybreak to see the five practice drills.
 
-Run `npm run build` after installing dependencies to generate `index.html` and `vertex-gpu.bundle.js`. Run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
+Run `npm run build` after installing dependencies to generate `index.html`, `vertex-pack/` and `vertex-gpu.bundle.js`. Run `npm start` and open the local URL printed in the terminal. For motion controls on a phone, use HTTPS and grant motion access when prompted.
 
 Movement controls and Focus are on the left. Form and combat actions are on the right. Slide the left-hand throttle up to accelerate or down to brake. Release it to hold speed. Jet has a minimum of 35 km/h. Hybrid and Robot can brake to zero. On a keyboard, use ↑ and ↓ for 5 km/h steps, Space for full throttle and Left Shift to brake.
 
@@ -110,6 +110,7 @@ Open **Controller** from the title or pause screen to see the live Xbox or PlayS
 All five drills support Jet, Hybrid and Robot. Tap one of the two other forms to switch directly. The button at the top restarts the current drill.
 
 - [Airframe inspection](?inspect=1) opens the playable model. Drag to orbit, select a form or scrub the transformation, and use Zoom to inspect the joints.
+- [Fleet inspection](?inspect=fleet) lets you rotate and zoom in on Manta, Reaper, Wasp, Sentinel and Eclipse. Toggle Attack to compare their idle and launch poses. Try Defense for live incoming missiles.
 - [Flight](https://pablozaiden.github.io/vertex/?practice=flight) starts in Jet with no enemies. Try a high-speed pass, transform into Hybrid to hover, then land in Robot.
 - [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Choose Robot, tap Rush, then hold Grab until the second target appears and release.
 - [Defense](https://pablozaiden.github.io/vertex/?practice=defense) starts in Hybrid. Nearby attackers take turns firing volleys of one, two and three missiles. Stay within range, watch the diamonds and practice Anti and Dodge.

@@ -6,8 +6,15 @@ const {outputFiles:[file]}=await require('esbuild').build({plugins:[require("./b
  loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary'}
 })
 fs.writeFileSync(name,file.contents)
-const hash=require('node:crypto').createHash('sha256').update(file.contents).digest('base64')
-const code=fs.readFileSync('gpu/boot.js','utf8')+'\nboot('+[name,hash,file.contents.length].map(x=>JSON.stringify(x)).join(',')+')'
+const block=2*1024*1024,parts=[]
+fs.mkdirSync('vertex-pack',{recursive:true})
+for(let offset=0;offset<file.contents.length;offset+=block){
+ const bytes=file.contents.subarray(offset,offset+block)
+ const id=require('node:crypto').createHash('sha256').update(bytes).digest('hex')
+ parts.push(id)
+ fs.writeFileSync('vertex-pack/'+id+'.bin',require('node:zlib').gzipSync(bytes))
+}
+const code=fs.readFileSync('gpu/boot.js','utf8')+'\nboot('+[name,parts,block,file.contents.length].map(x=>JSON.stringify(x)).join(',')+')'
 fs.writeFileSync('index.html',fs.readFileSync('shell.html','utf8').replace('/*GAME*/',()=>code).replace('id="loadProgress" max="100" value="10"','id="loadProgress" max="100" value="0"'))
 
 }

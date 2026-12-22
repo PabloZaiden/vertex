@@ -36,7 +36,7 @@ The articulated airframe, armour, fleet vanes, projectile meshes and combustion 
 
 To regenerate, put both original Ogg files in the same folder as the extracted Kenney `Audio` directory. With FFmpeg on PATH, run `node tools/combat-sound.cjs /path/to/folder` and `npm run build`. The game uses the checked-in PCM and cue offsets without network access.
 
-The fuselage and limb fairings, canopy, bearings, hinged wings, articulated dorsal struts and Manta armour are original Vertex meshes built from profiles in `skybreak.js`, `fleet.js` and `plating.js`. The 1024×1024 panel texture is generated from a fixed seed in memory. Its linear RGB channels encode cavity shading, height and roughness. The shader projects it in local coordinates so it follows each moving part.
+The fuselage and limb fairings, canopy, bearings, hinged wings, and articulated dorsal struts are original Vertex meshes built from profiles in `skybreak.js`, `fleet.js` and `plating.js`. The 1024×1024 panel texture is generated from a fixed seed in memory. Its linear RGB channels encode cavity shading, height and roughness. The shader projects it in local coordinates so it follows each moving part.
 
 ### Surface wear
 
@@ -64,3 +64,17 @@ npm run build
 ```
 
 The Lite export omits bevels while keeping the same socket coordinates and animation hierarchy. The flight renderer uses the existing panel finish for both variants.
+
+### Skybreak fleet
+
+Original Vertex creatures authored in Blender 4.0.2 using smooth parametric sweeps, vertex pigmentation and a local WebGPU skin shader. Manta, Reaper, Wasp, Sentinel and Eclipse share articulation points for their wings, carapace, feeding appendages and tails. The game loads the reduced surfaces for distance or Lite and the full surfaces for close range on standard devices. No external assets were added.
+
+```sh
+blender -b --factory-startup -t 4 -P tools/forge-fleet.py
+blender -b --factory-startup -t 4 -P tools/forge-fleet.py -- --lite
+npm run build
+node tools/fleet-review.cjs balanced
+node tools/fleet-review.cjs lite
+```
+
+The review script loads the built game, switches aircraft with touch input and saves five PNGs per quality setting in /tmp.

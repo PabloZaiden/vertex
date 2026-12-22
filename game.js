@@ -827,8 +827,10 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
  cue('tick')
  }
 })
+import {fleetHardware} from "./fleetHardware.js"
+const hardware=fleetHardware(glow)
 const warmModels=[]
-const fleet=buildFleet({warmModels,scene:weapons,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring})
+const fleet=buildFleet({hardware,warmModels,scene:weapons,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring})
 let roll=0,rollSide=1,recovery=0,shake=0,freeze=0,combo=0,chain=0,points=0,armor=0,previous=null,streak=0
 let wave=0,nextWave=0,survival=0
 function clock(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
@@ -1837,14 +1839,15 @@ T.DefaultLoadingManager.onLoad=async()=>{
  traffic(0,pos)
  showFire([{g:hero,t:.14,large:true,blue:false}])
  const extras=[...warmModels,hostile.model,...carrier.prepare(),new T.Mesh(cube,sparkMat),new T.Mesh(cube,materials.get(steel)),...waveMaterials.map(m=>new T.Mesh(waveShape,m))]
- await sky.load(nativeBay.lowMemory)
+ await Promise.all([sky.load(nativeBay.lowMemory),hardware.load(nativeBay.lowMemory)])
  await nativeBay.load(bay,cam,hero,scene,renderFlight,extras,weapons)
  warmModels.length=0
  showFire(fx);trails(0,0,cam);seed=initialSeed
  if(nativeBay.lost)return
  loadingStatus('Ready',100)
  last=performance.now()
- if(new URLSearchParams(location.search).get("inspect")==="1")return airframeView({foes,hero,body,sky,cam,pos,pose,jets,draw:()=>renderFlight(scene,cam,0,null),lost:()=>nativeBay.lost})
+ const inspect=new URLSearchParams(location.search).get("inspect")
+ if(inspect==="1"||inspect==="fleet")return airframeView({fleet:inspect==="fleet"?fleet:null,foes,hero,body,sky,cam,pos,pose,jets,draw:()=>renderFlight(scene,cam,0,null),lost:()=>nativeBay.lost})
  frame(last)
  if(nativeBay.lost)return
  $('menu').inert=false

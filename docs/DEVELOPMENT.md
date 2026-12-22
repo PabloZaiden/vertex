@@ -22,7 +22,7 @@ npm start
 
 - En un clon existente, primero revisar el estado y los commits de la rama. Si está limpio y corresponde actualizar, usar `git switch main` y `git pull --ff-only origin main`. Para una prueba aislada conviene un clon separado.
 - `npm ci` instala las versiones del lockfile. Incluir las dependencias de desarrollo. Si el entorno omite esas dependencias, usar `npm ci --include=dev`. Three.js, esbuild, http-server, Playwright y Chromium llegan por npm. No se requiere una instalación global de estas herramientas.
-- La compilación genera index.html y el paquete vertex-gpu.bundle.js con la lógica, los gráficos y el audio. En un clon limpio la comparación debe salir sin diferencias. Durante el desarrollo, revisar y guardar el cambio generado junto con sus fuentes. No editar el bundle a mano.
+- La compilación genera index.html, las partes comprimidas en vertex-pack/ y el paquete vertex-gpu.bundle.js con la lógica, los gráficos y el audio. En un clon limpio la comparación debe salir sin diferencias. Durante el desarrollo, revisar y guardar el cambio generado junto con sus fuentes. No editar el bundle a mano.
 - `npm start` sirve el directorio por loopback, sin caché. Usar la URL que imprime, normalmente [127.0.0.1:8080](http://127.0.0.1:8080/). Para elegir otro puerto, `npm start -- -p 8090`. Se detiene con Ctrl+C. Tras editar, volver a ejecutar `npm run build` en otra terminal y recargar. No hay recompilación automática.
 - Para jugar en otro dispositivo usar [Pages](https://pablozaiden.github.io/vertex/) o una previsualización HTTPS de confianza. En un entorno remoto reenviar el puerto de forma privada. El localhost del teléfono es el propio teléfono. El gyro necesita permiso y contexto seguro. Abrir el juego en una pestaña del navegador, activar audio con una interacción y probar en horizontal.
 
@@ -68,14 +68,14 @@ Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `fram
 | Movimiento y vista | `locomotion.js` mueve al piloto. `orbit.js` mantiene los ángulos relativos, objetivo y cámara libre. `maneuver.js` anima la evasión. `radar.js` dibuja rumbo y amenazas. |
 | Combate y agarres | `game.js`, `action.js`, `comets.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
 | Habilidades y energía | `forms.js`, `abilities.js` y `coreFX.js`. |
-| Modos y rivales | `blackTide.js`, `bayDamage.js`, `bayWrecks.js`, `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `squadron.js`, `capital.js`, `vesper.js`, `reaper.js`. |
+| Modos y rivales | `blackTide.js`, `bayDamage.js`, `bayWrecks.js`, `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `squadron.js`, `capital.js`, `vesper.js`, `fleetHardware.js`, `tools/forge-fleet.py`. |
 | Presentación | `carapace.js`, `hardware.js`, `flight.js`, `gpu/main.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `cityDamage.js` y `fracture.js`. |
 
 Los controles se guardan en `localStorage` bajo `pullFocus`, `pullFree`, `invX`, `invY`, `swap` y `sense`. Skybreak y las prácticas ignoran el perfil histórico de campaña.
 
 ## Publicación y recuperación de una sesión interrumpida
 
-El [workflow Publish Vertex](../.github/workflows/pages.yml) corre cuando se sube a `main` o por ejecución manual. Hace `npm ci` y `npm run build`, y publica `_site/index.html` y `_site/vertex-gpu.bundle.js`. Las pruebas se ejecutan aparte. Verificar la [lista de ejecuciones](https://github.com/PabloZaiden/vertex/actions/workflows/pages.yml) del commit concreto. Un push exitoso por sí solo no prueba que Pages esté actualizado.
+El [workflow Publish Vertex](../.github/workflows/pages.yml) corre cuando se sube a `main` o por ejecución manual. Hace `npm ci` y `npm run build`, y publica `_site/index.html`, `_site/vertex-pack/` y `_site/vertex-gpu.bundle.js`. Las pruebas se ejecutan aparte. Verificar la [lista de ejecuciones](https://github.com/PabloZaiden/vertex/actions/workflows/pages.yml) del commit concreto. Un push exitoso por sí solo no prueba que Pages esté actualizado.
 
 Para consultar desde una terminal con GitHub CLI autenticado, usar estos comandos en la versión de `main` que se quiere verificar.
 

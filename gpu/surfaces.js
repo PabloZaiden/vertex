@@ -88,6 +88,22 @@ function mapped(mat,u,kind){
  return mat
 }
 export function shade(m,ocean,r,ultra){
+ // Local coordinates keep the grain anchored to folding fins and tendons.
+ if(m.name==='Brood skin'){
+ const mat=r.library.fromMaterial(m),p=positionGeometry
+ const plane=p.xy.add(p.z.mul(vec2(.54,-.72)))
+ const scale=max(dFdx(p).length(),dFdy(p).length())
+ const detail=smoothstep(.005,.038,scale).oneMinus()
+ const patch=noise(plane.mul(4.7))
+ const pores=noise(plane.mul(49).add(patch))
+ const veins=abs(sin(plane.y.mul(38).add(plane.x.mul(13)).add(patch.mul(11))))
+ const rim=smoothstep(.06,.18,veins).oneMinus().mul(detail)
+ const tone=mix(.38,1.24,patch).mul(mix(1,pores.mul(.40).add(.80),detail))
+ mat.colorNode=materialColor.rgb.mul(tone).mul(rim.mul(.43).oneMinus())
+ mat.roughnessNode=mix(.38,pores.mul(.16).add(.25),detail).add(rim.mul(.13))
+ relief(mat,pores.sub(rim).mul(detail),.0012)
+ return mat
+ }
  if(!m.isShaderMaterial){
  if(!Object.hasOwn(m,'onBeforeCompile'))return m
  const data={uniforms:{},vertexShader:'',fragmentShader:''}
