@@ -86,9 +86,12 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
 
 
 
- terrain(land,basalt,rand,detail,baked)
+ sea.screen.coast=terrain(land,basalt,rand,detail,baked)
  city=waterfront(land,kit,rand,finishes,detail)
  if(mobile)scene.add(...city.dynamic)
+ sea.screen.vessels=city.vessels
+ sea.screen.impact=city.impact
+ sea.screen.deckMask=city.deckMask
  damage=bayDamage(scene,city,combat,pos,invalidate)
  if(raid)operation=blackTide(scene,city,combat,pos,cam)
  else $('mission').textContent='BREAKWATER BAY'
@@ -230,7 +233,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  if(Math.abs(Math.abs(p.z)-z)<5.5||y>41&&y<48&&Math.abs(p.z)<24)p.x=x+Math.sign(old.x-x||1)*8.6
  }
  }
- return {scene,raid,get phase(){return operation?.phase},get solids(){return city?.solid},
+ return {scene,raid,lens,get phase(){return operation?.phase},get solids(){return city?.solid},
  reset(){time=0;damage?.reset();operation?.reset();city?.update(0);invalidate()},
  tick(dt,t){if(raid)city?.update(t);damage?.tick(dt);operation?.tick(t)},
  clip:(...args)=>damage?.clip(...args)??1,hit:(...args)=>damage?.hit(...args),

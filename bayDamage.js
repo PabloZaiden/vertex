@@ -155,6 +155,7 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  }
  }
  function tick(dt){
+ if(city.impact)city.impact.z+=dt
  ruins.tick(dt)
  for(const o of live){
  if(!o.falling){
@@ -173,6 +174,7 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  if(u===1){
  const p=new V(o.x,o.h,o.z)
  burst(p,true);shake(.27*clamp(1-p.distanceTo(pos)/200,0,1))
+ if(city.impact&&(o.ship||o.kind==='Span'||o.kind==='Pier'))city.impact.set(o.x,o.z,0,1)
  ruins.settle(o)
  live.delete(o)
  }
@@ -202,6 +204,7 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  o.life=o.max;o.falling=false;o.scar=null
  transform(o,0,true)
  }
+ if(city.impact)city.impact.w=0
  ruins.reset()
  changed.clear();live.clear();chunk.visible=false;chunk.count=count
  for(const s of pieces)s.age=10

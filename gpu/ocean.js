@@ -34,7 +34,8 @@ fn waves(site:vec2f,spacing:f32,t:f32)->vec4f{
 }`)
 
 const sea=wgslFn(`
-fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,
+fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,ships:vec3f,strength:vec3f,impact:vec4f,
+ coast:texture_2d<f32>,cs:sampler,deckMap:texture_2d<f32>,ds:sampler,
  asphalt:texture_2d<f32>,aS:sampler,wind:texture_2d<f32>,wS:sampler)->vec4f{
  let d=distance(eye,p);
  let g=p.xz*vec2f(.046,.093);
@@ -50,22 +51,39 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,
  var wash=power*smoothstep(-3.,.5,aft)*(1.-smoothstep(2.,27.,aft))*(1.-smoothstep(.1,1.7+max(0.,aft)*.1,abs(across-.34*aft-1.05)));
  let slope=mix(wave.xy,.49*chop,smoothstep(12.,105.,d))+vec2f(a.x-b.x,a.y+b.y-1.)*(wash+.59)+.72*fine+.55*large+swell*mix(.04,.23,smoothstep(15.,220.,d));
  let n=normalize(vec3f(slope.x,1.,slope.y));
+
  let v=normalize(eye-p);
  let f=.046+.59*pow(1.-clamp(dot(v,n),.045,1.),4.);
  let sun=pow(max(0.,dot(reflect(-v,n),normalize(vec3f(-.89,.29,-1.)))),155.);
- let shade=1.-.79*(1.-smoothstep(11.,29.,abs(p.z-177.)))*(1.-smoothstep(640.,710.,abs(p.x-158.)));
+ let over=textureSampleLevel(deckMap,ds,vec2f(.5+p.x/1392.,.5),0.).r;
+ let projected=textureSampleLevel(deckMap,ds,vec2f(.5+(p.x-158.)/1392.,.5),0.).r;
+ let deck=1.-.29*over*(1.-smoothstep(8.,27.,abs(p.z)))*(1.-smoothstep(664.,704.,abs(p.x)));
+ let shade=deck*(1.-.79*projected*(1.-smoothstep(11.,29.,abs(p.z-177.)))*(1.-smoothstep(640.,710.,abs(p.x-158.))));
  let base=mix(vec3f(.003,.023,.029),vec3f(.013,.119,.12),clamp(.33+.62*wave.w+.22*a.x,0.,1.));
- let c=(base*(1.-f)+vec3f(5.,2.5,.73)*sun)*shade;
+ let uv=(p.xz+vec2f(1024.,1856.))/vec2f(2048.,4608.);
+ let depth=textureSampleLevel(coast,cs,uv,0.).rg*select(0.,1.,all(uv>vec2f(0.))&&all(uv<vec2f(1.)));
+ let pier=abs(vec2f(abs(p.x)-300.,abs(p.z)-21.))-vec2f(14.5,12.5);
+ let dock=abs(p.xz-vec2f(561.,-820.))-vec2f(118.,368.);
+ let wall=min(length(max(pier,vec2f(0.))),length(max(dock,vec2f(0.))));
+ let beach=min(wall,select(80.,depth.g*63.75,depth.r>.001||depth.g>.001));
+ let breaker=beach+large.x*5.+swell.y*4.+wave.z;
+ let curl=sin(breaker*.82+t*1.95);
+ wash+=(1.-smoothstep(.4,12.,breaker))*(.32+.36*curl+.44*(1.-smoothstep(0.,3.,breaker)))*clamp(.63+fine.x*3.+chop.y,0.,1.6);
+ let contact=mix(.43,1.,smoothstep(0.,6.,wall));
+ let shallows=base+vec3f(.009,.088,.064)*depth.r*(.71+large.x);
+ let shock=distance(p.xz,impact.xy)-impact.z*16.+large.y*6.;
+ wash+=impact.w*(1.-smoothstep(.2,4.,abs(shock)))*(1.-smoothstep(.3,3.6,impact.z));
+ let c=(shallows*(1.-f)+vec3f(5.,2.5,.73)*sun)*shade*contact;
  for(var i=0.;i<3.;i+=1.){
- let z=4.*t+i*535.;
- let trail=z-2200.*floor(z/2200.)-1267.-p.z;
+ let trail=ships[u32(i)]+53.-p.z;
  let width=abs(p.x-136.-112.*i);
+ let bow=abs(trail-97.+.83*width+large.x*5.);
+ wash+=strength[u32(i)]*(1.-smoothstep(8.,18.,width))*(1.-smoothstep(.2,4.,bow))*(.57+fine.y);
  let wake=sin(trail*1.4+3.5*t+width*.62+large.y*14.);
  let foam=(1.-smoothstep(.1,3.+max(0.,trail)*.045,abs(width-10.-trail*.13+large.x*8.+wake)))*(.28+.17*wake)+.33*(1.-smoothstep(1.,10.,width))*(1.-smoothstep(88.,170.,trail));
- wash+=foam*clamp(1.+4.*fine.y+2.*large.x,.13,1.5)*smoothstep(-9.,11.,trail)*(1.-smoothstep(40.,210.,trail));
+ wash+=strength[u32(i)]*foam*clamp(1.+4.*fine.y+2.*large.x,.13,1.5)*smoothstep(-9.,11.,trail)*(1.-smoothstep(40.,210.,trail));
  }
- let shore=length((abs(p.xz-vec2f(0.,-21.))-vec2f(344.,0.))/vec2f(104.,91.));
- wash+=.45*(1.-smoothstep(.02,.18,abs(shore-.94+.08*large.x+.018*sin(2.*t+.3*p.x))))*clamp(.5+4.*fine.x,0.,1.);
+
  wash+=.54*(1.-smoothstep(2.,15.,length(vec2f(abs(p.x)-277.,p.z-62.))))*(1.+fine.x);
  let froth=(1.-smoothstep(30.,150.,d))*smoothstep(.25,.46,wave.w+.29*(a.x+b.x-.76));
  let cover=clamp(froth+wash*(.44+a.x+fine.y),0.,1.);
@@ -82,13 +100,20 @@ export function oceanPass(screen){
  function surface(mat,u){
  if(u.panorama){
  mat.positionNode=positionGeometry.add(cameraPosition)
- mat.fragmentNode=vec4(atmosphere(normalize(positionGeometry),time,sky,sampler(sky)),1)
+ const clouds=atmosphere(normalize(positionGeometry),time,sky,sampler(sky))
+ mat.fragmentNode=vec4(clouds,1)
  }else{
  const local=modelWorldMatrix.mul(vec4(positionGeometry,1)).xz
  const shape=varying(waves(local,uv().x,time),'seaShape')
  mat.positionNode=positionGeometry.add(vec3(0,0,shape.z))
  const grain=texture(u.grain.value)
- mat.fragmentNode=sea(positionWorld,cameraPosition,shape,time,uniform(u.pilot.value),uniform(u.heading.value),uniform(0).onRenderUpdate(()=>u.power.value),grain,sampler(grain),wind,sampler(wind))
+ const coast=texture(screen.coast),deck=texture(screen.deckMask)
+ function fleet(read){
+ const v=new G.Vector3(),ships=screen.vessels
+ return uniform(v).onRenderUpdate(()=>v.set(read(ships[0]),read(ships[1]),read(ships[2])))
+ }
+ mat.fragmentNode=sea(positionWorld,cameraPosition,shape,time,uniform(u.pilot.value),uniform(u.heading.value),uniform(0).onRenderUpdate(()=>u.power.value),
+ fleet(o=>o.z),fleet(o=>o.falling?Math.max(0,1-o.elapsed/o.duration):1),uniform(screen.impact),coast,sampler(coast),deck,sampler(deck),grain,sampler(grain),wind,sampler(wind))
  }
  }
  return {surface,sky,wind,time}

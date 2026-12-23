@@ -103,3 +103,9 @@ Con el servidor local en 8080, ejecutar `npm run test:gpu` para comprobar la car
 Para comprobar también la segunda apertura, ejecutar `node gpu/test.cjs --balanced --towers --repeat`. La prueba arranca en un contexto limpio, valida los rangos de los buffers, recarga en el mismo contexto y comprueba que el terreno se leyó desde CacheStorage. El tiempo entre "Preparing meshes 0" y "Uploading geometry 0" mide la preparación de mallas. Comparar en el mismo equipo sin otras pruebas gráficas en paralelo.
 
 Al cambiar la grilla, el algoritmo de terreno o la semilla de Breakwater, actualizar `terrainKey` en `bayLand.js`. Si cambia Three, revisar las sustituciones verificadas de `gpu/backend.cjs` antes de actualizar la versión. Los efectos propios y los buffers dinámicos mantienen los bindings por objeto.
+
+### Recorrido de Breakwater
+
+Con las dependencias instaladas, ejecutar `npm run test:bay` para verificar el cruce bajo el puente con el piloto en movimiento y las vistas cercanas sin enemigos. Usar `BAY_CAPTURE=/tmp/bay- npm run test:bay -- --lite` para guardar las tomas. La simulación avanza en segundos, independientemente del tiempo de render. Las capturas sirven para inspección visual.
+
+Después de compilar y levantar el servidor local en el puerto 8080, ejecutar `node gpu/test.cjs --balanced` y `node gpu/test.cjs --lite` para comprobar las doce cámaras, las sombras y la ausencia de compilaciones tardías en el paquete HTTP. La prueba de combate y reinicio es `npm run test:raid`. SwiftShader no predice el rendimiento en hardware móvil.

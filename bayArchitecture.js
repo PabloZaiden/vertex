@@ -1,3 +1,4 @@
+import {transit} from './bayTransit.js'
 import {foliage} from './bayGrove.js'
 import {cargoKit} from './bayCargo.js'
 import * as T from 'three'
@@ -69,6 +70,15 @@ export function waterfront(scene,kit,rand,finishes,detail){
  owner=spans[Math.floor((x+696)/24)]
  const z=sign*16
  beam(red,[x,y(x),z],[x+6,y(x+6),z],.94)
+ if(!globalThis.vertexBayDevice.lowMemory){
+ const dy=(y(x+6)-y(x))/6
+ for(const offset of [.65,1.14]){
+ beam(0x782a20,[x+offset,y(x)+dy*offset,z],[x+offset+.23,y(x)+dy*(offset+.23),z],1.16)
+ }
+ if(!(x%12)){
+ for(const h of [54,55.4,y(x)-1.4])beam(steel,[x,h,z],[x,h+.46,z],.92)
+ }
+ }
  if(!(x%12)){
  beam(steel,[x,53,z],[x,y(x),z],.64)
  box(red,x,y(x),z,1.22,1.32,1.22)
@@ -177,6 +187,20 @@ export function waterfront(scene,kit,rand,finishes,detail){
  }
  }
  }
+ // Crossings, curb cuts and pedestrian signal poles.
+ for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){
+ const x=i*46-262,z=j*46-971
+ if(Math.hypot(x+285,z+994)>284||Math.abs(z+922)<110&&x>-455)continue
+ for(const s of [-1,1]){
+ for(let k=-3;k<=3;k++){
+ box(white,x+k*.76,17.14,z+s*5,.41,.025,2)
+ box(white,x+s*5,17.14,z+k*.76,2,.025,.41)
+ }
+ beam(steel,[x+s*4,17,z+s*4],[x+s*4,20.1,z+s*4],.15)
+ box(ink,x+s*4,19.72,z+s*4,.34,.83,.42)
+ box(0xe8b351,x+s*4,19.91,z+s*4.22,.18,.16,.045,true)
+ }
+ }
  const glassTowers=[]
  const glazing=surface(pane)
  function building(x,y,z,w,d,h){
@@ -209,6 +233,23 @@ export function waterfront(scene,kit,rand,finishes,detail){
  }
  stone(x,roof,z,w+.65,.4,d+.65,0x8d9191)
  const style=h>100?0:Math.floor(Math.abs(Math.sin(x*19.7+z*11.9))*3247)%4
+ // Stagger recessed loggias along the two residential elevations.
+ if(style===1||style===3){
+ for(let level=Math.ceil((ground+5)/3.8);level*3.8<roof-3;level++){
+ const y=level*3.8,s=style===1?1:-1,depth=z+s*(hd+1.1)
+ const mid=x+(level%6<3?1:-1)*w*.19
+ const width=w*.46
+ stone(mid,y,depth,width,.24,2.32,0xb7b1a6)
+ box(bronze,mid,y+1.23,depth+s*1.06,width,.083,.09)
+ box(edge,mid,y+.55,depth+s*1.06,width,.86,.088)
+ for(const a of [-1,1]){
+ const tip=mid+a*(width*.5-.11)
+ box(bronze,tip,y+1.22,depth,.08,.09,2.15)
+ box(edge,tip,y+.61,depth+s*1.06,.12,1.23,.12)
+ }
+ if(level%3)box(bronze,mid-width*.4,y+2,depth,.15,3.8,1.89)
+ }
+ }
  if(style===1){
  // Sheltered roof garden with trellises and planters.
  pave(x,roof+.24,z,w*.82,.12,d*.82,0xcbb494)
@@ -311,6 +352,22 @@ export function waterfront(scene,kit,rand,finishes,detail){
  }
  box(0x535154,0,0,-1662,1340,7,267)
  solid.push({x:0,z:-1662,w:1340,d:267,h:3.5})
+ stone(0,3.53,-1537,1320,.17,4.48,0x625c55)
+ for(let x=-640;x<640;x+=4){
+ for(const s of [-1,1])box(steel,x,3.72,-1537+s*.75,4,.13,.12)
+ for(let j=0;j<5;j++)box(0x51463a,x+j*.8,3.64,-1537,.21,.08,2.64)
+ }
+ // Waterfront catenary and quayside access barriers.
+ for(let x=-632;x<632;x+=16){
+ box(steel,x,4.71,-1530,16,.07,.073)
+ box(steel,x,4.16,-1530,16,.07,.073)
+ for(let j=0;j<8;j++)box(steel,x+j*2,4.09,-1530,.071,1.24,.073)
+ box(steel,x,6.73,-1534,.18,6.48,.19)
+ beam(steel,[x,8.12,-1534],[x,9.72,-1537],.115)
+ box(steel,x,9.75,-1535.88,.12,.16,4)
+ box(ink,x,9.43,-1537,16,.067,.068)
+ box(0xb49460,x,9.54,-1537,.21,.4,.21)
+ }
  const blocks=new T.InstancedMesh(unit,pane,glassTowers.length)
  glassTowers.forEach((m,i)=>{blocks.setMatrixAt(i,m);bind(buildings[i],blocks,i)})
  blocks.castShadow=blocks.receiveShadow=true;scene.add(blocks)
@@ -404,12 +461,33 @@ export function waterfront(scene,kit,rand,finishes,detail){
  box(red,455.13+8*t,7+49.7*t,b,1.85,.15,1.04)
  }
  }
+ // Radial sheaves and control cables on the gantry head.
+ for(const side of [-1,1]){
+ const b=z+side*9
+ for(const x of [378,405,432,514]){
+ beam(ink,[x,59,b-.48],[x,59,b+.48],1.74)
+ beam(steel,[x,59,b-.55],[x,59,b+.55],1.2)
+ beam(0xefad48,[x,59,b-.61],[x,59,b+.61],.48)
+ }
+ for(let k=0;k<20;k++){
+ const drop=i=>57.4-3.6*Math.sin(i*Math.PI/20)
+ beam(ink,[481+k*1.8,drop(k),b+side],[482.8+k*1.8,drop(k+1),b+side],.16)
+ }
+ }
  const trolley=392+rand()*52,h=15+rand()*24
  box(steel,trolley,55,z,9,3,19)
  box(white,trolley,52,z,4,4,6)
  box(ink,trolley,52,z,4.3,2,6.2)
  for(const a of [-1,1])for(const b of [-1,1])beam(ink,[trolley+4*a,54,z+7*b],[trolley+2*a,h,z+5*b],.16)
  box(0xeea427,trolley,h,z,5,1.6,12)
+ for(let k=-5;k<=5;k++)for(const s of [-1,1]){
+ box(ink,trolley+s*2.51,h,z+k,.058,1.57,.43)
+ box(steel,trolley+k*.33,h-.92,z+s*5,.17,.29,1.49)
+ }
+ for(const s of [-1,1]){
+ box(white,trolley,49.84,z+s*2.57,3.8,.25,1.5)
+ for(let k=-2;k<=2;k++)box(white,trolley+k*.9,52,z+s*3.14,.085,2.42,.13)
+ }
  box(0xbeb7a6,505,61,z,14,7,19)
  box(steel,505,64,z,15,1,20)
  for(let k=-4;k<5;k++)box(ink,505+k*1.4,61,z,1,3,19.2)
@@ -569,6 +647,19 @@ export function waterfront(scene,kit,rand,finishes,detail){
  piece(white,0,20.55,32,8.5,.27,.31)
  piece(steel,0,23.5,32,5,.27,.31)
  for(let n=-2;n<=2;n++)piece(steel,n*1.9,21.89,32,.083,2.6,.083)
+ // Forecastle capstans, anchor pockets and bow rail following the hull.
+ for(const side of [-1,1]){
+ piece(steel,side*6,5.4,-36,1.65,.84,1.92)
+ piece(ink,side*6,6,-36,1.26,.57,1.27)
+ piece(ink,side*11.51,3,-37,.16,1.4,1.25)
+ for(let k=0;k<10;k++){
+ const a=k*Math.PI/20
+ const x=side*11.4*Math.cos(a),z=-40-19*Math.sin(a)
+ piece(white,x,5.55,z,.08,1.12,.08)
+ const b=a+Math.PI/20,dx=side*11.4*Math.cos(b)-x,dz=-40-19*Math.sin(b)-z
+ plates.push([white,new T.Matrix4().makeRotationY(Math.atan2(dx,dz)).scale(new V(.075,.075,Math.hypot(dx,dz))).setPosition(x+dx/2,6.08,z+dz/2)])
+ }
+ }
  const deck=new T.InstancedMesh(unit,finishes.hull,plates.length)
  plates.forEach(([color,m],i)=>{deck.setMatrixAt(i,m);deck.setColorAt(i,new T.Color(color))})
  deck.castShadow=deck.receiveShadow=true
@@ -613,12 +704,27 @@ export function waterfront(scene,kit,rand,finishes,detail){
  if(!lit)detail(group,tiers,Float32Array.from(items,item=>item[2]))
  }
  }
+ const serviceTraffic=transit(scene,unit,finishes.hull,globalThis.vertexBayDevice.lowMemory)
+ // Keep the soft water shadow in sync with the 24 m destructible spans.
+ const deckMask=new T.DataTexture(new Uint8Array(spans.length).fill(255),spans.length,1,T.RedFormat)
+ deckMask.minFilter=deckMask.magFilter=T.LinearFilter
+ deckMask.needsUpdate=true
  const vessels=ships.map((ship,i)=>{
  const o=structure('Freighter',136+i*112,-1320+i*535,24,94,20,-4,20)
  o.ship=ship
  return o
  })
- return {solid,piers,dynamic:[...ships,...traffic.map(item=>item.batch)],update(t){
+ return {solid,piers,vessels,deckMask,impact:new T.Vector4(0,0,4,0),dynamic:[...serviceTraffic.dynamic,...ships,...traffic.map(item=>item.batch)],update(t){
+ serviceTraffic.update(t)
+ const coverage=deckMask.image.data
+ for(let i=0;i<spans.length;i++){
+ const span=spans[i]
+ const value=span.falling?Math.round(255*Math.max(0,1-span.elapsed/span.duration)):255
+ if(value!==coverage[i]){
+ coverage[i]=value
+ deckMask.needsUpdate=true
+ }
+ }
  for(let i=0;i<fleetSize;i++){
  const s=i%2?1:-1
  const x=s*((Math.floor(i/6)*200+i%6*97+t*(15+i%3*3))%1200-600)
@@ -630,7 +736,8 @@ export function waterfront(scene,kit,rand,finishes,detail){
  vessels.forEach((o,i)=>{
  if(o.falling)return
  o.z=((i*535+t*4)%2200)-1320
- o.ship.position.set(o.x,Math.sin(t+i)*.23,o.z)
+ o.ship.position.set(o.x,Math.sin(t*.92+i)*.23,o.z)
+ o.ship.rotation.set(.005*Math.sin(t*.78+i),Math.PI,.013*Math.sin(t*.59+i*3))
  })
  }}
 }

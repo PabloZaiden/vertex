@@ -90,6 +90,25 @@ for s in [-1,1]:
  box('Steel',0,s*14,57,.19,.19,6)
  beam('Steel',(0,s*14,60),(0,s*11,61),.16)
  box('Lamp',0,s*11,60.95,.44,1.6,.13)
+ # Transverse floor truss, cable trays, drainage and inspection gantries.
+ for x in [-12,0]:
+  beam('Oxide',(x,0,46.5),(x,s*14,52.6),.37,.46)
+  beam('Steel',(x,0,52.6),(x,s*14,46.5),.29,.38)
+  box('Steel',x,s*8,50.5,.21,13,.27)
+  for a in [-1,1]:
+   box('Vermilion',x,s*8,50.5+a*.16,.51,13,.06)
+ for k in range(3):
+  y=s*(8+.49*k)
+  beam('Steel' if k else 'Oxide',(-12,y,51.3),(12,y,51.3),.36,n=10)
+  for x in [-9,3]:beam('Concrete',(x,y,51.3),(x+.24,y,51.3),.45,n=10)
+ for x in [-9,-3,3,9]:
+  box('Steel',x,s*8.5,51,.18,2.1,.17)
+  for y in [7.55,9.45]:box('Steel',x,s*y,52.13,.12,.1,2.28)
+  box('Amber',x,s*15.52,52.69,.36,.08,.16)
+ box('Steel',0,s*12,46.81,24,1.62,.15)
+ for y in [11.25,12.75]:
+  for z in [47.45,47.96]:box('Steel',0,s*y,z,24,.064,.06)
+  for x in range(-12,12,3):box('Steel',x,s*y,47.4,.071,.071,1.12)
 flush('Span')
 for s in [-1,1]:
  box('Concrete',0,s*21,2,29,25,15)
@@ -103,6 +122,14 @@ for s in [-1,1]:
    a=i/6;box('Oxide',0,s*(y1+(y2-y1)*a),low+a*(hi-low),1.54*(w-a),1.04*(w-a),.29)
  box('Steel',0,s*17,170,13,8,3)
  box('Lamp',0,s*17,171.7,2,.9,.6)
+ # Sacrificial marine fenders and high visibility pile markings.
+ for k in [-1,1]:
+  for j in range(-2,3):
+   x=k*14.65;y=21*s+j*4.65
+   box('Steel',x,y,3.3,.83,1.83,8.8)
+   for z in [5.76,6.78]:box('Amber',x+k*.43,y,z,.09,1.77,.52)
+  box('Steel',k*5,17*s,173,1.9,5,3)
+  for j in range(5):box('Oxide',k*5,17*s,171.95+j*.54,2.05,5.12,.14)
 box('Vermilion',0,0,44,14,49,5)
 box('Oxide',0,0,109,11,12,9)
 flush('Pier',.16)

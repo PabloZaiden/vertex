@@ -6,7 +6,7 @@
 
 ## 01 · [La bahía](01-bay.png)
 
-El canal conduce la mirada desde el puente bermellón hasta las dos torres marfil. Conservar las capas de distancia entre puerto, ciudad y montaña bajo la lluvia.
+El canal conduce la mirada desde el puente bermellón hasta las dos torres marfil. Conservar las capas de distancia entre puerto, ciudad y montaña.
 
 ## 02 · [Vuelo rasante](02-sea-skim.png)
 
@@ -22,7 +22,7 @@ Aterrizar y atacar el inhibidor. Ver cómo se repliegan las alas, se articulan l
 
 ## 05 · [Ascenso por la tormenta](05-storm.png)
 
-Atravesar bancos de nube con profundidad. Los relámpagos iluminan el volumen desde adentro. La lluvia se corta al salir por encima del frente.
+Atravesar bancos de nube con profundidad. Los relámpagos iluminan el volumen desde adentro.
 
 ## 06 · [Vesper](06-vesper.png)
 
@@ -34,10 +34,6 @@ Salir al sol sobre la capa de nubes. La sombra del casco, los hangares y los esc
 - La vista 02 fija la silueta del Jet. Mantener las dos turbinas, paneles marfil, mecanismos grafito y bordes naranja durante la transformación. Usar 04 para el plegado y 05 para el acabado en primer plano. Mantener las dimensiones del juego hasta validar la escala junto a vehículos y carriles.
 - La misión es ofensiva. Destruir el inhibidor abre el ascenso hacia Vesper. Ningún objetivo depende de la supervivencia de terceros.
 
-## Lluvia opcional
-
-La lluvia futura será opcional y se diseñará desde cero. Mantener la dirección de luz, las nubes, la tormenta y la lectura del combate con la lluvia apagada. La calidad visual de referencia también aplica en seco. Desactivar la lluvia debe eliminar su simulación y dibujo, incluidas las gotas de cámara y las salpicaduras específicas de lluvia.
-
 ## Aprobación del tramo jugable
 
 1. Producir primero el paso de 02. Grabar la aproximación a ras del agua, el cruce bajo la sombra y un giro hacia las torres. Repetir en sentido inverso y detenerse junto a un pilono para ver uniones, desgaste y reflejos desde otra posición.
@@ -46,4 +42,4 @@ La lluvia futura será opcional y se diseñará desde cero. Mantener la direcci�
 
 ## Optimización posterior
 
-Conservar la versión aprobada como referencia. Después medir tiempos por cuadro, memoria y temperatura en celular físico durante diez minutos, con y sin lluvia cuando esté disponible. Comparar cada optimización con la toma aprobada para preservar el acabado.
+Conservar la versión aprobada como referencia. Después medir tiempos por cuadro, memoria y temperatura en celular físico durante diez minutos. Comparar cada optimización con la toma aprobada para preservar el acabado.

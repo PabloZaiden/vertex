@@ -1,5 +1,15 @@
 # Continuidad de Vertex
 
+## 2026-12-23 · Punto 3 · Breakwater Bay
+
+El paso bajo el puente suma cerchas, tuberías, pasarelas y defensas modeladas en Blender. El puerto tiene grúas con poleas y cableado, buques con movimiento de casco y transportadores. La ciudad incorpora balcones, interiores con paralaje, persianas, cruces y una línea ferroviaria. El tren y los transportadores son ambientación y no cuentan como objetivos. Se preservó la secuencia aleatoria de la misión.
+
+Los árboles, las rocas y el mapa de profundidad costera usan los triángulos del preset activo. La espuma responde a la costa, las estelas al estado de los cargueros y la sombra del agua a los tramos que se derrumban. Se retiró la lluvia, incluido el selector y las variantes de shaders. La cámara de inspección precarga las dos orientaciones de la piel de los enemigos.
+
+Pasaron en Chromium con SwiftShader el recorrido de nueve tomas, Black Tide con reinicio, el menú, y las doce vistas del paquete HTTP en Balanced y Lite sin compilaciones tardías. Pasaron también los controles de límites de vehículos, sombras, preparación y resolución. Las pruebas HTTP se hicieron durante la iteración. Tras los últimos retoques se verificaron el build, el contacto de las ruedas y el recorrido completo sin lluvia.
+
+Repetir el cruce con `npm run test:bay` y la misión con `npm run test:raid`. El recorrido mantiene el piloto real durante el cruce y después coloca la cámara en seis puntos de detalle. Ver docs/DEVELOPMENT.md para las opciones y las pruebas del paquete. Pendiente la revisión visual y térmica en Safari de iPhone y iPad, especialmente bajo el puente, entre torres y en el puerto. Mantener el objetivo de 60 FPS sin medir rendimiento móvil a partir de SwiftShader.
+
 ## 2026-12-22 · Carga HTTP
 
 El visor falló en iPhone durante la descarga. El build genera partes gzip en vertex-pack/ con verificación y reintentos individuales. Pages debe incluir esa carpeta. Con el servidor local activo, node gpu/boot.test.cjs abrió /?inspect=fleet después de interrumpir una petición y reparó una entrada dañada al reabrir. Falta confirmar en Safari del teléfono.

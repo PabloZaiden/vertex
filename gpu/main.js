@@ -224,6 +224,21 @@ async function start(){
  await device.queue.onSubmittedWorkDone()
  for(const o of batch)o.layers.mask=0
  }
+ // The inspection camera owns a separate render list. Exercise the
+ // mirrored and ordinary skinned draws with this camera before launch.
+ if(!combat&&bay.raid&&!lowMemory){
+ await stage('Checking inspection view',90)
+ const mirrored=new Map()
+ for(const o of draws)if(o.material.name==='Brood skin'){
+ const side=o.matrixWorld.determinant()<0
+ if(!mirrored.has(side))mirrored.set(side,o)
+ }
+ bay.lens.coordinateSystem=cam.coordinateSystem
+ bay.lens.updateProjectionMatrix()
+ for(const o of mirrored.values())o.layers.mask=cam.layers.mask
+ r.render(scene,bay.lens)
+ await device.queue.onSubmittedWorkDone()
+ }
  }finally{
  viewport.copy(full)
  for(const [o,visible,culled,count,bounds,mask] of saved){

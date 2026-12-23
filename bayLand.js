@@ -97,10 +97,26 @@ export function terrain(scene,basalt,rand,detail,baked){
  // Copy border normals from the continuous surface. Closed water
  // covers every triangle below the minimum wave trough.
  const lite=globalThis.vertexBayDevice?.lowMemory
+ const step=lite?2:1
+ function locate(value,offset,stride){
+ let lo=0,hi=504
+ while(hi-lo>step){
+ const j=lo+step*floor((hi-lo)/(2*step))
+ if(p.array[offset+j*stride]<=value)lo=j
+ else hi=j
+ }
+ const base=p.array[offset+lo*stride]
+ return lo+step*(value-base)/(p.array[offset+hi*stride]-base)
+ }
+ // Use the same triangles the selected preset actually renders. Sampling
+ // the procedural height alone can leave boulders hovering over a valley.
+ function surfaceHeight(x,z){
+ const u=locate(x,0,3),v=locate(z,2,1515)
+ return interpolate(p,step,u,v)
+ }
  const span=72
  for(let z=0;z<504;z+=span)for(let x=0;x<504;x+=span){
  const tile=new T.BufferGeometry(),indices=[],bounds=new T.Box3(),v=new T.Vector3()
- const step=lite?2:1
  for(let j=z;j<z+span;j+=step)for(let i=x;i<x+span;i+=step){
  const a=j*505+i,b=a+505*step
  if(Math.max(p.getY(a),p.getY(a+step),p.getY(b),p.getY(b+step))< -1)continue
@@ -162,10 +178,14 @@ export function terrain(scene,basalt,rand,detail,baked){
  const h=ground(x,z)
  if(h<8||h>520||abs(z)<25&&h<80||abs(ground(x+5,z)-h)>6)continue
  if(abs(abs(x)-277)<13&&z>29&&z<75)continue
- const s=4+rand()*11
- trunks.setMatrixAt(j,m.makeScale(s,s,s).setPosition(x,h+s*.37,z))
- trees.setMatrixAt(j,m.makeScale(s*.31,s,s*.31).setPosition(x,h+s*.4,z))
- trees.setColorAt(j++,c.setHex(rand()<.6?0x284530:0x63713b).multiplyScalar(.42+.62*rand()))
+ const s=4+rand()*11,base=surfaceHeight(x,z)
+ trunks.setMatrixAt(j,m.makeScale(s,s,s).setPosition(x,base+s*.37,z))
+ const girth=s*(.2+.19*hash(i,7))
+ m.makeRotationY(6.283*hash(i,9))
+ m.elements[0]*=girth;m.elements[2]*=girth
+ m.elements[8]*=girth;m.elements[10]*=girth;m.elements[5]=s
+ trees.setMatrixAt(j,m.setPosition(x,base+s*.4,z))
+ trees.setColorAt(j++,c.setHex(rand()<.26+.69*noise(x*.013,z*.013)?0x284530:0x63713b).multiplyScalar(.42+.62*rand()))
  }
  trees.count=trunks.count=j;trees.castShadow=trees.receiveShadow=true
  const reduced=crown.clone(),ids=[]
@@ -196,15 +216,22 @@ export function terrain(scene,basalt,rand,detail,baked){
  districts(scene,trees,detail,[[1050,reduced],[1750,far,distant]])
  districts(scene,trunks,detail,[[740,null]])
  }
- const boulder=new T.IcosahedronGeometry(1,lite?1:2)
+ function fracture(level){
+ const boulder=new T.IcosahedronGeometry(1,level)
  const points=boulder.attributes.position
  for(let i=0;i<points.count;i++){
  const x=points.getX(i),y=points.getY(i),z=points.getZ(i)
- const r=.76+.39*noise(3*x+z,4*y-z)+.11*sin(22*y+x)
+ // Clip radial directions to irregular planes rather than a sphere.
+ const face=max(abs(x+.23*y),abs(z-.21*x),abs(y+.19*z),.77*abs(x+z),.67*abs(x-y-z))
+ const r=(.78+.21*noise(3*x+z,4*y-z)+.052*sin(22*y+x))/face
  points.setXYZ(i,x*r+.17*y,y*r,z*r)
  }
  boulder.computeVertexNormals()
- const rocks=new T.InstancedMesh(boulder,new T.MeshStandardMaterial({map:basalt,bumpMap:basalt,bumpScale:.093,flatShading:false}),13500)
+ return boulder
+ }
+ const basaltFace=new T.MeshStandardMaterial({map:basalt,bumpMap:basalt,bumpScale:.093})
+ basaltFace.name='Coastal basalt'
+ const rocks=new T.InstancedMesh(fracture(lite?1:2),basaltFace,13500)
  const object=new T.Object3D()
  j=0
  for(let i=0;i<42000&&j<rocks.count;i++){
@@ -218,13 +245,67 @@ export function terrain(scene,basalt,rand,detail,baked){
  if(h< -6||h>242||abs(z)<24&&h>29||x>420&&x<685&&z< -430&&z> -1220)continue
  const scale=1+rand()**2*8
  object.scale.set(scale,scale*(1+rand()*1.35),scale*.81)
- object.rotation.set(rand()*.4,.45+rand(),-.45+.74*rand())
- object.position.set(x,h-scale*.44,z);object.updateMatrix()
+ // A common bedding plane within a cliff, fractured differently at each site.
+ const fault=noise(.009*x,.009*z)
+ object.scale.x*=.58+1.42*hash(i,3)
+ object.scale.z*=.41+hash(i,4)
+ object.rotation.set(rand()*.4,fault*4+rand()*.6,-.65+fault*.92+.34*rand())
+ object.position.set(x,surfaceHeight(x,z)-scale*.54,z);object.updateMatrix()
  rocks.setMatrixAt(j,object.matrix)
- rocks.setColorAt(j++,c.setHex(0x918779).multiplyScalar(.31+rand()*.65))
+ rocks.setColorAt(j++,c.setHex(0x7c8384).multiplyScalar(.31+rand()*.65))
  }
- rocks.count=j;rocks.castShadow=rocks.receiveShadow=true;districts(scene,rocks,detail,[[200,new T.IcosahedronGeometry(.98,1)],[470,new T.IcosahedronGeometry(.98,0)],[1150,new T.OctahedronGeometry(1.08)]],96)
+ rocks.count=j;rocks.castShadow=rocks.receiveShadow=true;districts(scene,rocks,detail,[[200,fracture(1)],[470,fracture(0)],[1150,new T.OctahedronGeometry(1.08)]],96)
 
+ return coastMap(p,step)
+}
+
+function interpolate(p,step,u,v){
+ const left=step*floor(u/step),top=step*floor(v/step)
+ const a=(u-left)/step,b=(v-top)/step,k=top*505+left
+ const right=k+step,below=k+505*step
+ return a+b<=1?p.getY(right)*a+p.getY(below)*b+p.getY(k)*(1-a-b)
+ :p.getY(right)*(1-b)+p.getY(below)*(1-a)+p.getY(below+step)*(a+b-1)
+}
+
+// Resample the actual stretched terrain grid, including its diagonal split.
+// Red stores shallow depth and green the distance to the closest dry cell.
+function coastMap(p,strideCells){
+ const width=512,height=1152,step=4
+ function axis(offset,stride,extent,count){
+ const out=[]
+ let j=0
+ for(let i=0;i<count;i++){
+ const v=(i+.5)*step-extent
+ while(p.array[offset+(j+1)*stride]<v)j++
+ const lo=p.array[offset+j*stride]
+ out.push([j,(v-lo)/(p.array[offset+(j+1)*stride]-lo)])
+ }
+ return out
+ }
+ const xs=axis(0,3,1024,width),zs=axis(2,1515,1856,height)
+ const data=new Uint8Array(width*height*2)
+ for(let j=0;j<height;j++){
+ const [row,b]=zs[j]
+ for(let i=0;i<width;i++){
+ const [col,a]=xs[i]
+ const h=interpolate(p,strideCells,col+a,row+b)
+ const n=2*(j*width+i)
+ data[n]=min(255,max(0,255+h*14))
+ data[n+1]=h>=0?0:255
+ }
+ }
+ // Two chamfer passes, lengths in quarter metres.
+ for(const dir of [1,-1])for(let j=1;j<height-1;j++){
+ const row=dir===1?j:height-1-j
+ for(let i=1;i<width-1;i++){
+ const n=2*(row*width+(dir===1?i:width-1-i))+1,r=n-dir*2*width
+ data[n]=min(data[n],data[n-2*dir]+16,data[r]+16,data[r-2]+23,data[r+2]+23)
+ }
+ }
+ const tex=new T.DataTexture(data,width,height,T.RGFormat)
+ tex.minFilter=tex.magFilter=T.LinearFilter
+ tex.needsUpdate=true
+ return tex
 }
 
 // Local bounds let each camera and the moving shadow pass see only the

@@ -43,9 +43,14 @@ function mapped(mat,u,kind){
  const sample=(tex,scale,xz=scale)=>texture(tex,p.zy.mul(scale)).rgb.mul(w.x).add(texture(tex,p.xz.mul(xz)).rgb.mul(w.y)).add(texture(tex,p.xy.mul(scale)).rgb.mul(w.z))
  if(u.rock){
  const tex=u.rock.value,q=p.xz.mul(.029)
+ const ledge=texture(tex,vec2(p.x.add(p.z.mul(.73)).mul(.038),p.y.mul(.21).add(p.x.mul(.013)))).r
+ const moss=smoothstep(.36,.86,axis.y.add(ledge.mul(.34))).mul(smoothstep(4,24,p.y)).mul(smoothstep(120,410,p.y).oneMinus())
  const stones=sample(tex,.033,.029)
  mat.colorNode=base.mul(mix(vec3(.045,.043,.04),vec3(3.7),stones.mul(stones))).mul(smoothstep(0,4,p.y).mul(.46).add(.54))
  .mul(clamp(texture(tex,q.mul(vec2(.43,.39))).r.mul(1.55).add(texture(tex,q.mul(4.18)).r.mul(.68)).add(.21),.38,1.6))
+ mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.62,.94,.47),moss)).mul(ledge.mul(.58).add(.71))
+ mat.roughnessNode=mix(.31,.95,smoothstep(.4,5,p.y.add(ledge)))
+ relief(mat,stones.g.add(ledge.mul(.36)),.21)
  return mat
  }
  const plate=sample(u.plates.value,1.08),scan=sample(u.weather.value,1.08*.77)
@@ -65,13 +70,24 @@ function mapped(mat,u,kind){
  const grid=wall.div(vec2(3.2,3.8)),room=floor(grid),cell=fract(grid)
  const seed=fract(sin(room.dot(vec2(71.23,91.21))).mul(4513))
  const view=normalize(cameraPosition.sub(site))
- const shift=vec2(side.select(view.z,view.x),view.y).mul(.48).mul(cell).mul(cell.oneMinus())
+ // Trace through each window until the ray hits a jamb, floor or rear wall.
+ const ray=vec2(side.select(view.z,view.x),view.y).negate().div(vec2(3.2,3.8))
+ const stop=sign(ray).mul(.5).add(.5).sub(cell).abs().div(max(abs(ray),vec2(.00001)))
+ const back=seed.mul(1.4).add(2.2).div(max(.001,abs(view.dot(normalWorld))))
+ const travel=min(back,min(stop.x,stop.y))
+ const hit=cell.add(ray.mul(travel))
+ const rear=travel.div(back)
+ const sampleUV=mix(hit,cell,rear.oneMinus().mul(.64))
+ const shade=mix(vec3(.22,.24,.28),vec3(1),rear).mul(mix(.5,1,smoothstep(.01,.19,min(cell.x,cell.y))))
+ const slat=sin(cell.y.mul(94.248)).mul(.18).add(.82)
+ const blind=smoothstep(.69,.71,seed).mul(smoothstep(.31,.34,cell.y.sub(seed.sub(.8)))).mul(smoothstep(.01,.06,dFdy(grid).length()).oneMinus())
  const key=fract(vec2(room.x.add(room.y.mul(3)),room.y.add(floor(seed.mul(3)))).mul(.25))
- const interior=texture(u.windows.value,key.add(clamp(cell.sub(shift),.01,.99).mul(.25))).grad(dFdx(grid).mul(.25),dFdy(grid).mul(.25)).rgb
+ const interior=texture(u.windows.value,key.add(clamp(sampleUV,.01,.99).mul(.25))).grad(dFdx(grid).mul(.25),dFdy(grid).mul(.25)).rgb.mul(shade)
+ const roomColor=mix(interior,vec3(.19,.174,.134).mul(slat),blind)
  const district=fract(sin(floor(side.select(site.x,site.z).mul(.25)).mul(71.1)).mul(22.3))
  const edge=min(cell,cell.oneMinus()),pane=smoothstep(.009,.021,min(edge.x,edge.y))
- mat.colorNode=mix(vec3(.038,.052,.062),interior.mul(.38).add(mix(vec3(.023,.035,.048),vec3(.059,.076,.081),district)),pane)
- mat.emissiveNode=interior.mul(pane).mul(seed.mul(1.7).add(.09)).mul(smoothstep(.21,.38,seed).mul(.62).add(.38)).mul(district.mul(.54).add(.72)).mul(abs(view.dot(normalWorld)).mul(.73).add(.27))
+ mat.colorNode=mix(vec3(.038,.052,.062),roomColor.mul(.38).add(mix(vec3(.023,.035,.048),vec3(.059,.076,.081),district)),pane)
+ mat.emissiveNode=roomColor.mul(pane).mul(seed.mul(1.7).add(.09)).mul(smoothstep(.21,.38,seed).mul(.62).add(.38)).mul(district.mul(.54).add(.72)).mul(abs(view.dot(normalWorld)).mul(.73).add(.27))
  return mat
  }
  const tile=(p,x,y)=>texture(u.sheets.value,abs(fract(p.mul(.5)).mul(2).sub(1)).oneMinus().mul(.492).add(vec2(x+.004,y+.004))).grad(dFdx(p).mul(.492),dFdy(p).mul(.492)).rgb
@@ -83,12 +99,29 @@ function mapped(mat,u,kind){
  else if(stone)mat.colorNode=base.mul(sq).mul(2.5).mul(stain.g.mul(.73).add(.53))
  else if(kind==='service')mat.colorNode=sq
  else mat.colorNode=mix(base.mul(mix(vec3(.25),vec3(1.24),sq)).mul(stain.g.mul(.46).add(.77)),sheet.mul(vec3(.34,.14,.066)),smoothstep(.12,.48,pit).oneMinus().mul(.68))
+ if(kind==='metal'||kind==='concrete'||kind==='hull'){
+ const drip=tile(wall.mul(vec2(.66,.073)),0,.5).r
+ const runoff=smoothstep(.51,.8,drip).mul(smoothstep(.35,.68,stain.g)).mul(n.y.oneMinus())
+ mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.76,.49,.32),runoff))
+ }
  mat.roughnessNode=clamp(materialRoughness.add(pit.negate().add(.55).mul(.28)).sub(wet.mul(road?.42:.12)),.19,.96)
  relief(mat,pit,road?.009:.004)
  return mat
 }
 export function shade(m,ocean,r,ultra){
  // Local coordinates keep the grain anchored to folding fins and tendons.
+ if(m.name==='Coastal basalt'){
+ const mat=r.library.fromMaterial(m)
+ const p=positionWorld
+ const seams=texture(m.map,vec2(p.x.add(p.z.mul(.58)).mul(.12),p.y.mul(.58).add(p.x.mul(.029)))).r
+ const dry=smoothstep(.22,3.6,p.y.add(seams.mul(1.4)))
+ const growth=smoothstep(.52,.86,normalWorld.y.add(seams.mul(.39))).mul(dry)
+ mat.colorNode=materialColor.rgb.mul(texture(m.map,uv()).rgb).mul(mix(vec3(.61,.78,.84),vec3(1),dry))
+ .mul(mix(vec3(1),vec3(.49,.78,.34),growth)).mul(seams.mul(1.12).add(.48))
+ mat.roughnessNode=mix(.25,.91,dry)
+ relief(mat,seams,.071)
+ return mat
+ }
  if(m.name==='Brood skin'){
  const mat=r.library.fromMaterial(m),p=positionGeometry
  const plane=p.xy.add(p.z.mul(vec2(.54,-.72)))
