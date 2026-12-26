@@ -78,3 +78,7 @@ node tools/fleet-review.cjs lite
 ```
 
 The review script loads the built game, switches aircraft with touch input and saves five PNGs per quality setting in /tmp.
+
+### Bay ambience
+
+`bay.pcm` and `bay.json` are original effects generated for Vertex with OpenAI Sound, edited to mono signed 16-bit little-endian PCM at 24 kHz. The index records offsets and lengths in samples. The wash uses a 300 ms equal-power loop crossfade. The harbor call has a 50 ms attack and 600 ms fade. Both ship inside the same package as the combat bank. The engine, Overdrive harmonics, reflections and Doppler modulation are generated locally in turbine.js.

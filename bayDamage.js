@@ -131,7 +131,8 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  o.life=Math.max(0,o.life-power)
  if(o.unit)o.unit.h=o.life
  if(power>=1||Math.floor(o.life)!==Math.floor(before)){
- burst(p,false,false,power<1);scatter(p,6,.44)
+ const material=o.kind==='Pier'?'stone':o.kind==='Spire'||o.kind==='Tower'?'facade':'metal'
+ burst(p,false,false,false,material);scatter(p,6,.44)
  }
  if(o.life>0){
  if(Math.ceil(3*before/o.max)!==Math.ceil(3*o.life/o.max)){

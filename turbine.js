@@ -1,3 +1,5 @@
+import coast from './assets/bay.pcm'
+import coastCues from './assets/bay.json'
 import combat from './assets/combat.pcm'
 import {hz as combatHz,cues as combatCues} from './assets/combat.json'
 import bytes from './assets/foley.mulaw'
@@ -53,11 +55,13 @@ function soundstage(ctx,sounds){
  (3.6*b+1.05*m+.31*a)*(.92+.19*Math.sin(t*6+ch)+.09*Math.sin(t*13)),true)
  // Keep recorded combat transients in linear PCM. Avoid the metal latch
  // samples and synthetic pitched oscillators on rapid, repeated events.
- const pcm=new DataView(combat.buffer,combat.byteOffset,combat.byteLength)
- for(const [name,[start,count]] of Object.entries(combatCues)){
- const buffer=ctx.createBuffer(1,count,combatHz),data=buffer.getChannelData(0)
+ for(const [bank,index,hz] of [[combat,combatCues,combatHz],[coast,coastCues,24000]]){
+ const pcm=new DataView(bank.buffer,bank.byteOffset,bank.byteLength)
+ for(const [name,[start,count]] of Object.entries(index)){
+ const buffer=ctx.createBuffer(1,count,hz),data=buffer.getChannelData(0)
  for(let i=0;i<count;i++)data[i]=pcm.getInt16(2*(start+i),true)/32768
  sounds[name]=buffer
+ }
  }
  sounds.tick=sounds.mark0
  render('slide',.58,(t,b,m,a,ch)=>{
@@ -78,10 +82,55 @@ function soundstage(ctx,sounds){
  const beat=.67+.33*Math.sin(t*16+ch*.84)
  return 7*b+beat*(.51*Math.sin(phase)+.31*Math.sin(phase*2.018)+.17*Math.sin(phase*4.07)+.97*m)+.07*a
  },true)
+ // A climbing pair of beating partials separates Overdrive from Warp's falling pitch.
+ render('arc',2,(t,b,m,a,ch)=>{
+ const phase=tau*107*t+.31*Math.sin(17*t+ch)
+ return .43*Math.sin(phase)+.27*Math.sin(phase*1.504)+.15*Math.sin(phase*3)+m*.84
+ },true)
  render('pressure',1.3,(t,b,m,a,ch)=>
  (11*b+2*m+.3*a)*Math.exp(-4.8*t)+.7*Math.sin(tau*(41*t+2.2*(1-Math.exp(-36*t))))*Math.exp(-9*t)
  +m*Math.exp(-9*Math.abs(t-.21-ch*.05)))
 }
+// Each pulse holds a steady carrier. Approach changes pitch between pulses.
+function cockpit(ctx,sounds){
+ const hz=ctx.sampleRate,tau=2*Math.PI
+ for(const [name,duration] of [['trackTone',.064],['breakTone',.078]]){
+ const buf=ctx.createBuffer(1,Math.ceil(hz*duration),hz),out=buf.getChannelData(0)
+ const urgent=name==='breakTone'
+ for(let i=0;i<out.length;i++){
+ const t=i/hz,phase=tau*760*t
+ // No amplitude modulation or noise. A longer plateau marks Dodge.
+ const gate=Math.min(1,t/.007,(duration-t)/.014)
+ const envelope=.5-.5*Math.cos(Math.PI*gate)
+ out[i]=envelope*(.91*Math.sin(phase)+(urgent?.055:.025)*Math.sin(phase*3))
+ }
+ sounds[name]=buf
+ }
+}
+
+// Bake pressure, debris and the delayed rumble into a single mono voice.
+// Distance still controls the attack/rumble gap, pan and final low pass.
+function explosions(ctx,sounds){
+ const hz=32000
+ for(const [band,delay] of [0,.12,.32].entries()){
+ for(let variant=0;variant<2;variant++){
+ const buf=ctx.createBuffer(1,3.36*hz,hz),out=buf.getChannelData(0)
+ function mix(name,level,start,pitch){
+ const src=sounds[name],a=src.getChannelData(0),b=src.getChannelData(src.numberOfChannels-1)
+ const step=src.sampleRate*pitch/hz
+ for(let i=Math.round(start*hz),p=0;i<out.length&&p<a.length-1;i++,p+=step){
+ const j=Math.floor(p),k=p-j
+ out[i]+=level*.5*((a[j]+b[j])*(1-k)+(a[j+1]+b[j+1])*k)
+ }
+ }
+ mix('blast'+variant,.45,.011,1)
+ mix('pressure',.53,.024,1)
+ mix('rolloff',.7,delay,1-.07*band)
+ sounds['detonation'+band+variant]=buf
+ }
+ }
+}
+
 export function turbine(ctx){
  const sounds={}
  for(const [name,pcm] of Object.entries(clips)){
@@ -89,15 +138,9 @@ export function turbine(ctx){
  buffer.copyToChannel(pcm,0)
  sounds[name]=buffer
  }
- // Short, rounded two-partial cockpit transponder with a soft attack.
- const pip=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.091),ctx.sampleRate)
- const samples=pip.getChannelData(0)
- for(let i=0;i<samples.length;i++){
- const t=i/ctx.sampleRate,p=2*Math.PI*(884*t+1.6*(1-Math.exp(-38*t)))
- samples[i]=Math.min(1,t/.006)*(1-i/samples.length)**1.35*(.78*Math.sin(p)+.19*Math.sin(2.01*p))
- }
- sounds.proximity=pip
+ cockpit(ctx,sounds)
  soundstage(ctx,sounds)
+ explosions(ctx,sounds)
  const gain=(value,dest)=>{
  const node=ctx.createGain()
  node.gain.value=value;node.connect(dest);return node
@@ -107,27 +150,67 @@ export function turbine(ctx){
  compressor.threshold.value=-13;compressor.ratio.value=5;compressor.knee.value=9
  compressor.attack.value=.003;compressor.release.value=.105
  compressor.connect(output)
- const events=gain(.94,compressor),ambient=gain(1,compressor)
+ // Cockpit alerts bypass both the EMP filter and world attenuation.
+ const radio=ctx.createBiquadFilter()
+ radio.frequency.value=20000;radio.Q.value=-4
+ radio.connect(compressor)
+ const world=gain(1,radio),events=gain(.94,world),ambient=gain(1,world)
+ const deck=gain(0,world)
+ const bounce=ctx.createDelay(.1);bounce.delayTime.value=.038
+ ambient.connect(bounce).connect(gain(.25,deck))
+ function duck(level,duration){
+ const now=ctx.currentTime
+ world.gain.cancelScheduledValues(now)
+ world.gain.setTargetAtTime(level,now,.012)
+ world.gain.setTargetAtTime(1,now+duration,.105)
+ }
  // Dark, asymmetric early reflections give metal a sense of open space.
  // No feedback, so bursts during a large encounter cannot build up a drone.
  for(const [delay,volume,pan] of [[.071,.076,-.72],[.121,.055,.72],[.193,.032,-.33]]){
  const tap=ctx.createDelay(.2),low=ctx.createBiquadFilter()
  tap.delayTime.value=delay;low.frequency.value=2850
  events.connect(tap).connect(low)
+ low.connect(gain(volume*2.4,deck))
  if(ctx.createStereoPanner){
- const p=ctx.createStereoPanner();p.pan.value=pan;low.connect(p).connect(gain(volume,compressor))
- }else low.connect(gain(volume,compressor))
+ const p=ctx.createStereoPanner();p.pan.value=pan;low.connect(p).connect(gain(volume,world))
+ }else low.connect(gain(volume,world))
  }
  let muted=false
- const active=new Set(),last=new Map()
+ const active=new Map(),last=new Map()
+ // A blocked main thread can deliver onended late. Expire fixed-rate voices
+ // using their audio deadlines as well, before admitting new sounds.
+ function available(group,now){
+ let total=0,same=0,oldest
+ for(const [source,voice] of active){
+ if(voice.end<=now){active.delete(source);continue}
+ if(voice.group===group){same++;oldest??=source}
+ if(voice.group!=='alarm'&&voice.group!=='radio')total++
+ }
+ if(group==='alarm')return !same
+ if(group==='radio')return same<4
+ // Fade the oldest tail instead of losing new hits during sustained fire.
+ if(group==='blast'&&same>=5||group==='gun'&&same>=9){
+ const voice=active.get(oldest)
+ voice.level.gain.setTargetAtTime(0,now,.005)
+ oldest.stop(now+.03)
+ active.delete(oldest)
+ return true
+ }
+ return total<24
+ }
  const choose=(name,count=3)=>{
  const previous=last.get(name)
  const next=previous===undefined?Math.floor(Math.random()*count):(previous+1+Math.floor(Math.random()*(count-1)))%count
  last.set(name,next);return name+next
  }
  function play(name,volume,pitch=1,pan=0,delay=0,cutoff=0,loop=false){
- if(!loop&&(muted||active.size>=(name==='warning'||name==='proximity'?36:32)))return
- const source=ctx.createBufferSource(),level=gain(volume,loop?ambient:events)
+ const group=name==='warning'?'radio':name==='trackTone'||name==='breakTone'?'alarm':
+ name.startsWith('detonation')?'blast':name.startsWith('burst')?'gun':'world'
+ // Keep the annunciator outside the combat compressor so launch and
+ // explosion transients cannot pump its volume between successive pulses.
+ const bus=loop?ambient:group==='alarm'?output:group==='radio'?compressor:events
+ if(!loop&&(muted||!available(group,ctx.currentTime)))return
+ const source=ctx.createBufferSource(),level=gain(volume,bus)
  source.buffer=sounds[name];source.playbackRate.value=pitch
  let end=source,panner
  if(cutoff){
@@ -135,21 +218,24 @@ export function turbine(ctx){
  filter.frequency.value=cutoff;filter.Q.value=-2
  end=end.connect(filter)
  }
- if(pan&&ctx.createStereoPanner){
+ if((pan||loop&&(name==='core'||name==='wind')&&cutoff)&&ctx.createStereoPanner){
  const p=ctx.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan))
  panner=p;end=end.connect(p)
  }
  end.connect(level)
+ const startAt=ctx.currentTime+delay
  if(loop)source.loop=true
  else{
- active.add(source)
+ const endTime=name==='rush'||name==='slide'?Infinity:startAt+source.buffer.duration/pitch
+ active.set(source,{group,end:endTime,level})
  source.onended=()=>{active.delete(source);source.disconnect();level.disconnect()}
  }
- source.start(ctx.currentTime+delay)
+ source.start(startAt)
  return {source,level,panner}
  }
  const wind=play('wind',0,1,0,0,0,true),core=play('core',0,1,0,0,0,true)
  const field=play('field',0,1,0,0,0,true)
+ const arc=play('arc',0,1,0,0,0,true)
  const strain=play('strain',0,1,0,0,0,true)
  let gripping=false,lastWarning=-Infinity
  // Schedule only meaningful changes. Web Audio keeps following the last
@@ -164,23 +250,82 @@ export function turbine(ctx){
  layer.targetPitch=pitch
  }
  }
- function update(running,speed,turn,grip,boost=0,charge=0,tension=0){
+ const sea=play('wash',0,1,0,0,3000,true),city=play('wash',0,.61,0,0,650,true)
+ const turbineBed=play('wash',0,1,0,0,0,true)
+ const passing=play('core',0,1,0,0,1600,true),rocket=play('wind',0,1,0,0,3400,true)
+ let hornAt=0,under=false,previousSpeed=0,previousTime=-1,burn=false
+ const clamp=x=>Math.max(0,Math.min(1,x))
+ function track(layer,units,pos,right,radius,pitch,now,dt){
+ let closest=null,d2=radius*radius,pan=0
+ for(const unit of units){
+ if(unit.airborne===false||unit.site||unit.module||unit.h<=0||unit.flare||!unit.g)continue
+ const p=unit.g.position,x=p.x-pos.x,y=p.y-pos.y,z=p.z-pos.z
+ const r=x*x+y*y+z*z
+ if(r>=d2)continue
+ closest=unit;d2=r
+ pan=(x*right[0]+y*right[1]+z*right[2])/Math.sqrt(r+9)
+ }
+ const d=Math.sqrt(d2)
+ const radial=closest&&closest===layer.unit&&dt>0&&dt<.2?(layer.distance-d)/dt:0
+ layer.unit=closest;layer.distance=d
+ const doppler=343/(343-Math.max(-135,Math.min(125,radial)))
+ drive(layer,.27*(1-d/radius)**2,pitch*doppler,.039,now)
+ if(layer.panner&&Math.abs(pan-(layer.side||0))>.018){
+ layer.panner.pan.setTargetAtTime(pan,now,.025);layer.side=pan
+ }
+ }
+ function landscape(scene,now,dt,v,drag){
+ const {pos,cam,foes,shots,bay,solids}=scene
+ const {x,y,z}=pos,right=cam.matrixWorld.elements
+ const span=bay&&solids?.[Math.floor((x+696)/24)]
+ const covered=!!(span&&span.kind==='Span'&&!span.falling&&y<44&&Math.abs(z)<17)
+ if(covered!==under){under=covered;deck.gain.setTargetAtTime(+under,now,.045)}
+ const coast=bay?clamp(1-y/110):0
+ const harbor=coast*clamp(1-Math.hypot(x-561,z+820)/580)
+ const streets=bay?clamp(1-Math.hypot(x+190,z+922)/620):1
+ drive(sea,.105*coast*(1-.6*v)*(1-drag),.94+.22*v,.16,now)
+ drive(city,.095*streets*clamp(1-y/260)*(1-drag),.49+.16*v,.22,now)
+ if(harbor>.16&&now>=hornAt){
+ play('harbor',.19*harbor,.83,((561-x)*right[0]-(820+z)*right[2])/580)
+ hornAt=now+23
+ }
+ track(passing,foes,pos,right,105,.86,now,dt)
+ track(rocket,shots,pos,right,74,1.48,now,dt)
+ }
+ function update(running,speed,turn,grip,boost=0,charge=0,tension=0,scene=null){
  const now=ctx.currentTime
  if(muted===running){
  muted=!running
  output.gain.setTargetAtTime(running?.84:0,now,.012)
- if(!running)for(const src of active)src.stop(now+.05)
+ if(!running){
+ for(const src of active.keys())src.stop(now+.05)
+ active.clear()
+ nextPulse=lastGun=lastLaunch=lastWarning=-Infinity
  }
- if(!running){gripping=false;drive(field,0,.68,.012,now);drive(strain,0,.69,.012,now);return}
+ }
+ if(!running){previousTime=-1;burn=false;gripping=false;drive(arc,0,.79,.012,now);drive(field,0,.68,.012,now);drive(strain,0,.69,.012,now);return}
  const v=Math.min(1,Math.max(0,speed/62))
  const drag=tension?.9*tension:charge?.56+.44*charge:0
+ const mode=scene?.mode??0,dt=now-previousTime
+ const accel=previousTime>=0&&dt>0&&dt<.2?Math.max(-1,Math.min(1,(speed-previousSpeed)/dt/45)):0
+ previousTime=now;previousSpeed=speed
+ const altitude=clamp((scene?.pos.y||0)/450)
+ if(scene)landscape(scene,now,dt,v,drag)
+ if(!!scene?.burning!==burn){
+ burn=!burn
+ if(burn)play('ignition',.36,.74)
+ else play('vent',.22,.72)
+ }
+ const spool=(mode===1?.56:mode===2?1.17:.88)+.42*v+.16*accel
+ drive(turbineBed,(.04+.09*v+.19*burn+.07*Math.abs(accel))*(1-.88*drag),spool*(1-.68*drag),.11,now)
  const held=grip?.phase==='brace'||grip?.phase==='drive'
  const load=held?grip.charge:0
  if(gripping&&!held&&grip?.phase==='idle')play('vent',.14,1.18)
  gripping=held
  drive(field,charge? .17+.46*charge:0,.68+.68*charge,.048,now)
- drive(wind,(.012+.147*v+.058*boost+.028*Math.abs(turn))*(1-.83*drag),(.56+.58*v)*(1-.77*drag),.066,now)
- drive(core,.033+.16*v+.09*boost,(.63+.68*v+.12*boost)*(1-.76*drag),.085,now)
+ drive(wind,(.012+.147*v*(1+.36*altitude)+.058*boost+.028*Math.abs(turn))*(1-.83*drag),(.56+.58*v)*(1-.77*drag),.066,now)
+ drive(core,.033+.16*v+.09*boost,(.63+.68*v+.12*boost+.1*accel)*(mode===1?.71:mode===2?1.21:1)*(1-.76*drag),.085,now)
+ drive(arc,tension*.23,.79+1.52*tension,.044,now)
  drive(strain,tension?.09+.25*tension:held?.072+.138*load:0,tension?.48+1.34*tension:.69+.62*load,held?.048:.021,now)
  }
  // Each group leaves a short direct transient followed by a receding tail.
@@ -204,6 +349,12 @@ export function turbine(ctx){
  const t=ctx.currentTime
  const far=1/(1+distance/89),cut=2500+far*8400
  const level=.27+.73*far
+ if(kind==='metal'||kind==='facade'||kind==='stone'){
+ if(t-lastHit<.07)return
+ lastHit=t
+ play(kind==='metal'?choose('latch'):kind==='facade'?'glass':'rubble',level*.51,vary()*(kind==='metal'?.68:1),pan,0,cut)
+ return
+ }
  const heavy=kind!=='hit'
  if(heavy?t-lastBlast<.065:t-lastHit<.042)return
  if(heavy)lastBlast=t
@@ -215,16 +366,17 @@ export function turbine(ctx){
  if(kind==='enemy'||kind==='roof')play(choose('latch'),level*.55,.77,pan,.044,cut)
  }
  if(heavy){
- play(choose('blast',2),level*.45,vary(),pan,.011,cut)
- play('rolloff',level*.7,vary(),pan,0,cut)
- play('pressure',level*.53,vary(),pan,.024,cut)
+ const band=distance<21?0:distance<78?1:2
+ play(choose('detonation'+band,2),level,vary(),pan,0,cut)
  }
  else play(choose('burst',4),level*.32,.72*vary(),pan,.012,Math.min(3500,cut))
  }
  function swing(side,duration,index){
  play('swipe',index===3?.58:.4,.9*vary(),side*.46,Math.max(0,duration-.19))
  }
+ let nextPulse=-Infinity,lastGun=-Infinity,lastLaunch=-Infinity
  function cue(event,side=0){
+ const now=ctx.currentTime
  switch(event){
  case 'enemy0':play('drive',.24,1.12,side);play(choose('latch'),.17,.93,side,.11);break
  case 'enemy1':play('vent',.26,.64,side);play('drive',.18,.74,side,.16);break
@@ -234,8 +386,13 @@ export function turbine(ctx){
  case 'transform':
  play('mark1',.36,.71,-.35)
  play('slide',.52,1-side*.08)
- play('acquired',.55,.72,.38,.24)
- play('burst2',.32,.65,-.16,.295,1700)
+ play('drive',.31,.86+.13*side,.35)
+ break
+ case 'detent':play(choose('latch'),.34,1.22,-.33);break
+ case 'seated':
+ play('acquired',.38,.72,.38)
+ play(choose('latch'),.55,.79+.08*side,-.18)
+ play('burst2',.32,.65,-.16,.018,1700)
  break
  case 'reach':play('drive',.46,1.24*vary());break
  case 'clamp':
@@ -262,9 +419,9 @@ export function turbine(ctx){
  }
  case 'roll':play('swipe',.52,.72,side*.6);break
  case 'return':play(choose('latch'),.45,1.38);play('drive',.48,1.33,side,.065);break
- case 'novaBlast':play('pressure',.92,.66);play('rubble',.69,.67,.2,.15);play('ignition',.54,.59,-.28,.08);break
- case 'ignite':play('pressure',.78,.87);play('drive',.64,1.55,0,.06);break
- case 'smash':play('ignition',.56,.78+side*.045);play('pressure',.48,.94+side*.06);break
+ case 'novaBlast':play('rolloff',.75,.55,0,.24,1200);play('pressure',.92,.66);play('rubble',.69,.67,.2,.15);play('ignition',.54,.59,-.28,.08);break
+ case 'ignite':play('swipe',.51,.57);play('pressure',.78,.87);play('drive',.64,1.55,0,.06);break
+ case 'smash':play(choose('hit'),.47,.81+.065*side,side%2?.42:-.42);play('ignition',.56,.78+side*.045);play('pressure',.48,.94+side*.06);break
  case 'spool':{
  const drop=play('slide',.56,1.28,0,0,2400)
  if(drop){
@@ -280,23 +437,40 @@ export function turbine(ctx){
  play('rush',.58,.85,-.69,.064)
  play('rush',.48,.67,.71,.108)
  break
- case 'emp':play('slide',.6,.57);play('pressure',.47,1.1);break
- case 'launch':departure(1);break
+ case 'emp':{
+ const t=ctx.currentTime
+ radio.frequency.cancelScheduledValues(t)
+ radio.frequency.setTargetAtTime(290,t+.045,.027)
+ radio.frequency.setTargetAtTime(20000,t+.51,.29)
+ }
+ play('slide',.6,.57);play('pressure',.47,1.1);break
+ case 'launch':
+ if(now-lastLaunch>=.055){lastLaunch=now;departure(1)}
+ break
  case 'salvo':departure(side||1);break
  case 'intercept':departure(side,true);break
  case 'collapse':play('rubble',.39,.66);break
  case 'charge':play('drive',.37,.63);break
- case 'trackTone':play('proximity',.28+.1*side,.88);break
- case 'breakTone':play('proximity',.42+.14*side,1.28);play('proximity',.17,.64);break
- case 'extraLock':play('proximity',.25,1.62,0,.075);break
+ case 'trackTone':
+ case 'breakTone':{
+ const urgent=event==='breakTone',approach=clamp(side)
+ // Use one audio-clock gap across all missiles and both warning states.
+ // Never queue missed pulses or interrupt a pulse already in flight.
+ if(muted||now<nextPulse)break
+ const pitch=.91*Math.pow(1.4,approach)
+ duck(urgent?.47:.62,urgent?.14:.09)
+ if(play(event,urgent?.205:.165,pitch)){
+ nextPulse=ctx.currentTime+sounds[event].duration/pitch+.085
+ }
+ break
+ }
  case 'alert':
- ambient.gain.cancelScheduledValues(ctx.currentTime)
- ambient.gain.setTargetAtTime(.32,ctx.currentTime,.014)
- ambient.gain.setTargetAtTime(1,ctx.currentTime+.32,.12)
+ duck(.38,.34)
  play('warning',.42,1.32);play('warning',.39,1.11,0,.115);play('warning',.36,.91,0,.23)
  break
  case 'locked':
  if(ctx.currentTime-lastWarning<.41)break
+ duck(.58,.21)
  lastWarning=ctx.currentTime
  play('warning',.32,.89,side);play('warning',.29,1.22,side,.126)
  break
@@ -306,7 +480,10 @@ export function turbine(ctx){
  break
  case 'confirm':play('acquired',.27,1.35);break
  case 'scan':play('vent',.21,.76);play('tick',.11,1.22,0,.061);break
- case 'cannon':play(choose('burst',4),.63,vary(),side*.14);break
+ case 'cannon':
+ if(now-lastGun<.045)break
+ lastGun=now
+ play('burst2',.29,.58*vary(),-side*.24,.009,730);play(choose('burst',4),.63,vary(),side*.14);break
  case 'tick':play('tick',.085,vary());break
  }
  }

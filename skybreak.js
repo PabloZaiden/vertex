@@ -11,7 +11,7 @@ import {firstContact} from './comets.js'
 const V=T.Vector3
 const $=id=>document.getElementById(id)
 // The same swept wings and twin engine housings fold onto the robot's back.
-function airframe({hero,body,helmet,arms,emitters,legs:thighs,knees,ports,jets,boots,panelFinish,gripLoad,shell,group,part,glow,combinePanels}){
+function airframe({cue,hero,body,helmet,arms,emitters,legs:thighs,knees,ports,jets,boots,panelFinish,gripLoad,shell,group,part,glow,combinePanels}){
  const root=group(hero),keel=group(root),wings=[],engines=[]
  root.scale.setScalar(.72)
  const rigs=[],sample=airLoads()
@@ -287,7 +287,10 @@ function airframe({hero,body,helmet,arms,emitters,legs:thighs,knees,ports,jets,b
  const loads=sample(dt,speed,throttle,stick,bank,-Math.sin(roll*.5))
  loads.boost=boost;loads.delta=dt
  // Advance through adjacent detents even on a direct Jet to Robot command.
+ const before=form
  form+=T.MathUtils.clamp(mode-form,-dt*3.45,dt*3.45)
+ if(before!==form&&form===mode)cue('seated',mode-1)
+ else if(before<1&&form>=1||before>1&&form<=1)cue('detent')
  optics.rotation.y=T.MathUtils.damp(optics.rotation.y,T.MathUtils.clamp(bank*.24,-.18,.18),11,dt)
  const grip=gripLoad()
  const deploy=T.MathUtils.smoothstep(form,0,1),fold=T.MathUtils.smoothstep(form,1,2)
@@ -464,7 +467,7 @@ export function skybreak(api){
  const active=shots.filter(s=>!s.evaded)
  const dodgeWindow=state.form.dodge
  const urgent=s=>s.t<=(s.flare?s.flare.duration-s.flare.elapsed:dodgeWindow)
- pulseLocks(active,urgent,dt)
+ pulseLocks(active,urgent,dt,dodgeWindow)
  tracersHUD.forEach((mark,i)=>{
  const shot=shots[i]
  hudHidden(mark,true)

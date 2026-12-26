@@ -126,16 +126,27 @@ console.log('OK — throw swept through enemy, facade and street')
  const a={t:3},b={t:3},safe={t:.7,flare:{}}
  for(;frame<180;frame++){
  a.t=b.t=(180-frame)/60
- beat(frame<30?[a]:[a,b],urgent,1/60)
+ beat(frame<30?[a]:[a,b],urgent,1/60,1)
  }
  const red=tones.filter(t=>t[0]==='breakTone')
  assert.equal(red[0][1],120)
  assert.ok(red.length>=4)
  assert.ok(red.at(-1)[1]-red.at(-2)[1]<tones.find(t=>t[1]>0&&t[0]==='trackTone')[1])
- assert.equal(tones.filter(t=>t[0]==='extraLock').length,1)
+ assert.ok(tones.every(([name])=>name==='trackTone'||name==='breakTone'))
+ assert.equal(new Set(tones.map(([,at])=>at)).size,tones.length)
  tones.length=0
  for(let i=0;i<90;i++)beat([safe],()=>false,1/60)
  assert.equal(tones.length,0)
+ // Staggered salvo. Switching to the second lock cannot retrigger a beep.
+ const alerts=[]
+ let elapsed=0
+ const salvo=threatPulse(name=>alerts.push({name,elapsed}),tag,tag)
+ for(;elapsed<4.6;elapsed+=.01){
+ const shots=[3,4.5].map(end=>({t:end-elapsed})).filter(s=>s.t>0&&s.t<=3)
+ salvo(shots,urgent,.01,1)
+ }
+ for(let i=1;i<alerts.length;i++)assert.ok(alerts[i].elapsed-alerts[i-1].elapsed>=.16)
+ for(const at of [2,3.5])assert.ok(alerts.some(a=>a.name==='breakTone'&&Math.abs(a.elapsed-at)<.011))
  delete globalThis.matchMedia
  console.log('OK — accelerating lock pulse, Dodge transition, shared cadence and intercept silence')
 }

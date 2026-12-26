@@ -865,11 +865,11 @@ const waveMaterials=[0xff8536,0x73f7ff].map(color=>new T.MeshBasicMaterial({colo
 const sparkMat=new T.MeshBasicMaterial({color:0xffd486})
 import {aftermath} from './aftermath.js'
 const smokeFX=aftermath(weapons)
-function burst(point,large=false,blue=false,silent=false){
+function burst(point,large=false,blue=false,silent=false,material=null){
  if(large||!blue)smokeFX.ignite(point,large)
  if(engine&&!silent){
  const offset=point.clone().sub(pos)
- engine.impact(large?'blast':'hit',offset.length(),offset.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
+ engine.impact(material||(large?'blast':'hit'),offset.length(),offset.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
  }
  const g=group(weapons);g.position.copy(point)
  const light=glow(g,0,0,0,large?12:4,blue?0x32cfff:0xff6724)
@@ -1790,7 +1790,7 @@ function frame(now){
  let dt=Math.min(bay.active?.25:.05,Math.max(0,now-last)/1000);last=now
  pad.poll(dt)
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
- if(playing&&bay.active&&bay.free){bay.draw(dt,yaw,speed,measureBay,pitch);measureBay?.end();requestAnimationFrame(frame);return}
+ if(playing&&bay.active&&bay.free){engine?.update(false,0,0);bay.draw(dt,yaw,speed,measureBay,pitch);measureBay?.end();requestAnimationFrame(frame);return}
  if(playing){
  dt=simulationDelta(dt)
  // Split long integration intervals without dropping elapsed flight time.
@@ -1805,7 +1805,8 @@ function frame(now){
  body.position.y=0;hero.rotation.y=-.68+.07*Math.sin(now*.00031);pose(-.19,.07)
  sky.pose(dt,sky.mode,0,-.19,0)
  }
- engine?.update(playing,speed,driveX,grab,abilitiesFX.boost,abilitiesFX.charge,drive.charging?drive.power():0)
+ engine?.update(playing,speed,driveX,grab,abilitiesFX.boost,abilitiesFX.charge,drive.charging?drive.power():0,
+ {mode:sky.mode,burning:abilitiesFX.burning,pos,cam,foes,shots,bay:bay.active,solids:bay.solids})
  showFire(fx)
  for(const f of foes)f.detail?.(cam,nativeBay.ultra)
  trails(dt,grab.reaching?54:speed+31*envelope(roll),cam)

@@ -1,5 +1,19 @@
 # Continuidad de Vertex
 
+## 2026-12-26 · Alertas y picos de combate
+
+Una sola alerta sigue el menor tiempo al impacto. El tono sube de 692 a 968 Hz entre pulsos y aumenta la cadencia. Cada bip termina con al menos 85 ms de silencio antes del siguiente. Se reserva espacio para Dodge y el relevo entre misiles conserva la cadencia. La alerta usa una envolvente suave, sin ruido ni modulación de amplitud, por fuera del compresor del combate. En la salva de dos misiles en mono el pico aislado bajó de 0,438 a 0,147. Se probó una salva escalonada y se escuchó la mezcla mono con motor. Las alertas tienen cupo independiente. La mezcla prepara explosiones a tres distancias y limita sonidos simultáneos. Las voces de velocidad fija vencen por reloj de audio aunque JavaScript tarde en procesar onended.
+
+Pasaron node audio.test.cjs (incluye saturación con callbacks retenidos), node encounters.test.mjs, npm run build y la comparación HTTP local. Se escuchó la aproximación con motor y explosión en mezcla mono. El render offline no mide cortes físicos de salida. Falta validar una salva en Safari con /?practice=squad y comprobar la recuperación del audio tras una caída de rendimiento real.
+
+## 2026-12-26 · Punto 4 · Sonido de vuelo y combate
+
+El mezclador de Web Audio usa velocidad, aceleración, altura, forma y poscombustión. La estructura del avión dispara el encastre intermedio y el cierre al alcanzar la pose. El rival móvil y el misil en vuelo más cercanos tienen voces continuas con paneo relativo a cámara y Doppler por velocidad radial. La bahía tiene ambiente de mar, puerto y ciudad. La reflexión bajo el puente depende del tramo intacto. La cámara de inspección silencia el pilotaje.
+
+Se separaron las alertas de cabina del filtro de EMP y de la atenuación del mundo. Se reforzaron cañón, impactos de material, cola de explosión según distancia, Nova y Overdrive. El banco de ambiente viaja con el paquete. Ver assets/README.md.
+
+Probar /?explore=bay&free=1 bajo el puente y en el puerto, /?practice=flight para transformar y /?practice=squad para esquivar bajo fuego. node audio.test.cjs compara señales estéreo y mono en Chromium. Pasaron npm test, el recorrido de nueve tomas de la bahía y Black Tide. La prueba HTTP de Skybreak Lite verificó las dos etapas sonoras al cambiar con teclado y botón. En la bahía con SwiftShader se acotó el intervalo del reloj de prueba para verificar los encastres porque el juego descarta interrupciones superiores a 250 ms. Falta escuchar en parlantes de iPhone y iPad y medir el costo de la mezcla durante una salva en Lite.
+
 ## 2026-12-23 · Punto 3 · Breakwater Bay
 
 El paso bajo el puente suma cerchas, tuberías, pasarelas y defensas modeladas en Blender. El puerto tiene grúas con poleas y cableado, buques con movimiento de casco y transportadores. La ciudad incorpora balcones, interiores con paralaje, persianas, cruces y una línea ferroviaria. El tren y los transportadores son ambientación y no cuentan como objetivos. Se preservó la secuencia aleatoria de la misión.
@@ -315,7 +329,7 @@ La cámara de Jet se alejó un 22 %. Los rombos sobre el piloto pasan de ámbar 
 La zona de vuelo triplica cada dimensión horizontal. La bahía incorpora distritos de geometría simplificada con colisiones. El aterrizaje sigue limitado a la ciudad central. Próximo paso en celular y mando físicos, evaluar la transición automática entre Gun y Punch, el tiempo entre ataques y el costo gráfico de los distritos.
 
 Sin marcas, soltar Missiles dispara uno hacia la mira. El recorrido puede cruzar un enemigo o impactar una fachada. Gun hace 1/6 de punto por impacto. El audio de ráfaga, marcas y alerta de lock se sintetiza en turbine.js.
-Pasaron el build y las nueve pruebas, incluido el HTML compilado. Se comprobaron el mínimo de 35 km/h, hover a altura constante, disparo sin lock contra un blanco, seis impactos por punto y niveles de audio. Falta escuchar el resultado en teléfono físico y evaluar la sensibilidad del vuelo.
+Pasaron el build y las nueve pruebas, incluido el HTML compilado. Se comprobaron el mínimo de 35 km/h, hover a altura constante, disparo sin lock contra un blanco, seis impactos por punto y niveles de audio. En la bahía con SwiftShader se acotó el intervalo del reloj de prueba para verificar los encastres porque el juego descarta interrupciones superiores a 250 ms. Falta escuchar el resultado en teléfono físico y evaluar la sensibilidad del vuelo.
 
 Tilt inicia el vuelo directamente y centra el gyro con la primera lectura. Recenter ajusta el centro durante el vuelo. Tilt settings permite configurar los ejes y la sensibilidad. Pasaron `npm run build` y las nueve pruebas de `npm test`, incluido el HTML compilado. Se verificó el gyro simulado, el foco a 960 m detrás del jugador, la inversión táctil en las dos formas y la recarga de 0 a 20 en 4 s.
 
