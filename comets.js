@@ -1,3 +1,4 @@
+import {breakAway} from './tactics.js'
 import {streak} from './streak.js'
 import * as T from 'three'
 const V=T.Vector3
@@ -88,7 +89,8 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike,impactFX})
  if(!item)return false
  const span=start.distanceTo(finish)
  if(target&&target.slip<=0&&target.stun<=0&&span>20){
- target.side*=-1
+ if(target.rig&&!target.disabled)breakAway(target,start,blocked)
+ else target.side*=-1
  target.breakTime=target.type>=4?.76:.42
  target.slip=target.type===4?1.55:2.9
  }
@@ -141,6 +143,7 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike,impactFX})
  if(fraction<1)p.lerp(o.probe,1-fraction+.001)
  const impact={}
  const crossed=!target&&firstContact(foes,o.probe,p,impact)
+ if(crossed||t===1)impact.direction=p.clone().sub(o.probe).normalize()
  o.probe.copy(p)
  // Blend from the moving wing to the unchanged collision path. Even at
  // close range, finish the blend before contact and leave smoke at the bay.
@@ -165,7 +168,12 @@ export function comets({scene,glow,foes,blocked,hitEnemy,burst,strike,impactFX})
  model.visible=false
  impactFX?.(crossed?impact.point:p)
  if(crossed)hitEnemy(crossed,o.power,false,false,impact)
- else if(fraction===1&&target&&target.h>0&&target.g.position.distanceTo(p)<4.2)hitEnemy(target,o.power)
+ else if(fraction===1&&target&&target.h>0&&target.g.position.distanceTo(p)<4.2){
+ // Preserve homing and salvo balance, but resolve the final approach on the hull.
+ const from=p.clone().addScaledVector(impact.direction,-8*target.spec.scale)
+ firstContact([target],from,p,impact)
+ hitEnemy(target,o.power,false,false,impact)
+ }
  else if(contact.building)strike(contact.building,p)
  else burst(p)
  }

@@ -1,4 +1,5 @@
 import {prepareFleetDetail,bindFleetDetail} from './fleetDetail.js'
+import {navigate} from './tactics.js'
 import {steerRig,animateRig} from './enemy-rigs.js'
 import {bindRig} from './flight-damage.js'
 import {steerManta,animateManta} from './manta.js'
@@ -210,8 +211,8 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  desired.y+=Math.cos(phase)*(f.type===1?11:5)
  }
  if(f.type!==4&&f.wind>0)desired.multiplyScalar(.78)
- if(f.type!==4&&f.breakTime>0){
- desired.addScaledVector(side,f.side*(fast?45:30))
+ if(!f.rig&&f.breakTime>0){
+ desired.addScaledVector(side,f.side*30)
  desired.y+=f.side*21
  }
  if(f.rig&&f.type!==4&&f.rig.stage)desired.multiplyScalar(f.rig.stage===2?.55:.84)
@@ -250,17 +251,45 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  desired.lerp(f.order,blend)
  if(f.rig?.stage)desired.multiplyScalar(f.rig.stage===2?.64:.89)
  }
+ if(f.rig&&!f.practice&&!f.disabled){
+ if(f.searching&&f.order&&!clear)desired.copy(f.order)
+ if(f.breakTime>0&&f.stun<=0&&f.type!==4){
+ const dodge=f.rig.stage===2?8:fast?38:23
+ desired.addScaledVector(side,f.side*dodge)
+ desired.y+=f.side*dodge*.38
+ }
+ if(f.rig.broken){
+ const loss=f.rig.stage===2?1:.28
+ desired.addScaledVector(side,f.rig.broken.side*loss*5)
+ desired.y-=loss*3
+ }
+ if(f.stun<=0)navigate(f,desired,blocked,dt)
+ }
  // Limit pursuit along the line to the pilot, preserving lateral dodges.
- const approach=desired.dot(direction)
+ const approach=f.searching&&!clear?0:desired.dot(direction)
  if(approach>pursuit)desired.addScaledVector(direction,pursuit-approach)
  if(f.stun<=0)f.velocity.lerp(desired,1-Math.exp(-dt*(fast?7:5)))
  const next=p.clone().addScaledVector(f.velocity,dt)
- if(blocked(p,next,1.6)===1)p.copy(next)
+ const impact=f.knock>0?{normal:new V()}:null
+ const travel=blocked(p,next,1.6,impact)
+ if(travel===1)p.copy(next)
+ else if(impact){
+ p.lerp(next,travel*.96)
+ f.velocity.reflect(impact.normal).multiplyScalar(.26)
+ f.slam={point:p.clone().addScaledVector(impact.normal,-1.6),building:impact.building}
+ f.knock=0
+ }
  else{
  const vertical=p.clone();vertical.y=next.y
  if(blocked(p,vertical,1)===1&&next.y>p.y)p.y=next.y
  else p.y+=dt*18
  f.velocity.set(0,16,0);f.side*=-1
+ }
+ if(f.knock>0){
+ f.knock=Math.max(0,f.knock-dt)
+ if(p.y<6&&f.velocity.y<-7){
+ f.slam={point:p.clone().setY(0)};f.knock=0;f.velocity.y*=-.28
+ }
  }
  p.y=f.sentry?f.home.y:T.MathUtils.clamp(p.y,6,f.ceiling||215)
  let heading=chasing?pos:p.clone().add(f.velocity)
@@ -302,13 +331,23 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
  const thrust=.65+Math.min(1.75,f.velocity.length()*.04)+.12*Math.sin(phase*25)
  for(let i=0;i<2;i++){
  const jet=f.rig.jets[i],wing=f.rig.wings[i]
- const size=thrust*(wing.stage===2?.32:1)
+ const misfire=Math.sin(phase*24+i)*Math.cos(phase*11)
+ const size=thrust*(wing.stage===2?.08+.27*Math.max(0,misfire):wing.stage===1?.73+.23*misfire:1)
  jet.scale.set(size,size*1.3,1)
  jet.parent.rotation.x=.25+Math.min(.74,Math.abs(f.velocity.y)*.019)
  }
  }
  f.actuate?.(dt,phase,power,charge)
  f.hull.position.y=.19*Math.sin(phase*2)
+ if(f.rig){
+ const m=f.rig
+ m.reaction*=Math.exp(-dt*8)
+ const kick=m.reaction*Math.cos(m.age*21)
+ m.age+=dt
+ f.hull.rotation.z+=kick*m.roll+(m.broken?.side||0)*m.stage*.085
+ f.hull.rotation.x+=kick*m.pitch
+ f.hull.position.y-=Math.abs(kick)*.22
+ }
  if(f.sentry){
  f.hull.rotation.x=0;f.hull.rotation.z*=.2
  f.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(time*8+i*Math.PI)*Math.min(.57,Math.abs(f.velocity.z)*.08))
@@ -346,13 +385,18 @@ export function flyEnemy(f,dt,time,pos,blocked,shoot,pursuit=56){
 // Only one enemy can telegraph an attack. Rotate through nearby fighters
 // and leave recovery time even when the entire wave is in range.
 export function attackDirector(){
- let next=0,last=null,sequence=0
+ let next=0,last=null,sequence=0,volley=0,lane=0
  return {
- reset(){next=0;last=null;sequence=0},
+ reset(){next=0;last=null;sequence=volley=lane=0},
  fired(time,wave,attacker,swarm=false){
  const pace=Math.min(1,(wave-1)/9)
  const variation=[.45,1.05,.08,.74][sequence++%4]
  next=time+(swarm?.25:3.25+.65*(1-pace)+variation+(attacker.enraged?-.32:0))
+ if(swarm){
+ // Pair attacks from opposite bearings, then leave a recovery interval.
+ if(++volley>=2){next=time+2.1-.45*pace;volley=0}
+ lane=attacker.screen?.x||0
+ }
  last=attacker
  },
  rest(until){next=Math.max(next,until)},
@@ -360,8 +404,8 @@ export function attackDirector(){
  if(time<next||foes.some(f=>f.wind>0))return null
  let chosen=null,best=-Infinity
  for(const f of foes){
- if(!f.ready||f.disabled>0||f.h<=0)continue
- const score=(f.priority||0)+Math.min(5,-f.wait)+(f.type===3?2:0)-(f===last?5:0)-f.g.position.distanceTo(pos)*.007
+ if(!f.ready||f.disabled>0||f.h<=0||f.grabbed||f.stun>0||f.locking)continue
+ const score=(volley&&lane*f.screen?.x<0?4:0)+(f.priority||0)+Math.min(5,-f.wait)+(f.type===3?2:0)-(f===last?5:0)-f.g.position.distanceTo(pos)*.007
  if(score>best){best=score;chosen=f}
  }
  if(chosen)chosen.wind=chosen.spec.delay

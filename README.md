@@ -121,7 +121,11 @@ All five drills support Jet, Hybrid and Robot. Tap one of the two other forms to
 
 Reaper swings its curved shoulder blades outward and cuts across your path. Wasp beats its wings and climbs away after firing. Sentinel spreads its teal panels, holds position and then backs off. Manta banks across your flight path. Eclipse tilts its ring during the windup and accelerates at half health.
 
-Free shots can clip moving wing sections. A lost cover exposes a smoking joint. Losing the main foil reduces maneuverability. Locked shots aim at the body. Falling wrecks are harmless.
+Watch which side takes the hit. A wing strike rolls the craft, tears away the cover and exposes a smoking joint. A damaged thruster sputters and pulls the craft off course. Guided missiles still aim at the body, but the wing can take the hit on the way in. Falling wrecks cannot hurt you.
+
+In [Squad](http://localhost:8080/?practice=squad), break sight with every fighter to force a search. They share sightings and investigate gunfire. Reaper and Manta lead your flight path, Wasp screens a wounded ally and a second attacker favors the opposite side. Use the pause after a pair of attacks to close in. Blowing away a piece of cover also opens the route to your pursuers.
+
+In Robot form, line up a rival with a wall before releasing Rush. A collision damages the structure and leaves the rival open to a follow-up. In Skybreak, sustained cannon fire can also bring down a tower.
 
 ## Development
 

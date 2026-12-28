@@ -80,6 +80,21 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  chunk.setColorAt(i,color.set([0x323638,0x958578,0x748899,0x433d38,0x222629][i%5]))
  }
  const matrix=new T.Matrix4(),shift=new T.Matrix4(),part=new T.Matrix4()
+ // Fold each roof bay around its own ridge, keeping its ribs and vents
+ // together. Cache the nine transforms rather than recomputing per member.
+ const panels=Array.from({length:9},()=>new T.Matrix4())
+ const hinge=new T.Matrix4()
+ function foldRoof(o,u){
+ for(let i=0;i<9;i++){
+ const z=o.z+(i-4)*9
+ const age=clamp((u-Math.abs(z-o.breach)*.005)*1.65,0,1)
+ const side=Math.sin(i*2.18+o.z*.1)>0?1:-1
+ const a=side*age*age*(.45+.32*Math.sin(i*8))
+ panels[i].makeRotationX(a).multiply(hinge.makeRotationZ(age*.26*Math.sin(i*4)))
+ panels[i].setPosition(o.x+age*3*Math.cos(i*7),24+age*(2.3+1.9*Math.sin(i*3)),z+side*age*2)
+ panels[i].multiply(hinge.makeTranslation(-o.x,-24,-z)).premultiply(matrix)
+ }
+ }
  function transform(o,u,restore=false){
  const drop=o.kind==='Span'||o.kind==='Skybridge'
  const sea=o.ship||o.kind==='Span'
@@ -91,16 +106,19 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  o.ship.visible=u<1
  }else{
  const tilt=o.kind==='Gantry'?1.28:drop?.42:.11
- const sign=o.x<0?-1:1
+ const sign=o.fallSign
  matrix.makeRotationZ(sign*tilt*u).setPosition(o.x,bottom-u*u*(extent+(drop?16:0)),o.z)
  matrix.multiply(shift.makeTranslation(-o.x,-bottom,-o.z))
+ if(o.kind==='Depot'&&!restore)foldRoof(o,u)
  for(const {mesh,i,m} of o.parts){
  if(restore)part.copy(m)
  else if(u>=1)part.makeTranslation(0,-800,0)
  else{
- part.multiplyMatrices(matrix,m)
+ const roof=o.kind==='Depot'&&m.elements[13]>=23
+ const section=roof?clamp(4+Math.round((m.elements[14]-o.z)/9),0,8):0
+ part.multiplyMatrices(roof?panels[section]:matrix,m)
  // Secondary members shear off as their load-bearing frame drops.
- if(i%5===0&&mesh.instanceColor){
+ if(!roof&&i%5===0&&mesh.instanceColor){
  const k=Math.min(1,u*2),a=i*2.4
  part.elements[12]+=Math.sin(a)*k*4
  part.elements[14]+=Math.cos(a)*k*4
@@ -141,6 +159,8 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  }
  return
  }
+ o.breach=clamp(p.z,o.z-o.d*.5,o.z+o.d*.5)
+ o.fallSign=Math.sign(o.x-p.x)||(o.x<0?-1:1)
  o.falling=true;o.elapsed=0;o.stage=0
  o.duration=o.ship?5:Math.max(.8,Math.sqrt(2*(o.top-(o.kind==='Span'?0:o.base))/18))
  live.add(o)
@@ -169,7 +189,12 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  transform(o,u)
  const n=o.kind==='Cargo'?1:o.ship?8:5
  while(o.stage<n&&o.stage/n<u){
- const k=o.stage++,p=new V(o.x+Math.sin(k*9)*o.w*.31,o.h,o.z+Math.cos(k*7)*o.d*.36)
+ const k=o.stage++,height=o.h-(o.base||0)
+ const p=new V(o.x-o.fallSign*Math.min(11,height*u*.11)+Math.sin(k*9)*o.w*.31,o.h-Math.max(0,height)*.14,o.z+Math.cos(k*7)*o.d*.36)
+ if(o.kind==='Depot'){
+ p.z=o.breach+(o.z-Math.sign(o.breach-o.z||1)*34-o.breach)*k/(n-1)
+ ruins.fire(new V(p.x,o.base,p.z),3.8)
+ }
  burst(p,k%2===0,false,k%3!==0);scatter(p,10,1)
  }
  if(u===1){
@@ -202,7 +227,7 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  }
  function reset(){
  for(const o of changed){
- o.life=o.max;o.falling=false;o.scar=null
+ o.life=o.max;o.falling=false;o.scar=null;o.fallSign=1
  transform(o,0,true)
  }
  if(city.impact)city.impact.w=0

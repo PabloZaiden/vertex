@@ -8,7 +8,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
- window.api={drive,get kick(){return kick},buildings,get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
+ window.api={city,drive,get kick(){return kick},buildings,get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
  stick(x,y){drag=77;jx=x;jy=y},
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed,abilitiesFX)}}
@@ -407,6 +407,10 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  pos.set(part.x,part.h+5,part.z);pass.copy(pos);pass.z+=30
  a.sweep(.1,pass)
  if(!tower.falling)throw Error('Warp missed roof')
+ api.city.update(.61)
+ if(!(part.h<part.initial&&Number.isFinite(part.x+part.z)))throw Error('Unsafe collapse bounds')
+ api.city.reset()
+ if(part.h!==part.initial||part.x!==tower.x||part.z!==tower.z)throw Error('Collapse reset')
  a.update(2.3,false)
  if(wake.visible)throw Error('Wake did not dissipate')
  reset();step(30)
@@ -540,6 +544,17 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  api.step(360)
  if(!api.shots.length||foes.some(f=>!Number.isFinite(f.g.position.length())))throw Error('Squad encounter')
  reset()
+ const block=api.buildings.find(b=>b.x===22&&b.z===110&&b.parts[0].h>12)
+   ||api.buildings.find(b=>Math.abs(b.x)<90&&Math.abs(b.z)<130&&b.parts[0].h>24)
+ const part=block.parts[0],unit=foes.find(f=>f.type===1)
+ const edge=part.x+part.w/2
+ unit.g.position.set(edge+4,10,part.z)
+ pos.set(edge+8,10,part.z)
+ hitEnemy(unit,3,true,true)
+ api.step(17)
+ if(block.life!==block.max-1||unit.open<=0||unit.knock>0)throw Error('Rush wall transfer')
+ reset()
+ if(block.life!==block.max)throw Error('Wall damage persisted')
  const hulls=[]
  for(const f of [...foes]){
  f.g.position.copy(pos);f.g.position.z-=60

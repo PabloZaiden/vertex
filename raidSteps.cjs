@@ -28,6 +28,15 @@ module.exports=async(page,draw)=>{
  }),3)
  await page.evaluate(()=>sim.look(597,68,-419,646,22,-530))
  await draw('collapse')
+ await page.evaluate(()=>{
+ const depot=sim.bay.solids.find(o=>o.kind==='Depot')
+ const panels=depot.parts.filter(({m})=>m.elements[13]===24)
+ const slopes=panels.map(({mesh,i,m})=>{
+ const current=m.clone();mesh.getMatrixAt(i,current)
+ return current.elements[6]
+ })
+ if(!slopes.some(v=>v<0)||!slopes.some(v=>v>0))throw Error('Depot roof stayed rigid')
+ })
  assert.equal(await page.evaluate(()=>{
  const {foes,bay,step,hitEnemy,pos,V}=sim
  for(const kind of ['Tower','Gantry','Span','Spire','Cargo']){
@@ -88,6 +97,10 @@ module.exports=async(page,draw)=>{
  const results=await page.evaluate(()=>{
  const {bay,foes,missiles,cam,V,step,reset}=sim
  reset();step(.15)
+ for(const o of bay.solids)if(o.kind==='Depot')for(const {mesh,i,m} of o.parts){
+ const restored=m.clone();mesh.getMatrixAt(i,restored)
+ if(!restored.equals(m))throw Error('Depot reset left displaced parts')
+ }
  const fire=f=>{
  let tries=0
  while(f.h>0&&tries++<8){

@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## 2026-12-28 · Impactos y tácticas de escuadrón
+
+Los impactos distinguen ala y fuselaje, transmiten impulso y pueden desprender piezas y desestabilizar la propulsión. Rush contra una pared daña la estructura y deja expuesto al rival. Torres de Skybreak y depósitos del puerto ceden en etapas y recuperan su geometría al reiniciar. Los restos en caída siguen siendo inocuos.
+
+El escuadrón comparte avistamientos, investiga disparos y busca en la última trayectoria conocida. Los atacantes anticipan el rumbo y alternan flancos con una pausa tras la pareja de ataques. Wasp cubre aliados heridos. La evasión comprueba obstáculos y busca cobertura.
+
+Se ejecutó npm test y se verificaron la simulación de encuentros, Skybreak, Black Tide en Balanced y Lite, las vistas de la bahía y la copia servida localmente. Chromium con render por software permite verificar comportamiento y composición. Queda medir en Safari físico el costo de los derrumbes simultáneos y probar en /?practice=squad si la pausa entre salvas alcanza para contraatacar.
+
 ## 2026-12-26 · Alertas y picos de combate
 
 Una sola alerta sigue el menor tiempo al impacto. El tono sube de 692 a 968 Hz entre pulsos y aumenta la cadencia. Cada bip termina con al menos 85 ms de silencio antes del siguiente. Se reserva espacio para Dodge y el relevo entre misiles conserva la cadencia. La alerta usa una envolvente suave, sin ruido ni modulación de amplitud, por fuera del compresor del combate. En la salva de dos misiles en mono el pico aislado bajó de 0,438 a 0,147. Se probó una salva escalonada y se escuchó la mezcla mono con motor. Las alertas tienen cupo independiente. La mezcla prepara explosiones a tres distancias y limita sonidos simultáneos. Las voces de velocidad fija vencen por reloj de audio aunque JavaScript tarde en procesar onended.

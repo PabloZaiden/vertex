@@ -618,8 +618,8 @@ export function skybreak(api){
  end.lerp(start,1-fraction)
  line.position.lerpVectors(start,end,.5);line.lookAt(end);line.scale.z=start.distanceTo(end)
  line.life=.048;line.visible=true;cue('cannon',round%2?1:-1)
- const impact={}
- const struck=target&&fraction===1?target:firstContact(foes,start,end,impact)
+ const impact={direction:end.clone().sub(start).normalize()}
+ const struck=target&&fraction===1?(firstContact([target],start,end,impact)||target):firstContact(foes,start,end,impact)
  if(struck)hitEnemy(struck,1/6,false,true,impact)
  else if(contact.building)api.gunImpact(contact.building,end)
  }

@@ -540,7 +540,10 @@ let engine
 function audioStart(){
  try{sound??=new AudioContext();sound.resume();engine??=turbine(sound)}catch{}
 }
-function cue(name,side){engine?.cue(name,side)}
+function cue(name,side){
+ if(name==='cannon'||name==='salvo'||name==='warp'||name==='ignite')squad.hear(pos)
+ engine?.cue(name,side)
+}
 for(const id of ['invX','invY','sense','swap','useGyro']){
  const el=$(id)
  try{let value=localStorage.getItem(id)
@@ -789,7 +792,14 @@ const weapons=new URLSearchParams(location.search).get('explore')==='bay'?new T.
 weapons.userData=scene.userData
 const dischargeFX=discharge(weapons)
 let kick=0
-const missiles=comets({scene:weapons,glow,foes,blocked,hitEnemy,burst,strike:(b,p)=>bay.active?bay.hit(b,p,5):city.strike(b,p),impactFX:dischargeFX.impact})
+const missiles=comets({scene:weapons,glow,foes,blocked,hitEnemy,burst,strike:(b,p)=>{
+ const roof=p.y>=b.h-.25||p.y>=b.height-.25
+ const face=new V(p.x-b.x,0,p.z-b.z).normalize()
+ if(roof)face.set(0,1,0)
+ fragments.strike(p,roof?'roof':'wall',face)
+ if(bay.active)bay.hit(b,p,5)
+ else city.strike(b,p)
+ },impactFX:dischargeFX.impact})
 let buildingAim=null,bank=0
 const invertY=$('invertY')
 try{
@@ -865,22 +875,37 @@ const waveMaterials=[0xff8536,0x73f7ff].map(color=>new T.MeshBasicMaterial({colo
 const sparkMat=new T.MeshBasicMaterial({color:0xffd486})
 import {aftermath} from './aftermath.js'
 const smokeFX=aftermath(weapons)
-function burst(point,large=false,blue=false,silent=false,material=null){
+const blastDelta=new V()
+function burst(point,large=false,blue=false,silent=false,material=null,axis=null){
  if(large||!blue)smokeFX.ignite(point,large)
  if(engine&&!silent){
  const offset=point.clone().sub(pos)
- engine.impact(material||(large?'blast':'hit'),offset.length(),offset.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
+ engine.impact(material==='wreck'?'blast':material||(large?'blast':'hit'),offset.length(),offset.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
  }
  const g=group(weapons);g.position.copy(point)
  const light=glow(g,0,0,0,large?12:4,blue?0x32cfff:0xff6724)
- const wave=new T.Mesh(waveShape,waveMaterials[+blue]);wave.quaternion.copy(cam.quaternion);g.add(wave)
+ const wave=new T.Mesh(waveShape,waveMaterials[+blue])
+ if(axis)wave.quaternion.setFromUnitVectors(new V(0,0,1),axis)
+ else wave.quaternion.copy(cam.quaternion)
+ g.add(wave)
  const bits=[]
  for(let i=0;i<(large?22:7);i++){
  const velocity=new V(rand()-.5,rand()-.5,rand()-.5).normalize().multiplyScalar((large?18:9)*(rand()+.3))
+ if(axis)velocity.addScaledVector(axis,(large?10:-5)*(1+i%4*.24))
  const m=new T.Mesh(cube,large&&i%3===0?materials.get(steel):sparkMat)
  m.scale.setScalar(large&&i%3===0?.31:.035)
  m.scale.z=.36+rand()*.85;m.quaternion.setFromUnitVectors(up,velocity.clone().normalize());m.rotateX(Math.PI/2)
- g.add(m);bits.push({m,velocity})
+ g.add(m);bits.push({m,velocity,delay:large?(i%4)*.036:0})
+ }
+ if(large&&material!=='wreck'){
+ // Local pressure impulse cannot cross a facade or interrupt a scripted grab.
+ for(const unit of foes){
+ if(!unit.rig||unit.grabbed||unit.h<=0||unit.practice)continue
+ const delta=blastDelta.subVectors(unit.g.position,point),d=delta.length()
+ if(d>.5&&d<22&&blocked(point,unit.g.position)===1){
+ unit.velocity.addScaledVector(delta,15*(1-d/22)**2/(d*unit.spec.scale))
+ }
+ }
  }
  fx.push({g,bits,light,wave,t:0,large,blue})
  flash.position.copy(point);flash.intensity=large?78:14
@@ -893,18 +918,24 @@ function particles(dt){
  const n=o.t/(o.large?.72:.29)
  o.light.scale.setScalar(Math.max(0,1-3*n)*(o.large?16:5))
  o.wave.scale.setScalar((o.large?11:4)*Math.sqrt(n))
- o.wave.visible=o.blue&&n<.36
- for(const {m,velocity} of o.bits){
+ o.wave.visible=(o.large||o.blue)&&n<.38
+ if(o.large){
+ o.wave.scale.setScalar(22*Math.sqrt(n))
+ if(o.t>=.145&&o.t-dt<.145)smokeFX.ignite(o.g.position,false)
+ }
+ for(const {m,velocity,delay} of o.bits){
+ m.visible=o.t>=delay
+ if(!m.visible)continue
  velocity.y-=dt*16
  m.position.addScaledVector(velocity,dt)
- m.scale.multiplyScalar(Math.exp(-dt*4))
+ m.scale.multiplyScalar(Math.exp(-dt*(m.material===sparkMat?4:1.85)))
  if(m.material!==sparkMat)m.rotation.x+=dt*8
  }
  if(o.t>=(o.large?1.14:.39))remove(fx,o)
  }
 }
 import {wreckage} from './action.js'
-import {flightDamage} from './flight-damage.js'
+import {flightDamage,recoil} from './flight-damage.js'
 const wreckFloor=(p,h)=>pilot.floor(p,h)
 const debris=wreckage(weapons,wreckFloor)
 const fleetFX=flightDamage({scene:weapons,smoke:smokeFX,burst,debris,blocked,floor:wreckFloor})
@@ -947,15 +978,18 @@ function hitEnemy(f,amount,close=false,special=false,contact=null){
  // Keep partial gun hits exact across mixed attacks.
  f.h=Math.round((f.h-damage)*6)/6
 
- const force=f.g.position.clone().sub(pos).normalize()
+ const force=contact?.direction?.clone()||f.g.position.clone().sub(pos).normalize()
+ if(!force.lengthSq())force.set(-Math.sin(yaw),0,-Math.cos(yaw))
  if(close){
  f.stun=.46;f.wind=0;f.pounce=0;f.wait=1.1
  f.velocity.copy(force).multiplyScalar(19)
- freeze=.064;shake=.23
+ freeze=.052+Math.min(.036,damage*.004);shake=reducedMotion.matches?0:.23
+ if(!drive.running)pad.rumble(Math.min(1,.42+damage*.065),105)
  }else{
- f.velocity.addScaledVector(force,1.22)
+ if(!f.rig)f.velocity.addScaledVector(force,1.22)
  shake=Math.max(shake,feedback.hit(f,damage>=1))
  }
+ recoil(f,force,contact,damage,close)
  if(f.h>0){
  if(contact)contact.damage=damage
  if(f.rig)fleetFX.damage(f,force,contact)
@@ -964,13 +998,13 @@ function hitEnemy(f,amount,close=false,special=false,contact=null){
  burst(f.g.position,true);shake=.17
  message(f.spec.name+'  /  PHASE II');cue('locked')
  }
- burst(contact?.point||f.g.position.clone().addScaledVector(force,-1.42*f.spec.scale),false,close)
+ burst(contact?.point||f.g.position.clone().addScaledVector(force,-1.42*f.spec.scale),false,close,false,null,force)
  return
  }
  if(f.rig&&!f.grabbed)fleetFX.down(f,force)
  else if(f.wings&&f.legs&&pos.distanceTo(f.g.position)<145)debris.scatter(f,force)
- burst(f.g.position,true,close,f.grabbed)
- shake=.18;freeze=close?.106:0
+ burst(f.g.position,true,close,f.grabbed,null,force)
+ if(!reducedMotion.matches)shake=Math.max(shake,.18);if(close)freeze=.106
  combo=chain>0?Math.min(combo+1,5):1;chain=8
  const reward=(100+f.type*100+(close?100:0))*combo
  points+=reward;kills++;energy.reward()
@@ -1282,7 +1316,7 @@ function tick(dt){
  if(ops.drill==='capital'||bay.active)for(const f of [...foes])if(!f.grabbed){f.h=0;f.mark.remove();remove(foes,f)}
  }
  if(!ops.drill&&!carrier.active&&time>=nextWave)reinforcements()
- if(coordinated)squad.update(dt,foes,pos)
+ if(coordinated)squad.update(dt,foes,pos,blocked)
  damage-=dt;notice-=dt
  if(notice<=0)$('msg').textContent=''
  const fine=cruise===0
@@ -1462,6 +1496,15 @@ function tick(dt){
  f.g.position.y+=dt*40
  f.g.position.x+=dt*(f.id%2?88:-88)
  }else if(!f.module&&!f.grabbed)flyEnemy(f,f.disabled>0?dt/3:dt,time,pos,blocked,shoot,32)
+ if(f.slam){
+ const {point,building}=f.slam
+ f.slam=null
+ if(building){
+ if(bay.active)bay.hit(building,point,6)
+ else city.strike(building,point)
+ }else burst(point,true)
+ f.stun=Math.max(f.stun,.68);f.open=Math.max(f.open||0,1.4)
+ }
  if(!f.module&&f.disabled>0){
  f.disabled=Math.max(0,f.disabled-dt)
  f.wind=f.pounce=0;f.contact=false;f.ready=false
@@ -1620,7 +1663,7 @@ const pilot=locomotion({pos,bay,deck:carrier.deck,separateHull:carrier.separate,
 let grabCandidate=null
 const grab=grapple({scene:weapons,pos,body,hero,helmet,arms,legs,knees,emitters,foes,blocked,hit:hitEnemy,cue,
  contact(f,rush){
- if(rush){shake=.14;cue('boost');return}
+ if(rush){if(!reducedMotion.matches)shake=.14;cue('boost');return}
  shake=.084;focusTime=.15
  cue('clamp')
  },
@@ -1657,7 +1700,7 @@ function engage(subject,rush=false){
 }
 const gripControl=gripInput(grab,()=>engage(grabCandidate))
 import {skybreak} from './skybreak.js'
-const sky=skybreak({jets,boots,panelFinish,gripLoad:()=>grab.active||drive.running?1:drive.power(),driveStatus:()=>drive.charging?'DRIVE '+drive.locks.length+'/8 LOCKED':drive.running?'OVERDRIVE':'',recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.076)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,gunImpact:(b,p)=>{if(bay.active)bay.hit(b,p,.24)},aim:()=>buildingAim?.point,busy:()=>drive.running||grab.active||!!abilitiesFX.warp,cancelSpecial:()=>{abilitiesFX.cancel();drive.cancel()},aiming:()=>abilitiesFX.aiming,scene:weapons,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
+const sky=skybreak({jets,boots,panelFinish,gripLoad:()=>grab.active||drive.running?1:drive.power(),driveStatus:()=>drive.charging?'DRIVE '+drive.locks.length+'/8 LOCKED':drive.running?'OVERDRIVE':'',recoil:()=>{if(!reducedMotion.matches)shake=Math.max(shake,.076)},energy,canRush,rush:first=>engage(first,true),rushCooldown:()=>grab.rushCooldown,gunImpact:(b,p)=>{if(bay.active)bay.hit(b,p,.24);else city.round(b,p)},aim:()=>buildingAim?.point,busy:()=>drive.running||grab.active||!!abilitiesFX.warp,cancelSpecial:()=>{abilitiesFX.cancel();drive.cancel()},aiming:()=>abilitiesFX.aiming,scene:weapons,hero,body,helmet,emitters,legs,arms,knees,shell,group,part,glow,combinePanels,pos,foes,shots,missiles,hostile,cue,hitEnemy,blocked,orbit,ports,cam,pilot,setCruise,message})
 // Test only the nearby lots. Each tower can collapse once per pass.
 const warpContact=new V(),warpSample=new V()
 function hitCity(segment,radius,crossed){

@@ -150,3 +150,55 @@ console.log('OK — throw swept through enemy, facade and street')
  delete globalThis.matchMedia
  console.log('OK — accelerating lock pulse, Dodge transition, shared cadence and intercept silence')
 }
+
+// Occluded movement must not leak through formation orders. A sound supplies
+// an investigation point, then a new line of sight replaces it.
+{
+ const {contactPlot,navigate,breakAway}=await load('tactics.js')
+ const {squadron}=await load('squadron.js')
+ const {recoil}=await load('flight-damage.js')
+ const V=T.Vector3,plot=contactPlot(),pilot=new V(0,40,0)
+ const units=[0,4,5,3].map((type,id)=>({
+ type,id,g:new T.Group(),h:5,side:1,spec:{scale:1,delay:.7},
+ rig:{stage:0},velocity:new V(),screen:new V(id?-1:1,0,0),wait:0,ready:true
+ }))
+ units.forEach((f,i)=>f.g.position.set(i*10,40,-50))
+ const hidden=()=>0,clear=()=>1
+ plot.update(.13,units,pilot,clear)
+ pilot.x=55
+ assert.equal(plot.update(.13,units,pilot,hidden).x,0)
+ plot.hear(pilot);pilot.x=83
+ assert.equal(plot.update(.13,units,pilot,hidden).x,55)
+ assert.equal(plot.update(.13,units,pilot,clear).x,83)
+ plot.reset()
+ assert.equal(plot.update(.15,units,pilot,hidden),null)
+ const wing=squadron()
+ units[0].rig.stage=2
+ wing.update(.14,units,pilot,clear)
+ assert.equal(units[0].role,'WITHDRAW')
+ assert.equal(units[2].role,'COVER')
+ wing.update(.14,units,pilot,hidden)
+ assert.equal(wing.phase,'SEARCH')
+ const target=units[0]
+ const desired=new V(0,0,35)
+ navigate(target,desired,(a,b)=>Math.abs(b.x)<2&&b.y<42?0:1,.2)
+ assert.ok(target.nav.divert&&Math.abs(desired.x)>1)
+ navigate(target,desired,clear,.3)
+ assert.ok(!target.nav.divert)
+ breakAway(target,new V(0,40,-100),(a,b)=>a.z===-100&&b.x>0?0:1)
+ assert.equal(target.side,1)
+ const force=new V(0,0,-1)
+ recoil(target,force,{wing:{side:1}},3,false)
+ const right=target.rig.roll
+ recoil(target,force,{wing:{side:-1}},3,true)
+ assert.ok(right*target.rig.roll<0&&target.knock>0&&target.velocity.z<-20)
+ const pair=attackDirector()
+ pair.fired(1,1,target,true)
+ const follow=pair.choose(1.3,units,pilot)
+ assert.ok(follow&&follow.screen.x<0)
+ follow.wind=0
+ pair.fired(2,1,follow,true)
+ assert.equal(pair.choose(3,units,pilot),null)
+ assert.ok(pair.choose(4.2,units,pilot))
+ console.log('OK — lost contact, sound, escort, route clearance, missile cover, impact torque and paired attacks')
+}

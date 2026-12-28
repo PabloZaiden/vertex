@@ -64,7 +64,7 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  // The close-up camera may hide both throw candidates. Use the pilot's
  // view at the instant Grab starts, then check the path again at lock.
  candidates=rush?[]:foes.filter(o=>o!==f&&o.visible)
- target=f;f.grabbed=true;f.wind=0;f.ready=false;f.velocity.set(0,0,0)
+ target=f;f.knock=0;f.grabbed=true;f.wind=0;f.ready=false;f.velocity.set(0,0,0)
  state='reach';age=carry=side=lift=twist=aiming=0;requested=quick=false
  origin.copy(pos);dir.subVectors(f.g.position,pos).normalize()
  heading=angle=Math.atan2(-dir.x,-dir.z)
@@ -203,8 +203,9 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  const direct=result.enemy
  impact(p,result.building,result.kind,result.normal)
  const splash=foes.filter(o=>o!==f&&o.h>0&&(o===direct||o.g.position.distanceTo(p)<12&&blocked(p,o.g.position)===1))
- hit(f,20,true)
- for(const o of splash)hit(o,o===direct?16:8,true)
+ const direction=velocity.clone().normalize()
+ hit(f,20,true,false,{direction})
+ for(const o of splash)hit(o,o===direct?16:8,true,false,{direction:o===direct?direction:o.g.position.clone().sub(p).normalize()})
  cancel();cool=1.9;return
  }
  if(airtime>=4.4){cancel();cool=.65;return}
