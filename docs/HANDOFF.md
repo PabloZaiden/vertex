@@ -1,5 +1,17 @@
 # Continuidad de Vertex
 
+## 2026-12-28 · Memoria de Bahía
+
+Balanced táctil limita el lienzo 3D a 2,1 MP antes de iniciar WebGPU, mantiene el mismo tamaño de HDR en vuelo salvo cambio de ventana y usa 960 px para la fuente de iluminación y 1280 para sombras. Lite, Native, Ultra y Skybreak conservan sus presupuestos. La misión prepara los modelos de los refuerzos, los tres misiles hostiles y hasta 48 impactos simultáneos (24 en Lite). Dos lotes de instancias reutilizan los fragmentos. Al agotar impactos se recicla el más antiguo.
+
+En Chromium con SwiftShader, ventana 951 × 594 y DPR 3, las texturas solicitadas hasta Ready bajaron de 377 a 162 MiB. Las solicitudes de buffers y texturas no crecieron en la muestra de 65 s. Repetir con node gpu/memory.test.cjs --balanced --flight y node raid.test.cjs con y sin --lite. El recorrido comprueba cero creaciones de buffers y texturas tras la carga, incluidas destrucciones, Vesper, reinicio y salva. Save debug incluye flightBuffers, flightBufferBytes y flightTextures. Estos contadores no miden memoria residente, objetos JS o recursos internos de Safari. Falta verificar una misión prolongada en el teléfono que perdió el dispositivo.
+
+## 2026-12-28 · Vesper en tres fases
+
+En /?practice=capital, la cuarta oleada de Skybreak y Black Tide, romper el primer relé activa Lance. La trayectoria queda marcada durante los últimos 0,72 segundos. Romper el segundo expone el núcleo. A 32 puntos o menos el reactor entra en sobrecarga y usa Surge a corta distancia. La barra suma núcleo y relés. Las aletas se desprenden por etapas. Los sistemas opcionales siguen afectando la movilidad, las salvas y los refuerzos. Rush aéreo ahora alcanza relés y núcleo, hace 10 de daño e interrumpe al emisor activo durante cuatro segundos. EMP también cancela la carga.
+
+Pruebas de arma con cobertura, evasión y daño en tres intervalos de simulación, encuentros, práctica con Rush y reinicio, Black Tide con capturas de ambas armas y comparación HTTP del build. Revisar el margen de esquiva y la lectura de alertas simultáneas en teléfono físico antes de ajustar dificultad.
+
 ## 2026-12-28 · Calidad ambiental
 
 Breakwater suma aletas y coronamientos en fachadas, jardineras, luz de rebote, vegetación con sombreado de copa, nieve y sombras de relieve horneadas, roca con grano de cerca, espuma fragmentada, iluminación en aguas someras y una franja de sal en el hormigón. Lite omite la geometría adicional de los edificios. El terreno usa la revisión v2. Los cambios de altura empiezan fuera de la zona de siembra de árboles y rocas para conservar la secuencia aleatoria de la ciudad. Se compararon 203.682 alturas de la zona central con eff96e1 sin diferencias. Skybreak agrega profundidad tras el vidrio al mirar de costado y sombra bajo las losas.

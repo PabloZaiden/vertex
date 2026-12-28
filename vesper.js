@@ -83,6 +83,8 @@ export function buildVesper(glow){
  paint(new T.RingGeometry(6.6,6.88,56).rotateX(-Math.PI/2),ice,0,.1,24,true)
  for(const x of [-1.7,1.7])box(ceramic,x,.09,24,.72,.06,6)
  box(ceramic,0,.09,24,3.4,.06,.72)
+ flush(root)
+ const fins=[]
  const engines=new T.Group()
  root.add(engines)
  for(const s of [-1,1]){
@@ -90,6 +92,12 @@ export function buildVesper(glow){
  const fin=new T.BoxGeometry(2.2,7-i,17-i*2).rotateX(-.42).rotateZ(-s*.74)
  paint(fin,i===1?edge:blue,s*(31+i),-2,31-i*19)
  box(amber,s*33,1,30-i*19,.45,.45,9,true)
+ const wing=new T.Group()
+ flush(wing)
+ const pivot=new T.Vector3(s*31,-2,31-i*19)
+ for(const mesh of wing.children)mesh.geometry.translate(-pivot.x,-pivot.y,-pivot.z)
+ wing.position.copy(pivot);root.add(wing)
+ fins.push({wing,pivot,side:s,index:i,time:0})
  }
  }
  for(const x of [-10,0,10]){
@@ -165,5 +173,5 @@ export function buildVesper(glow){
  gl_FragColor=vec4(.14,.73,1.,.05+.68*rim*rim+.17*line);}`
  }))
  shield.position.set(0,5,-16);root.add(shield)
- return {root,nodes,shield,engines}
+ return {root,nodes,shield,engines,fins}
 }

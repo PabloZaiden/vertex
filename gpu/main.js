@@ -1,4 +1,4 @@
-import {initialQuality} from './quality.mjs'
+import {initialQuality,bayBudget} from './quality.mjs'
 import {effects,particles} from './effects.js'
 import {shareLayouts,compiler,localBindings} from './prepare.js'
 import {monitor} from './diagnostics.js'
@@ -63,7 +63,9 @@ async function start(){
  const ultra=url.searchParams.get("quality")==="ultra"
  const balanced=!ultra&&url.searchParams.get("quality")!=="native"
  const nativeResolution=ultra||balanced||url.searchParams.get("quality")==="native"
- const stats={quality:lowMemory?'lite':balanced?"balanced":ultra?"ultra":nativeResolution?"native":"mobile",shaders:0,pipelines:0,late:0}
+ const budget=bayBudget(url.searchParams.get('explore')==='bay',balanced,lowMemory,
+ navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches)
+ const stats={budget,quality:lowMemory?'lite':balanced?"balanced":ultra?"ultra":nativeResolution?"native":"mobile",shaders:0,pipelines:0,late:0}
  localBindings(r.backend)
  const jobs=compiler(device,stats,fail)
  const probe=monitor(stats,r)
@@ -109,12 +111,12 @@ async function start(){
  weapons.add(...extras)
  await stage('Preparing terrain and aircraft',35)
  const scene=combat?world:bay.scene
- if(lowMemory&&!combat){
+ if((lowMemory||budget)&&!combat){
  // Only the lighting convolution needs a smaller source. The visible sky
  // and water still sample the original panorama through oceanPass.
  const source=scene.environment
  const canvas=document.createElement('canvas')
- canvas.width=384
+ canvas.width=Math.min(source.image.width,budget?.lighting??384)
  canvas.height=Math.round(canvas.width*source.image.height/source.image.width)
  canvas.getContext('2d').drawImage(source.image,0,0,canvas.width,canvas.height)
  const lighting=new G.CanvasTexture(canvas)
@@ -256,9 +258,21 @@ async function start(){
  if(combat)flight(scene,cam,0);else bay.draw(0,0,0)
  await device.queue.onSubmittedWorkDone()
  if(failed)throw Error('Rendering failed')
+ // Track device requests separately from pipeline compiles. The browser's
+ // own private allocations are outside this API.
+ stats.flightBuffers=stats.flightTextures=stats.flightBufferBytes=0
+ const allocate=device.createBuffer.bind(device),image=device.createTexture.bind(device)
+ device.createBuffer=desc=>{
+ stats.flightBuffers++;stats.flightBufferBytes+=desc.size
+ return allocate(desc)
+ }
+ device.createTexture=desc=>{
+ stats.flightTextures++
+ return image(desc)
+ }
  jobs.beginFlight()
  }
- globalThis.vertexBayDevice={autoLite:profile==='auto-lite',lowMemory,nativeResolution,ultra,balanced,renderer:r,probe,setDebug,createView,load,fail,stats}
+ globalThis.vertexBayDevice={budget,autoLite:profile==='auto-lite',lowMemory,nativeResolution,ultra,balanced,renderer:r,probe,setDebug,createView,load,fail,stats}
  await stage('Building flight scene',26)
  require('../game.js')
 

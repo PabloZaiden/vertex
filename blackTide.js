@@ -75,7 +75,7 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  spawn([[3,222,180,-691,16,110],[4,152,145,-735,22,111]])
  }
  }
- if(phase===3&&carrier.status==='CORE EXPOSED')hudText(banner,'03   /   DESTROY THE CORE')
+ if(phase===3&&carrier.status.startsWith('III ·'))hudText(banner,'03   /   DESTROY THE CORE')
  if(phase===3&&carrier.status==='REACTOR FAILURE')hudText(banner,'03   /   CLEAR THE BLAST')
  if(phase===3&&carrier.won){
  announce(4,'BLACK TIDE   /   MISSION COMPLETE',time)

@@ -45,12 +45,33 @@ module.exports=async(page,draw)=>{
  bay.hit(o,new V(o.x,o.h,o.z),100)
  }
  pos.set(216,183,-710)
- for(const f of [...foes])if(f.module==='relay')hitEnemy(f,100)
+ hitEnemy(foes.find(f=>f.module==='relay'),100)
+ step(2.4)
+ return sim.carrier.weapon.mode
+ }),'LANCE')
+ await page.evaluate(()=>sim.look(270,202,-730,216,170,-846))
+ await draw('lance')
+ assert.equal(await page.evaluate(()=>{
+ const {foes,step,hitEnemy}=sim
+ hitEnemy(foes.find(f=>f.module==='relay'),100)
  step(.12)
  return sim.carrier.status
- }),'CORE EXPOSED')
+ }),'III · CORE EXPOSED')
  await page.evaluate(()=>sim.look(216,200,-724,216,170,-846))
  await draw('vesper')
+ assert.equal(await page.evaluate(()=>{
+ const {foes,step,hitEnemy,pos,carrier}=sim
+ const core=foes.find(f=>f.module==='core')
+ pos.copy(core.g.position);pos.y+=26;pos.z+=62
+ hitEnemy(core,37)
+ step(2.62)
+ return carrier.weapon.mode
+ }),'SURGE')
+ await page.evaluate(()=>{
+ const p=sim.foes.find(f=>f.module==='core').g.position
+ sim.look(p.x+66,p.y+45,p.z+98,p.x,p.y,p.z)
+ })
+ await draw('surge')
  assert.equal(await page.evaluate(()=>{
  const {foes,step,hitEnemy,bay}=sim
  hitEnemy(foes.find(f=>f.module==='core'),100)

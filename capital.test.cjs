@@ -52,14 +52,29 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  for(const f of nodes('turret'))hitEnemy(f,50)
  for(const f of nodes('bay'))hitEnemy(f,50)
  hitEnemy(nodes('relay')[0],50)
- if(nodes('core').length)throw Error('Early core')
+ if(nodes('core').length||!carrier.status.includes('II · LAST'))throw Error('Early core')
+ carrier.update(1.15,pilot)
+ if(carrier.weapon.mode!=='LANCE')throw Error('No lance')
+ const relay=nodes('relay')[0]
+ pilot.launch()
+ pos.copy(relay.g.position);pos.y+=17
+ if(!api.grab.start(relay,0,true))throw Error("Rush approach")
+ api.grab.update(.35)
+ if(carrier.weapon.mode||relay.h!==8)throw Error('Rush interrupt')
  hitEnemy(nodes('relay')[0],50);step(12)
  if(nodes('core').length!==1)throw Error('Core missing')
  })
  await shot('vesperdeck')
  await p.evaluate(()=>{
  const {carrier,foes,hitEnemy,step,pilot,reset}=api
- hitEnemy(foes.find(f=>f.module==='core'),90)
+ const core=foes.find(f=>f.module==='core')
+ hitEnemy(core,35)
+ carrier.update(.9,pilot)
+ if(carrier.weapon.mode!=='SURGE'||!carrier.status.includes('OVERLOAD'))throw Error('No surge')
+ core.disabled=2
+ carrier.update(.1,pilot)
+ if(carrier.weapon.mode)throw Error('EMP interrupt')
+ hitEnemy(core,90)
  step(270)
  if(!carrier.won||carrier.active||foes.length||pilot.ground)throw Error('Capital defeat')
  reset();step(1)

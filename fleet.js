@@ -17,7 +17,7 @@ export const types=[
  {name:'KITE',hp:13,range:46,pace:21,scale:1.62,delay:1.36,damage:16},
  {name:'HOUND',hp:8,range:5,pace:18,scale:1.12,delay:1.05,damage:15}
 ]
-export function buildFleet({hardware,warmModels,scene,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring}){
+export function buildFleet({hardware,warmModels,raid,scene,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring}){
 // Twin ducted lift fans and a low, articulated four-legged chassis.
 function chassis(hull,crawler){
  const dark=0x151c24,alloy=0x556778,paint=crawler?0xa54521:0xbd8648
@@ -148,10 +148,32 @@ function chassis(hull,crawler){
  root.removeFromParent();warmModels.push(root)
  return root
  })
+ // The raid has a known roster. Keep the actual draw objects so their
+ // WebGPU bindings survive sortie changes. A wreck owns its parts until
+ // the falling hull and all detached pieces have left the scene.
+ const reserve=raid?templates.map((template,type)=>
+ Array.from({length:[1,1,0,1,6,6,0,0][type]},()=>{
+ const g=template.clone(),pose=[]
+ g.traverse(o=>pose.push({o,parent:o.parent,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),visible:o.visible}))
+ warmModels.push(g)
+ return {g,pose}
+ })):null
+ function acquire(type){
+ if(!reserve)return templates[type].clone()
+ const slot=reserve[type].find(({pose})=>pose.every(({o})=>o.parent!==scene))
+ // Never create an unprepared draw if a sortie finds every berth occupied.
+ if(!slot)return null
+ for(const {o,parent,p,q,s,visible} of slot.pose){
+ if(parent&&o.parent!==parent)parent.add(o)
+ o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);o.visible=visible
+ }
+ return slot.g
+ }
  return (wave,formation=routes)=>{
  const slots=types.map(()=>0)
  return formation.map(([type,x,y,z,length,id])=>{
- const g=templates[type].clone(),base=types[type]
+ const g=acquire(type),base=types[type]
+ if(!g)return null
  const level=Math.min(12,wave-1)
  const spec={...base,pace:base.pace+level*.95,damage:base.damage+Math.floor(level*.66),delay:base.delay*(1-level*.023)}
  scene.add(g)
@@ -173,7 +195,7 @@ function chassis(hull,crawler){
  bindFleetDetail(f)
  g.position.copy(route(f,0))
  return f
- })
+ }).filter(Boolean)
  }
 }
 function route(f,t){

@@ -3,7 +3,8 @@ const {launch}=require('./harness.cjs')
 ;(async()=>{
  const browser=await launch((await import('@sparticuz/chromium')).default)
  try{
- const page=await browser.newPage({hasTouch:true,viewport:{width:1080,height:724},deviceScaleFactor:2})
+ const balanced=process.argv.includes('--balanced')
+ const page=await browser.newPage({hasTouch:true,viewport:balanced?{width:951,height:594}:{width:1080,height:724},deviceScaleFactor:balanced?3:2})
  page.on('console',m=>{if(m.text().startsWith('GPU')||m.type()==='error')console.log(m.text().slice(0,300))})
  await page.addInitScript(()=>{
  let buffers=0,textures=0,count=0,last
@@ -31,18 +32,26 @@ const {launch}=require('./harness.cjs')
  }
  })
  const city=process.argv.includes('--city')
- await page.goto('http://localhost:8080/?quality=lite&'+(city?'practice=flight':'explore=bay&free=1'))
+ await page.goto(balanced?'http://localhost:8080/?explore=bay&launch=1':'http://localhost:8080/?quality=lite&'+(city?'practice=flight':'explore=bay&free=1'))
  await page.waitForFunction(()=>loading.hidden||loadStep.textContent.startsWith('WebGPU ·'),null,{timeout:160000})
  assert.ok(await page.isHidden('#loading'),await page.textContent('#loadStep'))
  const totals=await page.evaluate(()=>allocations())
  console.log('Cumulative allocations at Ready',totals)
- assert.ok(totals.count<8000&&totals.textures<85*1048576)
- await page.tap(city?'#fullGame':'#explore')
- await page.waitForSelector('#hud')
+ if(balanced){
+ const [quality,w,h]=await page.evaluate(()=>[vertexBayDevice.stats.quality,vertexBayDevice.renderer.domElement.width,vertexBayDevice.renderer.domElement.height])
+ console.log('Canvas',w,h)
+ assert.equal(quality,'balanced')
+ assert.ok(w*h<=2100000&&w*h>2000000)
+ assert.ok(totals.textures<225*1048576)
+ }else assert.ok(totals.count<8000&&totals.textures<85*1048576)
+ if(!balanced)await page.tap(city?'#fullGame':'#explore')
+ await page.waitForSelector('#hud',{timeout:90000})
  if(process.argv.includes('--flight')){
  await page.waitForTimeout(65000)
- console.log('After 65s',await page.evaluate(()=>[allocations(),document.querySelector('#score').textContent]))
- await page.screenshot({path:city?'/tmp/lite-city.png':'/tmp/lite-bay.png',scale:'css'})
+ const after=await page.evaluate(()=>allocations())
+ console.log('After 65s',after)
+ if(balanced)assert.deepEqual(after,totals)
+ await page.screenshot({timeout:90000,path:balanced?'/tmp/balanced.png':city?'/tmp/lite-city.png':'/tmp/lite-bay.png',scale:'css'})
  }
  await page.evaluate(async()=>{
  await new Promise(requestAnimationFrame)
@@ -50,6 +59,6 @@ const {launch}=require('./harness.cjs')
  })
  assert.ok(await page.isHidden('#loading'))
  assert.equal(await page.evaluate(()=>vertexBayDevice.stats.late),0)
- console.log(city?'Skybreak':'Bay','Lite flight OK')
+ console.log(city?'Skybreak':'Bay',balanced?'Balanced flight OK':'Lite flight OK')
  }finally{await browser.close()}
 })()

@@ -35,7 +35,8 @@ function resize(){
  const w=app.clientWidth,h=app.clientHeight
  if(!w||!h)return
  // Bound the canvas and all dependent HDR/depth targets before allocation.
- const budget=nativeBay.lowMemory?Math.sqrt(520000/(w*h)):Infinity
+ const pixels=nativeBay.lowMemory?520000:nativeBay.budget?.pixels??Infinity
+ const budget=Math.sqrt(pixels/(w*h))
  const ratio=nativeBay?.nativeResolution?Math.min(budget,devicePixelRatio,r.backend.device.limits.maxTextureDimension2D/Math.max(w,h)):Math.min(2.25,Math.max(1.35,devicePixelRatio),Math.sqrt(2250000/(w*h)))
  if(lastWidth===w&&lastHeight===h&&lastRatio===ratio)return
  lastWidth=w;lastHeight=h;lastRatio=ratio
@@ -508,6 +509,7 @@ function reset(){
  gyroHeld=false;tiltPitch=null;footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=damage=0;speed=13;hp=100
  shock.visible=false;flyby=null;shockTime=focusTime=dodgeTime=0;debris.clear();fleetFX.clear();fragments.reset()
  carrier.reset();squad.reset();pulse.reset();director.reset();hostile.clear();pilot.reset();grab.reset()
+ for(const m of fragmentsFX)m.count=0
  for(let a of [foes,fx]){a.forEach(o=>o.g.removeFromParent());a.length=0}
  $('contacts').replaceChildren()
  wave=survival=0
@@ -788,7 +790,8 @@ const up=new V(0,1,0)
 const city=cityDamage({scene,buildings,facades,blocks,wallMesh,roofMesh,heights,halo,burst,cue})
 import {discharge} from './discharge.js'
 // The selected environment owns every world-space weapon effect.
-const weapons=new URLSearchParams(location.search).get('explore')==='bay'?new T.Group():scene
+const levelParams=new URLSearchParams(location.search)
+const weapons=levelParams.get('explore')==='bay'?new T.Group():scene
 weapons.userData=scene.userData
 const dischargeFX=discharge(weapons)
 let kick=0
@@ -840,7 +843,7 @@ const orbit=makeOrbit($('hud'),(x,y)=>{
 import {fleetHardware} from "./fleetHardware.js"
 const hardware=fleetHardware(glow)
 const warmModels=[]
-const fleet=buildFleet({hardware,warmModels,scene:weapons,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring})
+const fleet=buildFleet({hardware,warmModels,raid:weapons!==scene&&levelParams.get('free')!=='1'&&!levelParams.has('start'),scene:weapons,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring})
 let roll=0,rollSide=1,recovery=0,shake=0,freeze=0,combo=0,chain=0,points=0,armor=0,previous=null,streak=0
 let wave=0,nextWave=0,survival=0
 function clock(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
@@ -875,27 +878,49 @@ const waveMaterials=[0xff8536,0x73f7ff].map(color=>new T.MeshBasicMaterial({colo
 const sparkMat=new T.MeshBasicMaterial({color:0xffd486})
 import {aftermath} from './aftermath.js'
 const smokeFX=aftermath(weapons)
-const blastDelta=new V()
+// Fixed render objects. One pair of instance streams covers every active
+// explosion, including simultaneous missile salvos and collapsing structures.
+const capacityFX=nativeBay.lowMemory?24:48
+const fragmentsFX=[sparkMat,materials.get(steel)].map(mat=>{
+ const mesh=new T.InstancedMesh(cube,mat,capacityFX*22)
+ mesh.frustumCulled=false;mesh.count=0
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ weapons.add(mesh)
+ return mesh
+})
+const burstPool=Array.from({length:capacityFX},()=>{
+ const g=new T.Group()
+ const lamps=[0xff6724,0x32cfff].map(c=>glow(g,0,0,0,1,c))
+ const rings=waveMaterials.map(mat=>new T.Mesh(waveShape,mat))
+ g.add(...rings)
+ return {g,lamps,rings,bits:Array.from({length:22},()=>({m:new T.Object3D(),velocity:new V()}))}
+})
+const blastDelta=new V(),sparkDir=new V()
 function burst(point,large=false,blue=false,silent=false,material=null,axis=null){
  if(large||!blue)smokeFX.ignite(point,large)
  if(engine&&!silent){
  const offset=point.clone().sub(pos)
  engine.impact(material==='wreck'?'blast':material||(large?'blast':'hit'),offset.length(),offset.normalize().dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))
  }
- const g=group(weapons);g.position.copy(point)
- const light=glow(g,0,0,0,large?12:4,blue?0x32cfff:0xff6724)
- const wave=new T.Mesh(waveShape,waveMaterials[+blue])
+ const entry=burstPool.find(o=>!o.g.parent)||fx.shift()
+ const {g,lamps,rings,bits}=entry
+ if(!g.parent)weapons.add(g)
+ g.position.copy(point)
+ const light=lamps[+blue],wave=rings[+blue]
+ for(const m of lamps)m.visible=m===light
+ for(const m of rings)m.visible=m===wave
+ light.scale.setScalar(large?12:4);wave.scale.setScalar(1)
  if(axis)wave.quaternion.setFromUnitVectors(new V(0,0,1),axis)
  else wave.quaternion.copy(cam.quaternion)
- g.add(wave)
- const bits=[]
- for(let i=0;i<(large?22:7);i++){
- const velocity=new V(rand()-.5,rand()-.5,rand()-.5).normalize().multiplyScalar((large?18:9)*(rand()+.3))
+ entry.count=large?22:7
+ for(let i=0;i<entry.count;i++){
+ const bit=bits[i],m=bit.m
+ const velocity=bit.velocity.set(rand()-.5,rand()-.5,rand()-.5).normalize().multiplyScalar((large?18:9)*(rand()+.3))
  if(axis)velocity.addScaledVector(axis,(large?10:-5)*(1+i%4*.24))
- const m=new T.Mesh(cube,large&&i%3===0?materials.get(steel):sparkMat)
+ bit.metal=large&&i%3===0;m.position.setScalar(0)
  m.scale.setScalar(large&&i%3===0?.31:.035)
- m.scale.z=.36+rand()*.85;m.quaternion.setFromUnitVectors(up,velocity.clone().normalize());m.rotateX(Math.PI/2)
- g.add(m);bits.push({m,velocity,delay:large?(i%4)*.036:0})
+ m.scale.z=.36+rand()*.85;m.quaternion.setFromUnitVectors(up,sparkDir.copy(velocity).normalize());m.rotateX(Math.PI/2)
+ bit.delay=large?(i%4)*.036:0
  }
  if(large&&material!=='wreck'){
  // Local pressure impulse cannot cross a facade or interrupt a scripted grab.
@@ -907,13 +932,15 @@ function burst(point,large=false,blue=false,silent=false,material=null,axis=null
  }
  }
  }
- fx.push({g,bits,light,wave,t:0,large,blue})
+ Object.assign(entry,{light,wave,t:0,large,blue});fx.push(entry)
  flash.position.copy(point);flash.intensity=large?78:14
 }
 function particles(dt){
  smokeFX.update(dt)
  flash.intensity*=Math.exp(-dt*14)
- for(const o of [...fx]){
+ for(const mesh of fragmentsFX)mesh.count=0
+ for(let j=fx.length-1;j>=0;j--){
+ const o=fx[j]
  o.t+=dt
  const n=o.t/(o.large?.72:.29)
  o.light.scale.setScalar(Math.max(0,1-3*n)*(o.large?16:5))
@@ -923,16 +950,22 @@ function particles(dt){
  o.wave.scale.setScalar(22*Math.sqrt(n))
  if(o.t>=.145&&o.t-dt<.145)smokeFX.ignite(o.g.position,false)
  }
- for(const {m,velocity,delay} of o.bits){
+ for(let i=0;i<o.count;i++){
+ const {m,velocity,delay,metal}=o.bits[i]
  m.visible=o.t>=delay
  if(!m.visible)continue
  velocity.y-=dt*16
  m.position.addScaledVector(velocity,dt)
- m.scale.multiplyScalar(Math.exp(-dt*(m.material===sparkMat?4:1.85)))
- if(m.material!==sparkMat)m.rotation.x+=dt*8
+ m.scale.multiplyScalar(Math.exp(-dt*(metal?1.85:4)))
+ if(metal)m.rotation.x+=dt*8
+ const mesh=fragmentsFX[+metal]
+ m.updateMatrix()
+ m.matrix.setPosition(sparkDir.addVectors(m.position,o.g.position))
+ mesh.setMatrixAt(mesh.count++,m.matrix)
  }
  if(o.t>=(o.large?1.14:.39))remove(fx,o)
  }
+ for(const mesh of fragmentsFX)if(mesh.count)mesh.instanceMatrix.needsUpdate=true
 }
 import {wreckage} from './action.js'
 import {flightDamage,recoil} from './flight-damage.js'
@@ -978,6 +1011,7 @@ function hitEnemy(f,amount,close=false,special=false,contact=null){
  // Keep partial gun hits exact across mixed attacks.
  f.h=Math.round((f.h-damage)*6)/6
 
+ if(f.module)carrier.strike(f,close)
  const force=contact?.direction?.clone()||f.g.position.clone().sub(pos).normalize()
  if(!force.lengthSq())force.set(-Math.sin(yaw),0,-Math.cos(yaw))
  if(close){
@@ -1035,7 +1069,7 @@ function hitEnemy(f,amount,close=false,special=false,contact=null){
 const hostile=hostiles({windowSize:()=>sky.form.dodge,reflectHit(f){openGuard(f);hitEnemy(f,12,false,true)},pilotPosition:pos,deck:(p,y)=>pilot.floor(p,y),scene:weapons,glow,shots,cue,burst,blocked,combinePanels})
 const drawRadar=radar($('radar'),$('alert'),$('incoming'))
 const director=attackDirector(),squad=squadron()
-const carrier=capital({scene:weapons,foes,pos,glow,burst,cue,message,shoot,blocked,
+const carrier=capital({hurt:receiveHit,avoid:()=>roll>0||!!abilitiesFX.warp,reward(){energy.reward();focusTime=.28;message('PERFECT DODGE')},scene:weapons,foes,pos,glow,burst,cue,message,shoot,blocked,
  spawn(routes){foes.push(...fleet(Math.max(1,wave),routes))}
 })
 function shoot(f){
@@ -1076,8 +1110,13 @@ function incoming(dt){
  $('alert').textContent='PULSE  /  '+(pulse.eta<.68?'DODGE NOW':pulse.eta.toFixed(1)+' s')
  $('alert').classList.toggle('urgent',pulse.eta<.68)
  }
+ const {eta,mode}=carrier.weapon
+ if(eta>0&&(!pulse.eta||eta<pulse.eta)){
+ $('alert').textContent=mode+'  /  '+(eta<.55?'DODGE NOW':eta.toFixed(1)+' s')
+ $('alert').classList.toggle('urgent',eta<.55)
+ }
  $('skyLocks').classList.toggle('available',recovery<=0&&roll<=0&&!abilitiesFX.warp)
- $('dodge').classList.toggle('ready',(dodgeNow||pulse.eta>0&&pulse.eta<.68)&&recovery<=0)
+ $('dodge').classList.toggle('ready',(dodgeNow||eta>0&&eta<.55||pulse.eta>0&&pulse.eta<.68)&&recovery<=0)
 }
 
 function dodge(){
@@ -1882,7 +1921,7 @@ T.DefaultLoadingManager.onLoad=async()=>{
  pos.copy(origin);trails(1/60,54,cam)
  traffic(0,pos)
  showFire([{g:hero,t:.14,large:true,blue:false}])
- const extras=[...warmModels,hostile.model,...carrier.prepare(),new T.Mesh(cube,sparkMat),new T.Mesh(cube,materials.get(steel)),...waveMaterials.map(m=>new T.Mesh(waveShape,m))]
+ const extras=[...warmModels.filter(m=>!m.parent),...hostile.models,...carrier.prepare(),...burstPool.map(o=>o.g)]
  await Promise.all([sky.load(nativeBay.lowMemory),hardware.load(nativeBay.lowMemory)])
  await nativeBay.load(bay,cam,hero,scene,renderFlight,extras,weapons)
  warmModels.length=0

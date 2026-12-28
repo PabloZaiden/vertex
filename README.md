@@ -4,7 +4,7 @@
 
 **WebGPU Balanced** is the default for Skybreak, practice and Breakwater Bay. Open the [game](http://localhost:8080/) on localhost or use HTTPS with a WebGPU-capable browser. Switching between the bay and the city loads the selected environment.
 
-**Balanced WebGPU** · [Start at the towers](http://localhost:8080/?explore=bay&perf=1&quality=balanced&start=towers) or [fly from the bay](http://localhost:8080/?explore=bay&perf=1&quality=balanced). The HDR scene starts at native resolution and can step down to 92%, 84% and 76% under sustained load. The HUD stays at native resolution. This profile uses distance detail, mobile shadow updates on touch devices, single-sample rendering, 16 reflection steps, eight contact samples and three bloom taps.
+**Balanced WebGPU** · [Start at the towers](http://localhost:8080/?explore=bay&perf=1&quality=balanced&start=towers) or [fly from the bay](http://localhost:8080/?explore=bay&perf=1&quality=balanced). On touch devices Balanced Bay caps the 3D canvas at 2.1 megapixels and holds the HDR target size steady during flight. On desktop the HDR scene starts at native resolution and can step down to 92%, 84% and 76% under sustained load. The HUD stays at native resolution. This profile uses distance detail, mobile shadow updates on touch devices, single-sample rendering, 16 reflection steps, eight contact samples and three bloom taps.
 
 **Tower pass** · Compare [Ultra](http://localhost:8080/?explore=bay&perf=1&quality=ultra&start=towers) and [Native](http://localhost:8080/?explore=bay&perf=1&quality=native&start=towers). Fly straight under the skybridge in Jet at the starting throttle. Both use fixed native resolution. Ultra adds 4× MSAA, 4096² live shadows, full distant meshes, anisotropic filtering, longer reflection searches, contact shading and HDR bloom. Remove `&start=towers` for the usual approach from the water. Use **Save debug** after the pass.
 
@@ -115,7 +115,15 @@ All five drills support Jet, Hybrid and Robot. Tap one of the two other forms to
 - [Combat](https://pablozaiden.github.io/vertex/?practice=combat) starts in Hybrid with three moving targets that do not shoot back. Choose Robot, tap Rush, then hold Grab until the second target appears and release.
 - [Defense](https://pablozaiden.github.io/vertex/?practice=defense) starts in Hybrid. Nearby attackers take turns firing volleys of one, two and three missiles. Stay within range, watch the diamonds and practice Anti and Dodge.
 - **Squad** starts in Hybrid against Reaper, Wasp, Sentinel, Manta and Eclipse together. Watch for a split, pincer and cover. Take out Eclipse for a 3.6-second regroup window. Losing another wingmate disrupts the formation for 1.8 seconds.
-- **Vesper** takes you straight to the carrier encounter that appears every fourth wave in Skybreak. Break both cyan shield relays to expose the core. Knock out the drives to stop the carrier, the bays to stop launches or the turrets to silence their attacks. Switch to Robot above the marked deck and tap Land to ride it. Launch before the reactor fails or the game will lift you off.
+- **[Vesper](http://localhost:8080/?practice=capital)** takes you straight to the carrier encounter that appears every fourth wave in Skybreak. Break both cyan shield relays to expose the core. Knock out the drives to stop the carrier, the bays to stop launches or the turrets to silence their attacks. Switch to Robot above the marked deck and tap Land to ride it. Launch before the reactor fails or the game will lift you off.
+
+### Vesper attack windows
+
+1. **Shields.** Use Hybrid Nova from range against a cluster of modules. Each loss permanently weakens the carrier for this fight.
+2. **Last shield.** Lance tracks you, then holds its line for the last 0.72 seconds. Cross the beam in Jet before discharge or put solid cover between you and the emitter.
+3. **Core.** The ship accelerates if it still has propulsion. Below half health, the core sends out Surge at close range. Dodge as the expanding front reaches you. At long range watch for Lance.
+
+An airborne Robot can Rush a relay or the exposed core for 10 damage without spending Core. Hit the active emitter during windup to cancel the attack and buy four seconds. EMP can also disable it. The carrier's health bar combines both relays and the reactor.
 
 ## Reading the enemy
 

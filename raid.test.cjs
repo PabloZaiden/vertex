@@ -19,7 +19,13 @@ const assert=require('node:assert/strict')
  console.log(await page.evaluate(()=>{sim.step(.16);return [sim.foes.length,sim.bay.phase,sim.bay.solids.length]}))
  const draw=async id=>{
  const late=await page.evaluate(()=>sim.draw())
- console.log(id,late);assert.equal(late,0)
+ const counts=await page.evaluate(()=>{
+ const {flightTextures,flightBuffers}=vertexBayDevice.stats
+ return {flightTextures,flightBuffers}
+ })
+ console.log(id,late,counts)
+ assert.equal(late,0)
+ assert.deepEqual(counts,{flightTextures:0,flightBuffers:0})
  await page.screenshot({path:'/tmp/raid-'+id+'.png'})
  }
  await draw('start')

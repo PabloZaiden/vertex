@@ -1,10 +1,8 @@
 import * as T from 'three'
 const V=T.Vector3
 
-// A commander can discharge an expanding wave. The center is fixed once
-// telegraphed. Its collision test sweeps the leading edge even at low FPS.
-export function pulseAttack({scene,pos,cue,hurt,blocked,avoid,reward}){
- const mesh=new T.Mesh(new T.SphereGeometry(1,52,24),new T.ShaderMaterial({
+export function pulseFront(){
+ return new T.Mesh(new T.SphereGeometry(1,52,24),new T.ShaderMaterial({
  transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
  uniforms:{strength:{value:0},phase:{value:0}},
  vertexShader:`varying vec3 dir;varying vec3 eye;
@@ -22,6 +20,12 @@ export function pulseAttack({scene,pos,cue,hurt,blocked,avoid,reward}){
  gl_FragColor=vec4(1.,.24,.062,(.036+edge*.61+.16*ribs+.092*seam)*strength);
  }`
  }))
+}
+
+// A commander can discharge an expanding wave. The center is fixed once
+// telegraphed. Its collision test sweeps the leading edge even at low FPS.
+export function pulseAttack({scene,pos,cue,hurt,blocked,avoid,reward}){
+ const mesh=pulseFront()
  scene.add(mesh)
  let cooldown=0,age=0,radius=0,speed=0,passed=false
  const state={source:null,eta:0}

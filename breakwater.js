@@ -43,10 +43,13 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  const resolution=balanced?balancedResolution():bayResolution()
  let scale=1
  function timing(ms){
- if(!globalThis.vertexBayDevice.lowMemory&&(mobile||balanced)&&!nativeResolution)scale=resolution(ms,renderer.getPixelRatio())
+ // Changing target size recreates HDR, depth and mip storage. Keep a
+ // single capped allocation on touch devices, even during GPU spikes.
+ if(!budget&&!globalThis.vertexBayDevice.lowMemory&&(mobile||balanced)&&!nativeResolution)scale=resolution(ms,renderer.getPixelRatio())
  }
  const mobileShadows=mobile&&!ultra
- const shadowSize=globalThis.vertexBayDevice.lowMemory?1024:mobileShadows?1792:4096,radius=mobileShadows?98:140
+ const budget=globalThis.vertexBayDevice.budget
+ const shadowSize=budget?.shadow??(globalThis.vertexBayDevice.lowMemory?1024:mobileShadows?1792:4096),radius=mobileShadows?98:140
  light.shadow.autoUpdate=!mobileShadows
  let shadowTime=-Infinity
  light.shadow.mapSize.set(shadowSize,shadowSize)

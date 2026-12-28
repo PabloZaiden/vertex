@@ -177,5 +177,5 @@ export function hostiles({reflectHit,pilotPosition,deck,scene,glow,shots,cue,bur
  attr.needsUpdate=true
  }
  }
- return {model:pool[0].g,fire,returnShot,avoid,disrupt,update,clear(){for(const s of [...shots])drop(s)}}
+ return {model:pool[0].g,models:pool.map(s=>s.g),fire,returnShot,avoid,disrupt,update,clear(){for(const s of [...shots])drop(s)}}
 }

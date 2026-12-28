@@ -121,7 +121,7 @@ export function grapple({scene,pos,body,hero,helmet,arms,legs,knees,emitters,foe
  if(age<travel)return
  if(rushing){
  // A single collision leaves the target in reach of a separate Grab.
- cancel();contact(f,true);hit(f,3,true,true)
+ cancel();contact(f,true);hit(f,f.module?10:3,true,true)
  return
  }
  pulse.visible=false;state='brace';age=0;contact(f,false)

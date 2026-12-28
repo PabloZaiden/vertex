@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id)
 const drills={
- capital:'Break both blue shields, then the core. Land on the striped deck in Robot.',
+ capital:'Break cyan relays. Sidestep Lance, dodge Surge or interrupt with Robot Rush.',
  squad:'Break the pincer. Hunt Eclipse to disrupt command and strike while the survivors regroup.',
  flight:'Explore without enemies. Cycle through Jet, Hybrid and Robot. Land on a street or rooftop and launch again.',
  combat:'Robot · Hold Drive to mark up to 8 fighters and release to strike. Rush is free. Grab within 42 m to throw.',
