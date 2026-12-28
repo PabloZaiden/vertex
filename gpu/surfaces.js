@@ -38,7 +38,7 @@ function mapped(mat,u,kind){
  const base=materialColor.rgb
  if(u.rock||u.plates){
  const p=positionGeometry
- const axis=u.rock?normalize(dFdx(p).cross(dFdy(p))):normalize(normalGeometry)
+ const axis=normalize(normalGeometry)
  const b=abs(axis).pow(4),w=b.div(max(.001,b.x.add(b.y).add(b.z)))
  const sample=(tex,scale,xz=scale)=>texture(tex,p.zy.mul(scale)).rgb.mul(w.x).add(texture(tex,p.xz.mul(xz)).rgb.mul(w.y)).add(texture(tex,p.xy.mul(scale)).rgb.mul(w.z))
  if(u.rock){
@@ -50,7 +50,11 @@ function mapped(mat,u,kind){
  .mul(clamp(texture(tex,q.mul(vec2(.43,.39))).r.mul(1.55).add(texture(tex,q.mul(4.18)).r.mul(.68)).add(.21),.38,1.6))
  mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.62,.94,.47),moss)).mul(ledge.mul(.58).add(.71))
  mat.roughnessNode=mix(.31,.95,smoothstep(.4,5,p.y.add(ledge)))
- relief(mat,stones.g.add(ledge.mul(.36)),.21)
+ const grit=sample(tex,.54)
+ const close=smoothstep(18,118,cameraPosition.sub(p).length()).oneMinus()
+ const fissure=smoothstep(.12,.47,grit.g.add(ledge.mul(.31)))
+ mat.colorNode=mat.colorNode.mul(mix(1,fissure.mul(.44).add(.67),close))
+ relief(mat,stones.g.add(ledge.mul(.36)).add(grit.g.mul(close).mul(.16)),.21)
  return mat
  }
  const plate=sample(u.plates.value,1.08),scan=sample(u.weather.value,1.08*.77)
@@ -79,15 +83,26 @@ function mapped(mat,u,kind){
  const rear=travel.div(back)
  const sampleUV=mix(hit,cell,rear.oneMinus().mul(.64))
  const shade=mix(vec3(.22,.24,.28),vec3(1),rear).mul(mix(.5,1,smoothstep(.01,.19,min(cell.x,cell.y))))
- const slat=sin(cell.y.mul(94.248)).mul(.18).add(.82)
+ const slat=sin(cell.y.mul(138.23)).mul(.09).add(.81)
  const blind=smoothstep(.69,.71,seed).mul(smoothstep(.31,.34,cell.y.sub(seed.sub(.8)))).mul(smoothstep(.01,.06,dFdy(grid).length()).oneMinus())
  const key=fract(vec2(room.x.add(room.y.mul(3)),room.y.add(floor(seed.mul(3)))).mul(.25))
  const interior=texture(u.windows.value,key.add(clamp(sampleUV,.01,.99).mul(.25))).grad(dFdx(grid).mul(.25),dFdy(grid).mul(.25)).rgb.mul(shade)
- const roomColor=mix(interior,vec3(.19,.174,.134).mul(slat),blind)
+ const roomColor=mix(interior,vec3(.083,.079,.064).mul(slat),blind)
  const district=fract(sin(floor(side.select(site.x,site.z).mul(.25)).mul(71.1)).mul(22.3))
- const edge=min(cell,cell.oneMinus()),pane=smoothstep(.009,.021,min(edge.x,edge.y))
+ const edge=min(cell,cell.oneMinus()),border=min(edge.x,edge.y)
+ const footprint=max(dFdx(grid).length(),dFdy(grid).length())
+ const pane=mix(smoothstep(.009,.021,border),.94,smoothstep(.012,.16,footprint))
+ // Recess and gasket shadows fade into an averaged pane at distance.
+ const recess=mix(smoothstep(.012,.105,border),.82,smoothstep(.025,.17,footprint))
+ const incidence=abs(view.dot(normalWorld))
+ const tint=mix(vec3(.012,.036,.052),vec3(.074,.064,.046),district)
+ const rim=incidence.oneMinus().pow(3)
+ mat.roughnessNode=mix(.43,seed.mul(.064).add(.135),pane)
+ mat.metalnessNode=mix(.28,.57,pane)
+
  mat.colorNode=mix(vec3(.038,.052,.062),roomColor.mul(.38).add(mix(vec3(.023,.035,.048),vec3(.059,.076,.081),district)),pane)
- mat.emissiveNode=roomColor.mul(pane).mul(seed.mul(1.7).add(.09)).mul(smoothstep(.21,.38,seed).mul(.62).add(.38)).mul(district.mul(.54).add(.72)).mul(abs(view.dot(normalWorld)).mul(.73).add(.27))
+ mat.colorNode=mat.colorNode.mul(recess.mul(.46).add(.54)).add(tint.mul(rim).mul(pane))
+ mat.emissiveNode=roomColor.mul(pane).mul(recess.mul(.68).add(.32)).mul(incidence.mul(.58).add(.42)).mul(seed.mul(1.7).add(.09)).mul(smoothstep(.21,.38,seed).mul(.62).add(.38)).mul(district.mul(.54).add(.72)).mul(abs(view.dot(normalWorld)).mul(.73).add(.27))
  return mat
  }
  const tile=(p,x,y)=>texture(u.sheets.value,abs(fract(p.mul(.5)).mul(2).sub(1)).oneMinus().mul(.492).add(vec2(x+.004,y+.004))).grad(dFdx(p).mul(.492),dFdy(p).mul(.492)).rgb
@@ -105,6 +120,14 @@ function mapped(mat,u,kind){
  mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.76,.49,.32),runoff))
  }
  mat.roughnessNode=clamp(materialRoughness.add(pit.negate().add(.55).mul(.28)).sub(wet.mul(road?.42:.12)),.19,.96)
+ if(kind==='concrete'){
+ // Salt crystallizes just above the dark, wet intertidal band.
+ const tide=site.y.add(stain.g.mul(.72)).add(pit.mul(.22))
+ const wetFoot=smoothstep(.78,2.25,tide).oneMinus().mul(n.y.oneMinus())
+ const salt=smoothstep(.0,.21,abs(tide.sub(2.04))).oneMinus().mul(n.y.oneMinus())
+ mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.34,.48,.39),wetFoot)).add(vec3(.052,.046,.033).mul(salt).mul(sheet))
+ mat.roughnessNode=mix(mat.roughnessNode,.28,wetFoot)
+ }
  relief(mat,pit,road?.009:.004)
  return mat
 }

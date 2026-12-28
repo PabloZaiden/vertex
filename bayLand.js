@@ -19,6 +19,15 @@ export function ground(x,z){
  h+=w*(1-abs(noise(x*k+7,z*k)*2-1));w*=.54
  }
  const distance=fjord+96*(h-1)-smooth(-z,430,510)*(1-smooth(-z,1175,1250))*smooth(x,140,430)*215
+ // Bend distant watersheds without moving the port, road cuts or islands.
+ const alpine=smooth(distance,470,1590)*smooth(max(abs(x)-1430,abs(z)-1740),0,640)
+ if(alpine){
+ const u=x+240*(noise(x*.0019,z*.0027)-.5)
+ const v=z+190*(noise(z*.0021,x*.0017)-.5)
+ const ridge=1-abs(2*noise(u*.0031,v*.0017)-1)
+ const ravine=1-abs(2*noise((u+.41*v)*.009,v*.004)-1)
+ h+=alpine*(.53*ridge-.24*ravine-.11)
+ }
  const cliffs=smooth(distance,-12,120)*(31+71*h)+smooth(distance,70,1350)*(Math.pow(h,1.45)*116+28)
  const rock=-9+smooth(cape+.21*(h-1),-.04,.29)*(18+32*h*h)
  const lip=smooth(17-abs(abs(x)-277),0,11)*smooth(z,18,31)*(1-smooth(z,48,56))
@@ -27,7 +36,7 @@ export function ground(x,z){
 }
 // The grid, noise and seed are deterministic. Cache the exact Float32
 // data after the first bake. Bump the revision if any of them change.
-const terrainKey='vertex-terrain-504-seed42-v1'
+const terrainKey='vertex-terrain-504-seed42-v2'
 export async function readTerrain(){
  if(location.protocol==='file:')return
  try{
@@ -69,7 +78,24 @@ export function terrain(scene,basalt,rand,detail,baked){
  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),flat=geo.attributes.normal.getY(i)
  const k=noise(x*.018,z*.018)
  c.copy(stone).lerp(pine,smooth(flat+.21*k,.57,1.03)).multiplyScalar(.4+k*.6+.32*rand())
- c.lerp(snow,smooth(y+flat*260+k*150,610,795))
+ // Snow settles in sheltered gullies. Bake skylight occlusion and
+ // the distant sun horizon into the shared terrain, before tile splitting.
+ const col=i%505,row=floor(i/505)
+ let cavity=0,horizon=0
+ for(const step of [1,3,8,17,32]){
+ if(col<step||row<step||col+step>504||row+step>504)break
+ const east=i+step,south=i+505*step,uphill=i-506*step
+ const span=p.getX(east)-x+p.getZ(south)-z
+ const bowl=(p.getY(east)+p.getY(i-step)+p.getY(south)+p.getY(i-505*step)-4*y)/span
+ cavity=max(cavity,bowl)
+ const rise=p.getY(uphill)-y
+ horizon=max(horizon,rise/hypot(x-p.getX(uphill),z-p.getZ(uphill)))
+ }
+ c.lerp(snow,smooth(y+flat*275+k*105+min(.55,cavity)*112,627,762)*smooth(flat,.28,.75))
+ const occlusion=1-.36*smooth(cavity,.04,.78)
+ const shade=smooth(horizon,.14,.49)*smooth(y,25,128)
+ c.multiplyScalar(occlusion)
+ c.r*=1-.5*shade;c.g*=1-.37*shade;c.b*=1-.17*shade
  colors.setXYZ(i,c.r,c.g,c.b)
  }
  saveTerrain(p.array,geo.attributes.normal.array,colors.array)
@@ -144,13 +170,20 @@ export function terrain(scene,basalt,rand,detail,baked){
  const a=i*2.4,t=i/24,r=(1-t)*(.76+.48*rand()),h=t*.87-.41
  for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
  const length=r*(v*1.18-.15),side=r*(u-.5)*1.3
- leaves.push(length*cos(a)-side*sin(a),h+.139-v*.13+side*.13,length*sin(a)+side*cos(a))
+ leaves.push(length*cos(a)-side*sin(a),h+.12-v*(.08+.065*hash(i,15))+side*.12,length*sin(a)+side*cos(a))
  tex.push(u,v)
  }
  }
  const crown=new T.BufferGeometry()
  crown.setAttribute('position',new T.Float32BufferAttribute(leaves,3))
  crown.setAttribute('uv',new T.Float32BufferAttribute(tex,2));crown.computeVertexNormals()
+ // Light the volume of the tree rather than each flat needle card.
+ const cn=crown.attributes.normal
+ for(let i=0;i<cn.count;i++){
+ const k=3*i
+ cn.setXYZ(i,leaves[k],.36+.36*leaves[k+1],leaves[k+2])
+ }
+ crown.normalizeNormals()
  const twig=document.createElement('canvas')
  twig.width=twig.height=384
  const brush=twig.getContext('2d')

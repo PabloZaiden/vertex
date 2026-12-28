@@ -70,7 +70,13 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
  let curl=sin(breaker*.82+t*1.95);
  wash+=(1.-smoothstep(.4,12.,breaker))*(.32+.36*curl+.44*(1.-smoothstep(0.,3.,breaker)))*clamp(.63+fine.x*3.+chop.y,0.,1.6);
  let contact=mix(.43,1.,smoothstep(0.,6.,wall));
- let shallows=base+vec3f(.009,.088,.064)*depth.r*(.71+large.x);
+ // Turquoise light through thin water and refracted caustics in the shoals.
+ let ripple=textureSample(wind,wS,(p.xz+large*.81)*.21-t*vec2f(.018,.027)).rg-.5;
+ let shoal=depth.r*(1.-smoothstep(18.,88.,beach));
+ let caustic=1.-smoothstep(.004,.058,abs(ripple.x+fine.y*.57));
+ let shafts=shoal*caustic*(1.-smoothstep(22.,127.,d))*max(v.y,0.);
+ let shallows=base*(1.+swell.x*.38)+vec3f(.017,.122,.095)*shoal*(.76+large.x)+vec3f(.12,.24,.18)*shafts;
+
  let shock=distance(p.xz,impact.xy)-impact.z*16.+large.y*6.;
  wash+=impact.w*(1.-smoothstep(.2,4.,abs(shock)))*(1.-smoothstep(.3,3.6,impact.z));
  let c=(shallows*(1.-f)+vec3f(5.,2.5,.73)*sun)*shade*contact;
@@ -86,9 +92,14 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
 
  wash+=.54*(1.-smoothstep(2.,15.,length(vec2f(abs(p.x)-277.,p.z-62.))))*(1.+fine.x);
  let froth=(1.-smoothstep(30.,150.,d))*smoothstep(.25,.46,wave.w+.29*(a.x+b.x-.76));
- let cover=clamp(froth+wash*(.44+a.x+fine.y),0.,1.);
+ // Leave lace-like holes between the breaking lip and spent foam.
+ let lace=smoothstep(.12,.66,.36+fine.y+large.y*.6+ripple.x*.84);
+ let ebb=1.-smoothstep(.35,2.2,abs(breaker-6.+curl*1.4));
+ let collapse=smoothstep(18.,129.,d);
+ let bubbles=mix(.28+lace*.93,.88,collapse);
+ let cover=clamp(froth+(wash+.23*ebb)*(.44+a.x+fine.y)*bubbles,0.,1.);
  let fog=smoothstep(350.,3600.,d);
- return vec4f(mix(mix(c,vec3f(.68,.83,.84)*shade,cover),vec3f(.32,.393,.44),fog),1.-f*(1.-cover)*(1.-fog));
+ return vec4f(mix(mix(c,mix(vec3f(.33,.54,.56),vec3f(.88,.91,.87),smoothstep(.03,.74,cover))*shade,cover),vec3f(.32,.393,.44),fog),1.-f*(1.-cover)*(1.-fog));
 }`)
 
 export function oceanPass(screen){

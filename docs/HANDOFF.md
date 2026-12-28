@@ -1,5 +1,11 @@
 # Continuidad de Vertex
 
+## 2026-12-28 · Calidad ambiental
+
+Breakwater suma aletas y coronamientos en fachadas, jardineras, luz de rebote, vegetación con sombreado de copa, nieve y sombras de relieve horneadas, roca con grano de cerca, espuma fragmentada, iluminación en aguas someras y una franja de sal en el hormigón. Lite omite la geometría adicional de los edificios. El terreno usa la revisión v2. Los cambios de altura empiezan fuera de la zona de siembra de árboles y rocas para conservar la secuencia aleatoria de la ciudad. Se compararon 203.682 alturas de la zona central con eff96e1 sin diferencias. Skybreak agrega profundidad tras el vidrio al mirar de costado y sombra bajo las losas.
+
+Para repetir las capturas usar BAY_CAPTURE=/tmp/bay- npm run test:bay y node bayTour.test.cjs --lite. Se agregaron vistas de montaña, vidrio y línea de marea. También se probaron Skybreak, sombras y resolución y se verificó el HTML compilado por HTTP. Siguiente control en Safari físico, comparar un vuelo entre torres y una pasada baja sobre la espuma. SwiftShader permite revisar imágenes y compilaciones tardías pero no medir el rendimiento del teléfono.
+
 ## 2026-12-28 · Impactos y tácticas de escuadrón
 
 Los impactos distinguen ala y fuselaje, transmiten impulso y pueden desprender piezas y desestabilizar la propulsión. Rush contra una pared daña la estructura y deja expuesto al rival. Torres de Skybreak y depósitos del puerto ceden en etapas y recuperan su geometría al reiniciar. Los restos en caída siguen siendo inocuos.

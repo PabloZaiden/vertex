@@ -84,6 +84,18 @@ export function architecture(surface,skybox){
  vec3 direct=vec3(2.7,1.77,1.07)*facing*(1.-shadow);
  vec3 indirect=mix(vec3(.57,.69,.87),vec3(.96,1.,1.04),smoothstep(4.,105.,world.y));
  vec3 col=albedo*(indirect+direct)*floorAO*sideAO*(.8+.38*seed.y);
+ // Project a second plane behind the glazing. The reveal occludes
+ // the rear surface as the viewer passes the jamb or looks up at the soffit.
+ vec2 drift=vec2(dot(eye.xz,vec2(n.z,-n.x)),eye.y)/max(.12,abs(dot(eye,n)));
+ vec2 room=cell+drift*.31;
+ float reveal=smoothstep(.0,.09,min(min(room.x,1.-room.x),min(room.y,1.-room.y)));
+ float suite=fract(dot(floor(bay*4.),vec2(.314,.721))+seed.x);
+ float nearPane=(1.-smoothstep(48.,148.,dist))*step(4.61,world.y);
+ float inside=nearPane*aperture*glazing;
+ float lid=smoothstep(.93,.99,room.y)*step(.48,suite);
+ col*=1.-inside*(1.-reveal)*.54;
+ col+=inside*reveal*(vec3(.017,.025,.039)+vec3(.42,.31,.18)*lid);
+ col*=1.-nearPane*.23*(1.-smoothstep(0.,.12,1.-cell.y));
  col+=glazing*env*(fresnel+.06);
  col+=glazing*vec3(2.9,1.52,.64)*pow(max(dot(ray,sun),0.),200.)*(1.-shadow);
  if(abs(n.y)>.5)col=vec3(.1,.115,.145);

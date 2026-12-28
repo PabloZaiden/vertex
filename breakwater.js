@@ -53,7 +53,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  Object.assign(light.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:1000})
  light.shadow.camera.updateProjectionMatrix()
  light.shadow.normalBias=.025;light.shadow.bias=-.000035
- scene.add(light,light.target,new T.HemisphereLight(0xe5f4ff,0x647589,1.21))
+ scene.add(light,light.target,new T.HemisphereLight(0xe5f4ff,0x92908a,1.53))
  const sun=new T.Vector3(-.89,.29,-1).normalize()
  // Snap the shadow projection in light space to prevent sub-texel drift.
  const right=new T.Vector3(sun.z,0,-sun.x).normalize(),up=new T.Vector3().crossVectors(sun,right)

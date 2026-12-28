@@ -15,8 +15,15 @@ export function foliage(){
  for(let k=0;k<55;k++){
  const a=angle+rand()*4-2,t=rand()
  const px=256+(x-256)*t+Math.sin(a)*rand()*50,py=256+(y-256)*t+Math.cos(a)*rand()*50
- ctx.fillStyle='hsl('+(59+rand()*24)+' 39% '+(15+rand()*41+t*20)+'%)'
- ctx.beginPath();ctx.ellipse(px,py,5+rand()*5,12+rand()*11,a,0,Math.PI*2);ctx.fill()
+ const hue=65+rand()*26,light=14+rand()*24+t*23
+ ctx.fillStyle='hsl('+hue+' 38% '+light+'%)'
+ const w=4+rand()*5,h=9+rand()*11
+ ctx.save();ctx.translate(px,py);ctx.rotate(a)
+ ctx.beginPath();ctx.moveTo(0,-h);ctx.quadraticCurveTo(-w*1.8,0,0,h)
+ ctx.quadraticCurveTo(w*1.8,0,0,-h);ctx.fill()
+ ctx.fillStyle='hsl('+hue+' 43% '+(light+12)+'%)'
+ ctx.beginPath();ctx.moveTo(0,-h);ctx.quadraticCurveTo(w*1.8,0,0,h);ctx.fill()
+ ctx.restore()
  }
  }
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
@@ -26,7 +33,7 @@ export function foliage(){
  const n=new T.Vector3(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b))
  const u=new T.Vector3(Math.sin(a),0,-Math.cos(a)),v=new T.Vector3().crossVectors(n,u)
  for(const [x,y] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
- const p=n.clone().multiplyScalar(.49).addScaledVector(u,1.6*x-.8).addScaledVector(v,1.6*y-.8)
+ const p=n.clone().multiplyScalar(.41+.11*Math.sin(i*47)).addScaledVector(u,1.6*x-.8).addScaledVector(v,1.6*y-.8)
  pos.push(...p);uv.push(x,y);normals.push(...p.normalize())
  }
  }

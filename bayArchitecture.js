@@ -233,6 +233,33 @@ export function waterfront(scene,kit,rand,finishes,detail){
  }
  stone(x,roof,z,w+.65,.4,d+.65,0x8d9191)
  const style=h>100?0:Math.floor(Math.abs(Math.sin(x*19.7+z*11.9))*3247)%4
+ // Projecting corner bays, sun fins and screened plant floors.
+ // Stay inside the owner batch so a tower takes its detailing down with it.
+ if(!globalThis.vertexBayDevice.lowMemory){
+ const side=x<0?1:-1,face=x+side*hw
+ if(style===0||style===2){
+ const offset=Math.sign(z%3)*d*.17
+ const mid=z+offset,span=d*.35
+ stone(face+side*.47,(roof+ground)/2,mid,1.04,roof-ground,span,0x817e74)
+ for(let i=-3;i<=3;i++){
+ const pz=mid+span*i/7
+ box(bronze,face+side*1.19,(roof+ground)/2,pz,.51,roof-ground,.122)
+ }
+ for(let h=19*Math.ceil((ground+4)/19);h<roof;h+=19){
+ box(edge,face+side*1.2,h,mid,.84,.35,span+.6)
+ }
+ }
+ if(h>60){
+ const crown=roof+Math.min(12,h*.062)
+ const center=(roof+crown)/2
+ for(const s of [-1,1]){
+ const pz=z+s*d*.29
+ for(let k=0;k<6;k++)box(edge,x,roof+(k+.5)*(crown-roof)/6,pz,w*.52,.26,.24)
+ for(let k=-2;k<=2;k++)box(bronze,x+k*w*.126,center,pz,.15,crown-roof,.37)
+ box(bronze,x,crown,pz,w*.53,.18,.46)
+ }
+ }
+ }
  // Stagger recessed loggias along the two residential elevations.
  if(style===1||style===3){
  for(let level=Math.ceil((ground+5)/3.8);level*3.8<roof-3;level++){
@@ -246,6 +273,11 @@ export function waterfront(scene,kit,rand,finishes,detail){
  const tip=mid+a*(width*.5-.11)
  box(bronze,tip,y+1.22,depth,.08,.09,2.15)
  box(edge,tip,y+.61,depth+s*1.06,.12,1.23,.12)
+ }
+ if(!globalThis.vertexBayDevice.lowMemory&&level%3===1){
+ const px=mid+width*.27,pz=depth+s*.65
+ stone(px,y+.32,pz,2.3,.43,.54,0xafa295)
+ for(let j=-1;j<=1;j++)add(canopy,0xb3cb84,new T.Matrix4().makeRotationY(level+j).scale(new V(.53,.62,.47)).setPosition(px+j*.67,y+.73,pz))
  }
  if(level%3)box(bronze,mid-width*.4,y+2,depth,.15,3.8,1.89)
  }
