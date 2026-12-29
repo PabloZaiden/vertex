@@ -1,5 +1,25 @@
 # Continuidad de Vertex
 
+## 2026-12-29 · Whiteout
+
+Tercera pasada industrial. [Comparar el muelle antes y después](whiteout/index.html#dock). Se sumaron un bastidor detrás del reflector, escalera de mantenimiento, módulos con carpinterías y ventilación, defensas portuarias, cabina y aparejo de grúa. La cubierta usa sombras de contacto y luz de trabajo calculadas en el material. Pasaron build, campaign.test.cjs ice, campaignLive.test.cjs por HTTP, las cinco vistas en Balanced y Lite, siete muestras de vuelo bajo y la carga de las siete pestañas del comparador. El GLB pasó de 669 KiB a 1,5 MiB. Medir en iPhone e iPad y revisar las laderas contra la referencia antes de avanzar de escenario.
+
+Whiteout incorpora un kit propio de Blender, antenas con infraestructura de servicio, hielo fracturado, nieve y luz de amanecer. Comparar la aproximación y cuatro vistas de detalle en [la revisión visual](whiteout/index.html). El criterio general figura en AGENTS.md.
+
+Pasaron el build, la campaña ice con daño inyectado y cinco vistas WebGPU en Balanced y Lite sin recursos tardíos en los contadores instrumentados. Se verificaron las imágenes y el deslizador en Chromium.
+
+Segunda pasada de arte. Remodelamos los séracs en Blender, abrimos surcos en la roca, acercamos el promontorio al muelle y ajustamos nieve, bruma, ángulo del plato y composición. El muelle tiene pilotes en cada esquina, refuerzos y tuberías. El comparador incluye Low pass. Las cinco vistas en Balanced y Lite y siete muestras de sobrevuelo en Balanced registraron cero pipelines, texturas y buffers tardíos en Chromium con SwiftShader. Revisar el detalle de las laderas, el acabado de los módulos y la fluidez en iPhone e iPad antes de aprobar Whiteout y pasar a Redline.
+
+## 2026-12-29 · Campaña e interfaz
+
+El menú 3D permite entrar a Black Tide, Whiteout, Redline y Skybreak. Las operaciones usan `?explore=bay` y un sector opcional `ice` o `fire`. Agregar `&launch=1` para lanzar directamente o `&free=1` para explorar. `sectors.js` elige el entorno antes de preparar WebGPU. `campaign.js` maneja planos de cámara, comunicaciones subtituladas, voz sintética del navegador y resultados. En cada operación se puede reintentar desde las fases 2 y 3. El checkpoint reconstruye la fase y conserva puntos y bajas, sin guardar el estado exacto de la simulación. Al ganar se habilita el siguiente destino. Las misiones también se pueden seleccionar libremente.
+
+Whiteout en Kestrel Sound permite esquivar los barridos manteniéndose a 55 m o menos y termina con una caza de transmisores. Redline en Ember Caldera permite romper cuatro circuitos por la torre o por el tramo señalado de tubería antes de combatir la segunda nave capital. Los mapas usan los mismos sistemas de agua, iluminación, fractura y reservas de enemigos. Cada uno tiene su propia grilla de colisión y terreno en caché.
+
+Pruebas locales en Chromium con SwiftShader. Pasaron npm test, el menú, la incursión Black Tide, las tres campañas con daño inyectado y la navegación HTTP Lite desde Whiteout a Redline con el HTML compilado. En las capturas de las tres campañas no se registraron nuevos shaders, buffers ni texturas después de la carga. Esto cubre los recursos instrumentados de WebGPU. No mide todas las asignaciones del navegador.
+
+Siguiente validación en dispositivo físico. Jugar de principio a fin en iPhone Balanced e iPad Lite, cronometrar partidas humanas, comprobar voz disponible, estabilidad, visibilidad a ras de agua y detalle de las instalaciones de cerca. Las pruebas automáticas no demuestran paridad visual con Black Tide ni 60 FPS en esos equipos.
+
 ## 2026-12-28 · Memoria de Bahía
 
 Balanced táctil limita el lienzo 3D a 2,1 MP antes de iniciar WebGPU, mantiene el mismo tamaño de HDR en vuelo salvo cambio de ventana y usa 960 px para la fuente de iluminación y 1280 para sombras. Lite, Native, Ultra y Skybreak conservan sus presupuestos. La misión prepara los modelos de los refuerzos, los tres misiles hostiles y hasta 48 impactos simultáneos (24 en Lite). Dos lotes de instancias reutilizan los fragmentos. Al agotar impactos se recicla el más antiguo.

@@ -1,3 +1,4 @@
+import {sector} from './sectors.js'
 import * as T from 'three'
 const {sin,cos,abs,max,min,floor,hypot}=Math
 const smooth=T.MathUtils.smoothstep
@@ -7,6 +8,30 @@ function noise(x,z){
  return (1-b)*((1-a)*hash(i,j)+a*hash(i+1,j))+b*((1-a)*hash(i,j+1)+a*hash(i+1,j+1))
 }
 export function ground(x,z){
+ if(sector!=='bay'){
+ const ice=sector==='ice'
+ const wall=ice?abs(x+96*sin(.005*z))-510-96*cos(.009*z):hypot(x*.89,z*.54+190)-699
+ // A narrow headland backs the first array. Keep both satellite decks clear.
+ const cape=ice?(-x-309-abs(z-44)*.24+19*sin(z*.033)+10*cos(z*.075)):-Infinity
+ const ridge=ice?max(wall,cape,abs(z+420)-1490):max(wall,95-abs(x)-abs(z+455)*.65)
+ if(ridge< -130)return -18
+ let crags=0
+ for(let k=1;k<=64;k*=2)crags+=(1-abs(noise((x+300)*.002*k,z*.003*k)-.48)*2)/k
+ const edge=ridge+(ice&&ridge===cape?32:96)*(crags-1)
+ if(ice){
+ const apron=smooth(edge,-24,ridge===cape?118:235)
+ const spine=noise(x*.0017+5,z*.0024)
+ const peak=smooth(edge,52,964)
+ // A joint system follows the valley. Short cross fractures break up the talus.
+ const strike=z+.31*x+22*sin(.016*x+.009*z)
+ const gullies=abs(noise(strike*.026,x*.008)-.5)
+ const scree=noise(.072*x,.055*strike)-.5
+ const relief=74*(gullies-.18)+scree*19
+ return -18+apron*(47+78*crags+relief)+peak*(116+192*crags+184*spine+relief*.75)
+ }
+ const cone=495*Math.exp(-(((edge-375)/288)**2))
+ return -18+smooth(edge,-22,93)*(44+88*crags)+smooth(edge,0,810)*137*crags+cone
+ }
  const shelf=abs(x)-610+110*sin(z*.006)+70*sin(z*.009+x*.005)
  const apron=abs(z)<26?1:1-smooth(abs(z),26,95)
  const fjord=max(shelf,-z-1720+150*cos(x*.005),z-2700)
@@ -36,7 +61,7 @@ export function ground(x,z){
 }
 // The grid, noise and seed are deterministic. Cache the exact Float32
 // data after the first bake. Bump the revision if any of them change.
-const terrainKey='vertex-terrain-504-seed42-v2'
+const terrainKey='vertex-terrain-504-seed42-v2-'+(sector==='ice'?'ice5':sector)
 export async function readTerrain(){
  if(location.protocol==='file:')return
  try{
@@ -67,7 +92,7 @@ export function terrain(scene,basalt,rand,detail,baked){
  // Subsequent scenery shares the same seeded generator.
  for(let i=0;i<p.count;i++)rand()
  }else{
- const stone=new T.Color(0x535152),pine=new T.Color(0x244331),snow=new T.Color(0xebe9e0)
+ const stone=new T.Color(sector==='ice'?0x64829c:sector==='fire'?0x483936:0x535152),pine=new T.Color(sector==='ice'?0xb5dbee:sector==='fire'?0x803521:0x244331),snow=new T.Color(0xebe9e0)
  for(let i=0;i<p.count;i++){
  const x=p.getX(i),z=p.getZ(i)
  const a=x*(1300+x**4*3600),b=z*(1850+z**4*3050)
@@ -91,7 +116,7 @@ export function terrain(scene,basalt,rand,detail,baked){
  const rise=p.getY(uphill)-y
  horizon=max(horizon,rise/hypot(x-p.getX(uphill),z-p.getZ(uphill)))
  }
- c.lerp(snow,smooth(y+flat*275+k*105+min(.55,cavity)*112,627,762)*smooth(flat,.28,.75))
+ c.lerp(snow,smooth((sector==='ice'?380:sector==='fire'?-1300:0)+y+flat*275+k*105+min(.55,cavity)*112,627,762)*smooth(flat,.28,.75))
  const occlusion=1-.36*smooth(cavity,.04,.78)
  const shade=smooth(horizon,.14,.49)*smooth(y,25,128)
  c.multiplyScalar(occlusion)
@@ -205,20 +230,21 @@ export function terrain(scene,basalt,rand,detail,baked){
  const trunks=new T.InstancedMesh(new T.CylinderGeometry(.004,.023,1,6),new T.MeshStandardMaterial({color:0x50402b}),trees.count)
  const m=new T.Matrix4()
  let j=0
- for(let i=0;i<170000&&j<trees.count;i++){
+ for(let i=0;sector!=='fire'&&i<170000&&j<trees.count;i++){
  const x=(i%2?1:-1)*(i<8000?225+rand()*230:465+rand()*960),z=i<8000?rand()*210-128:rand()*2850-1730
  if(x>420&&x<685&&z< -433&&z> -1220)continue
  const h=ground(x,z)
+ if(sector==='ice'&&(h>118||h<14||noise(x*.011,z*.01)<.56))continue
  if(h<8||h>520||abs(z)<25&&h<80||abs(ground(x+5,z)-h)>6)continue
  if(abs(abs(x)-277)<13&&z>29&&z<75)continue
- const s=4+rand()*11,base=surfaceHeight(x,z)
+ const s=sector==='ice'?2+rand()*6:4+rand()*11,base=surfaceHeight(x,z)
  trunks.setMatrixAt(j,m.makeScale(s,s,s).setPosition(x,base+s*.37,z))
  const girth=s*(.2+.19*hash(i,7))
  m.makeRotationY(6.283*hash(i,9))
  m.elements[0]*=girth;m.elements[2]*=girth
  m.elements[8]*=girth;m.elements[10]*=girth;m.elements[5]=s
  trees.setMatrixAt(j,m.setPosition(x,base+s*.4,z))
- trees.setColorAt(j++,c.setHex(rand()<.26+.69*noise(x*.013,z*.013)?0x284530:0x63713b).multiplyScalar(.42+.62*rand()))
+ trees.setColorAt(j++,c.setHex(sector==='ice'?0x536266:rand()<.26+.69*noise(x*.013,z*.013)?0x284530:0x63713b).multiplyScalar(.42+.62*rand()))
  }
  trees.count=trunks.count=j;trees.castShadow=trees.receiveShadow=true
  const reduced=crown.clone(),ids=[]
@@ -276,16 +302,16 @@ export function terrain(scene,basalt,rand,detail,baked){
  const h=ground(x,z)
  if(abs(abs(x)-277)<11&&z>32&&z<70)continue
  if(h< -6||h>242||abs(z)<24&&h>29||x>420&&x<685&&z< -430&&z> -1220)continue
- const scale=1+rand()**2*8
+ const scale=sector==='ice'?.8+rand()**2*(x< -300&&x> -480&&abs(z)<230?5.6:4.7):1+rand()**2*8
  object.scale.set(scale,scale*(1+rand()*1.35),scale*.81)
  // A common bedding plane within a cliff, fractured differently at each site.
  const fault=noise(.009*x,.009*z)
  object.scale.x*=.58+1.42*hash(i,3)
  object.scale.z*=.41+hash(i,4)
  object.rotation.set(rand()*.4,fault*4+rand()*.6,-.65+fault*.92+.34*rand())
- object.position.set(x,surfaceHeight(x,z)-scale*.54,z);object.updateMatrix()
+ object.position.set(x,surfaceHeight(x,z)-scale*(sector==='ice'?.94:.54),z);object.updateMatrix()
  rocks.setMatrixAt(j,object.matrix)
- rocks.setColorAt(j++,c.setHex(0x7c8384).multiplyScalar(.31+rand()*.65))
+ rocks.setColorAt(j++,c.setHex(sector==='ice'?0x8393a3:0x7c8384).multiplyScalar(.31+rand()*.65))
  }
  rocks.count=j;rocks.castShadow=rocks.receiveShadow=true;districts(scene,rocks,detail,[[200,fracture(1)],[470,fracture(0)],[1150,new T.OctahedronGeometry(1.08)]],96)
 

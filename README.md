@@ -10,11 +10,19 @@
 
 **Skybreak** opens by default. Fight waves of moving enemies in a transforming aircraft. Switch from Jet for speed to Hybrid for level hover or Robot for close combat and landing.
 
-**Bay** starts [Black Tide](http://localhost:8080/?explore=bay). Fly under the bridge, intercept the three fighters and cut off the port's supply line. The amber marker points to the nearest objective. Strike the marked freighter and both depots, then destroy Vesper's two shield relays and its exposed core. You can keep flying after victory. Choose Pause and Restart for a fresh bay.
+### Campaign
+
+Select any operation directly. Each one opens with a live flyover and an English briefing. **Skip**, Enter, Space or gamepad A cuts to flight. **Voice** uses the browser's English speech synthesizer when available. Radio captions remain on with Voice off. **Free flight** opens the selected map without campaign events or enemies.
+
+1. [Black Tide • Breakwater Bay](http://localhost:8080/?explore=bay&launch=1) — Break through the bridge patrol. Follow the amber marker to the moving freighter and two depots. Expect a counterattack. Destroy both shield relays on Vesper, then hit the exposed core.
+2. [Whiteout • Kestrel Sound](http://localhost:8080/?explore=bay&sector=ice&launch=1) — Clear the interceptors and take out all three radar dishes. Watch the sweep countdown. Stay at or below 55 m when it reaches zero to avoid reinforcements. Evade every sweep to earn 500 bonus points. Chase down the command flight and the last transmitters at the head of the fjord.
+3. [Redline • Ember Caldera](http://localhost:8080/?explore=bay&sector=fire&launch=1) — Enter between the steam mains. Destroy each cooling tower directly or rupture its striped, illuminated feed. Finish the newly launched carrier.
+
+**Retry checkpoint** appears at the start of the installation strike and the final engagement. It restores the stage and score with a fresh aircraft and a rebuilt encounter. Returning to the same mission menu on this device also offers the saved checkpoint when browser storage is available. After victory, select the next mission or replay a map. Skybreak survival remains independent.
 
 **Destruction** persists for the run. Aim at a structure with Focus off, fire directly, throw an enemy at it or line up a Warp pass. Nova damages structures within its blast radius. A fallen support takes adjacent bridge sections with it. Watch your altitude when a landing surface collapses.
 
-**Empty bay** (`?explore=bay&free=1`) keeps weapons and destructible scenery enabled. In Debug, choose Bay and use **Switch to empty bay**. Enable **Debug** for the inspection tools. Use **Camera** (B) to leave the aircraft and **Pilot** (B) to resume. Drag to look and use WASD to move, Shift to accelerate, Space to rise and left Ctrl to descend. On touch, drag on the left to move and on the right to look. Both controller sticks work in free camera. **View** (P) cycles twelve viewpoints. After the first six, inspect the quay, cargo stacks, warehouse, roofs, tower gardens and waterfalls up close. **Hide UI** (U) clears the frame. Double tap or press U to restore it.
+**Empty bay** (`?explore=bay&free=1`) keeps weapons and destructible scenery enabled. Check **Free flight** and choose **Black Tide**. Enable **Debug** for the inspection tools. Use **Camera** (B) to leave the aircraft and **Pilot** (B) to resume. Drag to look and use WASD to move, Shift to accelerate, Space to rise and left Ctrl to descend. On touch, drag on the left to move and on the right to look. Both controller sticks work in free camera. **View** (P) cycles twelve viewpoints. After the first six, inspect the quay, cargo stacks, warehouse, roofs, tower gardens and waterfalls up close. **Hide UI** (U) clears the frame. Double tap or press U to restore it.
 
 Use [city diagnostics](http://localhost:8080/?perf=1) or [bay diagnostics](http://localhost:8080/?explore=bay&perf=1). **Late** counts shader modules and pipelines requested after loading. **Save debug** exports up to two minutes of active flight.
 
@@ -75,7 +83,7 @@ Start with 50% in Skybreak and 100% in Practice. The upper gold bar tracks CORE.
 
 [Play Vertex in your browser](https://pablozaiden.github.io/vertex/)
 
-Choose **Bay** for Black Tide or **Skybreak** for city combat. Check **Free flight** before choosing either level to fly without enemies. Weapons remain available in both levels. The pause menu lets you resume the current mode or switch to a new run.
+Choose a campaign operation or **Skybreak** for city combat. Check **Free flight** before choosing a level to fly without enemies. Weapons remain available in every level. The pause menu lets you resume the current mode or switch to a new run.
 
 On first launch, **Lite (auto)** indicates that browser memory or CPU hints triggered a lighter preset. You can override it by toggling Lite. Check **Lite** before choosing a level to reduce graphics memory usage. Lite limits 3D rendering to 520,000 pixels, uses smaller textures and disables dynamic shadows. Bay also uses simpler scenery, sky reflections on water and reduced post-processing. The interface stays at screen resolution. If the device disconnects before the menu opens, use [Start in Lite](https://pablozaiden.github.io/vertex/?quality=lite) or **Retry with lower memory**. Uncheck Lite and choose a level to switch back to Balanced. Graphics changes reload the selected level.
 
@@ -152,3 +160,5 @@ See [asset credits](assets/README.md) and [design direction](DESIGN.md).
 ## Rendering
 
 The city uses instanced facade bays, separate street-level materials and a height field that updates as structures collapse. A local shadow camera follows the pilot. Wet road reflections use the current frame and depth buffer, so objects outside the camera view cannot appear in them. The harbor samples the sky environment and animated surface normals. The armor plates are built from cross-sections in `carapace.js` and merged by joint and finish before play.
+
+[Whiteout art review](docs/whiteout/index.html) compares the concept with six WebGPU captures, including close views of the array and service deck.

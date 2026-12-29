@@ -1,3 +1,7 @@
+import whiteoutViews from './whiteoutViews.json'
+import polarKit from './assets/whiteout.glb'
+import {route,sector} from './sectors.js'
+import {installations} from './installations.js'
 import {textureBudget} from './gpu/textureBudget.js'
 
 
@@ -30,6 +34,13 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  scene.environmentRotation.y=-.55
  scene.fog=new T.FogExp2(0x84919c,.00041)
  const light=new T.DirectionalLight(0xffd49a,5.4)
+ if(sector!=='bay'){
+ const ice=sector==='ice'
+ if(ice)scene.fog.density=.00032
+ scene.fog.color.set(ice?0xa4adb7:0xa36a58)
+ light.color.set(ice?0xffe3c1:0xff9352)
+ scene.environmentIntensity=ice?.55:.32
+ }
  light.castShadow=!globalThis.vertexBayDevice.lowMemory
  // Avoid a 16 megapixel depth pass on memory-constrained touch devices.
  const mobile=matchMedia('(pointer: coarse)').matches
@@ -57,7 +68,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  light.shadow.camera.updateProjectionMatrix()
  light.shadow.normalBias=.025;light.shadow.bias=-.000035
  scene.add(light,light.target,new T.HemisphereLight(0xe5f4ff,0x92908a,1.53))
- const sun=new T.Vector3(-.89,.29,-1).normalize()
+ const sun=(sector==='ice'?new T.Vector3(.28,.315,-1):new T.Vector3(-.89,.29,-1)).normalize()
  // Snap the shadow projection in light space to prevent sub-texel drift.
  const right=new T.Vector3(sun.z,0,-sun.x).normalize(),up=new T.Vector3().crossVectors(sun,right)
  const texel=2*radius/light.shadow.mapSize.x
@@ -68,7 +79,8 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  const manager=T.DefaultLoadingManager
  const grid=params.get('explore')==='bay'?readTerrain():null
  manager.itemStart('Breakwater')
- new GLTFLoader().parse(model.buffer.slice(model.byteOffset,model.byteOffset+model.byteLength),'',async file=>{
+ const source=sector==='ice'?polarKit:model
+ new GLTFLoader().parse(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength),'',async file=>{
  try{
  const baked=await grid
  if(grid)globalThis.vertexBayDevice.stats.terrain=baked?'cached':'generated'
@@ -90,16 +102,16 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
 
 
  sea.screen.coast=terrain(land,basalt,rand,detail,baked)
- city=waterfront(land,kit,rand,finishes,detail)
- if(mobile)scene.add(...city.dynamic)
+ city=sector!=='bay'?installations(land,finishes,rand,kit):waterfront(land,kit,rand,finishes,detail)
+ if(mobile&&city.dynamic.length)scene.add(...city.dynamic)
  sea.screen.vessels=city.vessels
  sea.screen.impact=city.impact
  sea.screen.deckMask=city.deckMask
  damage=bayDamage(scene,city,combat,pos,invalidate)
- if(raid)operation=blackTide(scene,city,combat,pos,cam)
- else $('mission').textContent='BREAKWATER BAY'
+ if(raid)operation=blackTide(scene,city,combat,pos,cam,damage)
+ else $('mission').textContent=route.place.toUpperCase()
  render=globalThis.vertexBayDevice.createView(scene,sea.screen)
- air=coastalAir(scene,rand)
+ air=coastalAir(scene,rand,city.sites)
 
 
  }
@@ -120,7 +132,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  if(hero.parent!==parent)parent.add(hero)
  hero.visible=true;ui()
  }
- const views=[
+ const views=sector!=='bay'?cityViews():[
  [0,3,320,-106,142,-900],
  [95,194,419,-122,88,-940,46],
  [-138,56,3,296,74,0],
@@ -134,6 +146,10 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  [-229,89,-865,-268,80,-920],
  [-226,12,66,-277,22,38]
  ]
+ function cityViews(){
+ if(sector==='ice')return whiteoutViews.map(([, ...shot])=>shot)
+ return [[0,112,480,0,36,-500],[0,340,-1240,0,62,12],...[[-270,24],[276,-188],[-311,-572],[267,-821]].flatMap(([x,z])=>[[x+80,66,z+80,x,60,z],[x,164,z+40,x,80,z]])]
+ }
  const drag=new Map()
  function toggle(){
  release();drag.clear();free=!free
@@ -236,7 +252,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  if(Math.abs(Math.abs(p.z)-z)<5.5||y>41&&y<48&&Math.abs(p.z)<24)p.x=x+Math.sign(old.x-x||1)*8.6
  }
  }
- return {scene,raid,lens,get phase(){return operation?.phase},get solids(){return city?.solid},
+ return {scene,raid,lens,resume:stage=>operation.resume(stage),get phase(){return operation?.phase},get solids(){return city?.solid},
  reset(){time=0;damage?.reset();operation?.reset();city?.update(0);invalidate()},
  tick(dt,t){if(raid)city?.update(t);damage?.tick(dt);operation?.tick(t)},
  clip:(...args)=>damage?.clip(...args)??1,hit:(...args)=>damage?.hit(...args),

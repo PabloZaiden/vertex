@@ -82,3 +82,8 @@ The review script loads the built game, switches aircraft with touch input and s
 ### Bay ambience
 
 `bay.pcm` and `bay.json` are original effects generated for Vertex with OpenAI Sound, edited to mono signed 16-bit little-endian PCM at 24 kHz. The index records offsets and lengths in samples. The wash uses a 300 ms equal-power loop crossfade. The harbor call has a 50 ms attack and 600 ms fade. Both ship inside the same package as the combat bank. The engine, Overdrive harmonics, reflections and Doppler modulation are generated locally in turbine.js.
+
+## Whiteout
+
+- `whiteout.glb` — original Blender geometry for Vertex. Run `blender -b -t 4 -P tools/whiteout.py` from the repository root to rebuild the polar crane, glazing, module frames, pier fenders, reflector truss, radome, bearing and four glacier meshes. The deck, antenna panels, service buildings and utility runs use the project's architectural materials.
+- `docs/whiteout/concept.png` — original image generated with OpenAI for art direction. The game renders the 3D scene independently of the reference.

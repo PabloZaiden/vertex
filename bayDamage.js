@@ -170,6 +170,10 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  for(const span of all)if(span.kind==='Span'&&Math.abs(o.x-span.x)<62&&!span.falling)
  hit(span,new V(span.x,span.h,0),span.max)
  }
+ if(o.cooler&&!o.cooler.falling){
+ const c=o.cooler
+ hit(c,new V(c.x,c.h,c.z),c.max)
+ }
  if(o.kind==='Spire'){
  const link=all.find(t=>t.kind==='Skybridge')
  if(link&&!link.falling)hit(link,new V(link.x,link.h,link.z),link.max)
@@ -248,5 +252,10 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  if(d<100)hit(o,near,36*(1-d/100))
  }
  }
- return {tick,hit,clip,warp,nova,reset}
+ function restoreRuin(o){
+ changed.add(o)
+ Object.assign(o,{life:0,falling:true,elapsed:1,duration:1,fallSign:1,breach:o.z})
+ transform(o,1)
+ }
+ return {tick,hit,clip,warp,nova,reset,restoreRuin}
 }

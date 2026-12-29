@@ -1,15 +1,16 @@
+import {sector,route} from './sectors.js'
 import * as T from 'three'
 import {hudText} from './hudValues.js'
 const V=T.Vector3
-export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,score},pos,cam){
+export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,score},pos,cam,damage){
  const hud=document.getElementById('hud'),mission=document.getElementById('mission')
  const marker=document.createElement('div'),banner=document.createElement('div')
  marker.id='raidPin';banner.id='raidOrders'
  marker.hidden=banner.hidden=true
  hud.append(marker,banner)
  const ship=city.solid.filter(o=>o.ship)[1]
- const sites=[ship,...city.solid.filter(o=>o.kind==='Depot').slice(0,2)]
- const names=['MUNITIONS SHIP','FUEL DEPOT','ARSENAL']
+ const sites=city.sites||[ship,...city.solid.filter(o=>o.kind==='Depot').slice(0,2)]
+ const names=city.sites?sites.map((_,i)=>(sector==='ice'?'ARRAY ':'COOLER ')+String.fromCharCode(65+i)):['MUNITIONS SHIP','FUEL DEPOT','ARSENAL']
  const lamps=new T.MeshBasicMaterial({color:0xff4813})
  lamps.color.multiplyScalar(4)
  const housing=new T.MeshStandardMaterial({color:0x28333d,metalness:.72,roughness:.38})
@@ -27,8 +28,10 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  return {site,g,hull,mark,module:'supply',spec:{name:names[i],scale:1.5,hp:site.max},id:950+i,
  type:8,active:true,wind:0,velocity:new V(),screen:new V()}
  })
- let phase=0,until=0,started=0
+ let phase=0,until=0
+ let ambushed=false,flight=0,sweep=0,detected=false,serial=125
  function reset(){
+ ambushed=false;flight=0;sweep=0;detected=false;serial=125
  phase=0;until=0
  marker.hidden=banner.hidden=true
  for(const f of terminals){
@@ -36,18 +39,13 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  }
  }
  function announce(stage,order,time){
- phase=stage;started=time;until=time+3.2
+ phase=stage;until=time+3.2
  banner.textContent=order;banner.hidden=false
  banner.classList.toggle('won',stage===4)
  cue(stage===4?'confirm':'locked')
  }
- function tick(time){
- if(!phase){
- announce(1,'01   /   DESTROY INTERCEPTORS',time)
- spawn([[4,-39,38,290,12,101],[5,30,50,272,18,102],[0,4,27,233,12,103]])
- }
- if(phase===1&&!foes.length){
- announce(2,'02   /   DESTROY THE SUPPLY LINE',time)
+ function approach(time){
+ announce(2,sector==='ice'?'02   /   SILENCE THE ARRAY':sector==='fire'?'02   /   CUT THE COOLANT':'02   /   DESTROY THE SUPPLY LINE',time)
  for(const f of terminals){
  const o=f.site
  if(o.falling)continue
@@ -56,8 +54,35 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  scene.add(f.g);document.getElementById('contacts').append(f.mark)
  foes.push(f)
  }
- spawn([[4,388,85,-459,30,104],[1,477,109,-521,20,105],[5,430,86,-544,42,106]])
+ sweep=time+9
+ if(city.sites){
+ const {x,z}=sites[0]
+ spawn([[4,x,120,z+80,24,104],[1,x+45,119,z,28,105],[5,x,88,z-81,33,106]])
+ }else spawn([[4,388,85,-459,30,104],[1,477,109,-521,20,105],[5,430,86,-544,42,106]])
  }
+ function finale(time){
+ const [x,z]=route.boss
+ const hunt=sector==='ice'
+ announce(3,hunt?'03   /   HUNT THE COMMAND FLIGHT':'03   /   BREAK BOTH SHIELDS',time)
+ if(!hunt)carrier.start(x,z)
+ spawn([[3,x+6,180,z+155,16,110],[4,x-64,145,z+111,22,111]])
+ if(hunt)spawn([[5,x+84,139,z,30,112],[5,x-96,190,z+22,38,113]])
+ }
+ function resume(stage){
+ if(stage===2)approach(0)
+ if(stage===3){
+ sites.forEach(damage.restoreRuin)
+ finale(0)
+ }
+ }
+ function tick(time){
+ if(!phase){
+ announce(1,'01   /   DESTROY INTERCEPTORS',time)
+ if(sector==='ice')spawn([[5,-114,72,263,33,101],[5,115,65,259,35,102],[4,-10,37,177,17,103]])
+ else if(sector==='fire')spawn([[0,15,64,245,24,101],[4,-85,85,194,28,102],[4,85,85,194,28,103],[5,0,28,109,13,119]])
+ else spawn([[4,-39,38,290,12,101],[5,30,50,272,18,102],[0,4,27,233,12,103]])
+ }
+ if(phase===1&&!foes.length)approach(time)
  if(phase===2){
  for(const f of terminals){
  const o=f.site
@@ -69,30 +94,49 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  foes.splice(foes.indexOf(f),1);reward();message(f.spec.name+'  /  DESTROYED')
  }
  }
- if(sites.every(o=>o.falling)){
- announce(3,'03   /   BREAK BOTH SHIELDS',time)
- carrier.start(216,-846)
- spawn([[3,222,180,-691,16,110],[4,152,145,-735,22,111]])
+ const broken=sites.filter(o=>o.falling).length
+ if(sector==='ice'&&broken<sites.length&&time>=sweep){
+ sweep=time+12
+ if(pos.y>55){
+ detected=true
+ announce(2,'RADAR CONTACT   /   FLY BELOW 55 M',time)
+ if(foes.filter(f=>!f.module).length<5)spawn([[5,pos.x+47,pos.y+32,pos.z-145,20,++serial],[4,pos.x-65,pos.y+32,pos.z-141,25,++serial]])
+ }else message('SWEEP EVADED')
  }
+ if(!ambushed&&sector!=='ice'&&broken>=2&&broken<sites.length){
+ ambushed=true
+ announce(2,'AMBUSH   /   CHECK SIX',time)
+ spawn([[5,pos.x+52,pos.y+45,pos.z+90,20,107],[4,pos.x-52,pos.y+66,pos.z+86,26,108]])
+ }
+ if(broken===sites.length){
+ if(sector==='ice'&&!detected){reward();message('GHOST   /   +500')}
+ finale(time)
+ }
+ }
+ if(phase===3&&sector==='ice'&&!foes.length&&flight===0){
+ flight++
+ announce(3,'03   /   SIGNAL SPLIT   /   LAST TRANSMITTERS',time)
+ spawn([[4,72,146,-1510,50,114],[5,-64,156,-1495,50,115],[5,40,198,-1430,65,116]])
  }
  if(phase===3&&carrier.status.startsWith('III ·'))hudText(banner,'03   /   DESTROY THE CORE')
  if(phase===3&&carrier.status==='REACTOR FAILURE')hudText(banner,'03   /   CLEAR THE BLAST')
- if(phase===3&&carrier.won){
- announce(4,'BLACK TIDE   /   MISSION COMPLETE',time)
+ if(phase===3&&(sector==='ice'?flight===1&&!foes.length:carrier.won)){
+ announce(4,route.title.toUpperCase()+'   /   MISSION COMPLETE',time)
  reward()
  }
  if(phase===4){
  const {kills,points}=score()
  hudText(mission,'VICTORY · '+kills+' KILLS · '+points+' PTS')
- if(time-started>3)hudText(banner,'FREE FLIGHT   /   PAUSE TO REPLAY')
+
  }else{
- const task=phase===1?'INTERCEPT  ·  '+foes.length:phase===2?'SUPPLY  ·  '+sites.filter(o=>o.falling).length+'/3':'VESPER  ·  '+carrier.status
- hudText(mission,'BLACK TIDE  /  '+task)
+ const task=phase===1?'INTERCEPT  ·  '+foes.length:phase===2?(sector==='ice'?'ARRAY':sector==='fire'?'COOLING':'SUPPLY')+'  ·  '+sites.filter(o=>o.falling).length+'/'+sites.length:sector==='ice'?'HUNT  ·  '+foes.length:'VESPER  ·  '+carrier.status
+ const scan=phase===2&&sector==='ice'?' · '+(pos.y<=55?'LOW':'HIGH')+' '+Math.ceil(sweep-time)+'s':''
+ hudText(mission,route.title.toUpperCase()+'  /  '+task+scan)
  }
  banner.hidden=time>until+(phase===4?4:0)
  let best=Infinity,target
  for(const f of foes){
- if(f.h<=0||phase===2&&!f.site||phase===3&&!['relay','core'].includes(f.module))continue
+ if(f.h<=0||phase===2&&!f.site||phase===3&&sector!=='ice'&&!['relay','core'].includes(f.module))continue
  const d=f.g.position.distanceTo(pos)
  if(d<best){best=d;target=f}
  }
@@ -107,5 +151,5 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  const arrow=behind||scale>1?'→↘↓↙←↖↑↗'[(Math.round(Math.atan2(y,x)*4/Math.PI)+8)%8]:'◇'
  hudText(marker,arrow+'  '+target.spec.name+'  '+Math.round(best)+' m')
  }
- return {reset,tick,get phase(){return phase}}
+ return {reset,resume,tick,get phase(){return phase}}
 }

@@ -151,13 +151,37 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 #camRange{display:grid;justify-items:center;gap:2px;padding:5px;width:44px;min-height:40px;font:700 10px monospace}
 .inspect #camRange{display:none}
 @media(max-width:510px){#hud #camRange{position:absolute;right:0;top:44px}}
+#app #menu{justify-content:safe center;background:linear-gradient(90deg,#031220fa,#051320ce 32%,transparent 79%);padding-block:12px}
+#app #menu #playType{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#app #menu #playType button{padding:11px 12px;text-align:left;border:1px solid #9bdde555;border-radius:3px;background:linear-gradient(115deg,#173449de,#07121faa);min-height:52px}
+#app #menu #playType button[aria-pressed=true],#app #menu #playType button:focus-visible{background:#8cf6ff;color:#092131;box-shadow:0 0 20px #52deff21}
+#playType span{display:block;font:600 10px monospace;opacity:.79;letter-spacing:.65px;margin-top:4px}
+#app #menu h1{font-size:clamp(39px,min(9vw,14vh),118px)}
+#menu #results{margin:0 0 7px;color:#ffe0a3;text-transform:uppercase;font:700 12px monospace}
+#menu>div:has(#again){display:flex;flex-wrap:wrap;gap:6px}
+#app #hud #stats{border:0;background:linear-gradient(100deg,#041220cd,transparent);text-shadow:0 1px 3px #020917;padding:8px 11px}
+#app #hud footer button:not(.on):not(:active):not(.charged){box-shadow:inset 0 1px 0 #ceeeff33,0 2px 8px #05192850;border-color:#b9edff70;text-shadow:0 1px 3px #00111e;opacity:.96}
+#app #hud footer :is(#fire,#hit,#nova){border:1px solid #a2f3ffbd;background-color:#0823378c}
+#app #hud footer :is(#scan,#prevForm,#cycle){border-radius:18px 4px;font-weight:800;letter-spacing:.65px}
+#app #hud #pad{background:radial-gradient(circle,transparent 50%,#89deff2b 51%,#0317297d 53%);border:1px solid #c5eeff70}
+#film{position:absolute;inset:0;z-index:24;background:linear-gradient(#010812 8%,transparent 8%,transparent 47%,#030c19cf 92%,#010812 92%);display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--edge) 12%;pointer-events:auto}
+#film strong{font:italic 950 clamp(28px,5vw,76px)/1 system-ui;letter-spacing:-.05em;margin:7px 0;text-transform:uppercase}
+#sceneTag{text-transform:uppercase}
+#sceneText{max-width:550px;font:500 clamp(14px,1.8vw,21px)/1.4 system-ui;text-shadow:0 1px 3px #000}
+#skipShot{position:absolute;right:var(--edge);bottom:10%}
+#comms{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);width:36%;background:#031424b8;text-align:center;color:#dafaff;padding:7px;font-size:12px;pointer-events:none}
+@media(max-height:510px){#app #menu h1{font-size:36px;margin:3px 0 6px}#app #menu #playType button{padding:6px 10px;min-height:42px}#app #choices{margin:3px 0}#app #menu{padding-block:6px}#film{padding-bottom:14vh}#sceneText{max-width:69%}#comms{bottom:42px;font-size:10px;width:32%}}
+@media(max-width:800px){#app #comms{bottom:5%;width:35%}}
+@media(max-width:580px){#app #comms{bottom:auto;top:29%;width:64%}#app #raidOrders{max-width:84vw;white-space:normal;text-align:center}}
 </style>
 <main id="app"><div id="loading" role="status"><div><small>NORTH BAY</small><strong>VERTEX</strong><progress id="loadProgress" max="100" value="10" aria-label="Loading"></progress><span id="loadStep">Loading textures and models…</span><button id="retryGpu" hidden></button></div></div><div id="hud" hidden><header><div id="stats"><span id="score"></span><i id="life"></i><div id="mission"></div></div><button id="camRange" aria-label="Camera distance" title="Camera distance (Z)"><svg width="18" height="15" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5H7L9 2H15L17 5H22V18H2Z"/><circle cx="12" cy="11" r="4"/></svg><span>Mid</span></button><button id="center" hidden>Recenter</button><button data-full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M2 9V2H9 M15 2H22V9 M2 15V22H9 M15 22H22V15"/></svg></button><button id="pause">Ⅱ Pause</button></header><div id="novaWave" hidden></div><canvas id="radar" width="216" height="216" aria-label="Enemy radar"></canvas><div id="incoming" hidden></div><div id="contacts"></div><div id="target"><div id="enemyBox" hidden><span id="enemy"></span><i id="enemyLife"></i></div></div>
 <div id="bossBar" hidden><span id="phase"></span><i id="bossLife"></i></div><div id="alert"></div><div id="counter" hidden></div><div id="combo"></div><div id="nav"><span id="arrow">↑</span><span id="distance"></span></div><div id="msg"></div>
 <footer><button id="fire"><svg viewBox="0 0 32 32"><path d="M10 18Q15 5 28 4Q27 17 14 22Z M10 18L5 17L12 11L15 11 M14 22L15 27L21 20L21 17 M9 23L4 28 M6 21L3 24 M11 26L8 29"/><circle cx="21" cy="11" r="2"/></svg>GUN</button><button id="hit"><svg viewBox="0 0 32 32"><path d="M12 29 21 16l-12 2L22 3l-3 10 9-2Z M3 10l5 2M6 5l4 4"/></svg><span id="hitText">MISSILES</span></button><div id="pad"><div id="stick"></div></div><button id="nova" aria-label="Launch anti-missiles"><span>ANTI</span><strong id="novaCharge">0%</strong></button><button id="reverse" aria-label="Turn 180 degrees"><svg viewBox="0 0 32 32"><path d="M25 27V14a9 9 0 0 0-18 0v10m-5-6 5 6 6-6"/></svg>180°</button><button id="dodge"><svg viewBox="0 0 32 32"><path d="M15 7 6 16l9 9M25 7l-9 9 9 9"/></svg><span id="dodgeText">DODGE</span></button><div id="lever"><label for="throttle"><output id="setSpeed">50 km/h</output></label><input id="throttle" type="range" aria-orientation="vertical" aria-label="Flight speed in km/h" min="0" max="270" step="5" value="50"></div></footer></div>
+<div id="comms" hidden aria-live="polite"></div>
+<div id="film" hidden><small id="sceneTag"></small><strong id="sceneTitle"></strong><span id="sceneText"></span><button id="skipShot">Skip ›</button></div>
 <section id="menu" inert><button data-full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M2 9V2H9 M15 2H22V9 M2 15V22H9 M15 22H22V15"/></svg></button><small>NORTH BAY &nbsp; / &nbsp; SURVIVAL</small><h1 id="title">VERTEX</h1>
-<span id="record"></span><p id="info">Choose Bay or Skybreak.</p>
-<div><button class="primary" id="motion">Tilt controls</button> <button id="touch">Joystick</button> <button id="again" hidden>Restart</button></div>
+<div id="results" hidden></div><span id="record"></span><p id="info">Choose Bay or Skybreak.</p>
+<div><button class="primary" id="motion">Tilt controls</button> <button id="touch">Joystick</button> <button id="checkpoint" hidden>Retry checkpoint</button><button class="primary" id="nextSortie" hidden>Next</button><button id="again" hidden>Restart</button></div>
 <label id="pitchOptions"><input type="checkbox" id="invertY" checked>Invert Y-axis</label>
 <details id="gyroOptions"><summary>Tilt settings</summary><div><label><input type=checkbox id="swap">Swap axes</label><label><input type=checkbox id="invX">Invert steering</label><label><input type=checkbox id="invY">Invert pitch</label></div>
 <label>Sensitivity <input type=range id="sense" min=12 max=37 value=24></label>

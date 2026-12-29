@@ -1,3 +1,4 @@
+import {sector} from '../sectors.js'
 import * as G from 'three/webgpu'
 import {wgslFn,texture,sampler,uniform,positionGeometry,positionWorld,modelWorldMatrix,cameraPosition,uv,vec3,vec4,varying,normalize} from 'three/tsl'
 
@@ -15,8 +16,8 @@ fn horizon(d:vec3f,t:f32,im:texture_2d<f32>,s:sampler)->vec3f{
  let back=textureSampleLevel(im,s,clamp(vec2f(.60+.144*b-drift,.072+h*.61+.07*v.x),vec2f(.006),vec2f(.994)),0.).rgb;
  let top=textureSampleLevel(im,s,vec2f(.57+.19*d.x+drift,.73+.39*d.z),0.).rgb;
  let c=mix(mix(front,back,smoothstep(-.53,.53,v.y)),top,smoothstep(.78,1.27,h));
- let light=max(0.,dot(d,normalize(vec3f(-.89,.29,-1.))));
- return c*(1.05+.55*c.r)+vec3f(1.,.46,.11)*(.25*pow(light,38.)+5.*pow(light,2100.));
+ let light=max(0.,dot(d,normalize(${sector==="ice"?"vec3f(.28,.315,-1.)":"vec3f(-.89,.29,-1.)"})));
+ return ${sector==="ice"?"vec3f(.87,.88,1.03)":sector==="fire"?"vec3f(1.,.42,.21)":"vec3f(1.)"}*(c*(1.05+.55*c.r)+vec3f(1.,.46,.11)*(.25*pow(light,38.)+5.*pow(light,2100.)));
 }`)
 
 const waves=wgslFn(`
@@ -54,7 +55,7 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
 
  let v=normalize(eye-p);
  let f=.046+.59*pow(1.-clamp(dot(v,n),.045,1.),4.);
- let sun=pow(max(0.,dot(reflect(-v,n),normalize(vec3f(-.89,.29,-1.)))),155.);
+ let sun=pow(max(0.,dot(reflect(-v,n),normalize(${sector==="ice"?"vec3f(.28,.315,-1.)":"vec3f(-.89,.29,-1.)"}))),155.);
  let over=textureSampleLevel(deckMap,ds,vec2f(.5+p.x/1392.,.5),0.).r;
  let projected=textureSampleLevel(deckMap,ds,vec2f(.5+(p.x-158.)/1392.,.5),0.).r;
  let deck=1.-.29*over*(1.-smoothstep(8.,27.,abs(p.z)))*(1.-smoothstep(664.,704.,abs(p.x)));
@@ -64,7 +65,7 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
  let depth=textureSampleLevel(coast,cs,uv,0.).rg*select(0.,1.,all(uv>vec2f(0.))&&all(uv<vec2f(1.)));
  let pier=abs(vec2f(abs(p.x)-300.,abs(p.z)-21.))-vec2f(14.5,12.5);
  let dock=abs(p.xz-vec2f(561.,-820.))-vec2f(118.,368.);
- let wall=min(length(max(pier,vec2f(0.))),length(max(dock,vec2f(0.))));
+ let wall=${sector==="bay"?"0.":"80."}+min(length(max(pier,vec2f(0.))),length(max(dock,vec2f(0.))));
  let beach=min(wall,select(80.,depth.g*63.75,depth.r>.001||depth.g>.001));
  let breaker=beach+large.x*5.+swell.y*4.+wave.z;
  let curl=sin(breaker*.82+t*1.95);
@@ -79,7 +80,7 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
 
  let shock=distance(p.xz,impact.xy)-impact.z*16.+large.y*6.;
  wash+=impact.w*(1.-smoothstep(.2,4.,abs(shock)))*(1.-smoothstep(.3,3.6,impact.z));
- let c=(shallows*(1.-f)+vec3f(5.,2.5,.73)*sun)*shade*contact;
+ let c=(shallows*(1.-f)+${sector==="ice"?"vec3f(.73,.61,.48)":"vec3f(5.,2.5,.73)"}*sun)*shade*contact;
  for(var i=0.;i<3.;i+=1.){
  let trail=ships[u32(i)]+53.-p.z;
  let width=abs(p.x-136.-112.*i);
@@ -121,6 +122,7 @@ export function oceanPass(screen){
  const coast=texture(screen.coast),deck=texture(screen.deckMask)
  function fleet(read){
  const v=new G.Vector3(),ships=screen.vessels
+ if(!ships.length)return uniform(v.setScalar(0))
  return uniform(v).onRenderUpdate(()=>v.set(read(ships[0]),read(ships[1]),read(ships[2])))
  }
  mat.fragmentNode=sea(positionWorld,cameraPosition,shape,time,uniform(u.pilot.value),uniform(u.heading.value),uniform(0).onRenderUpdate(()=>u.power.value),

@@ -1,3 +1,4 @@
+import {sector,route} from './sectors.js'
 const $=id=>document.getElementById(id)
 const drills={
  capital:'Break cyan relays. Sidestep Lance, dodge Surge or interrupt with Robot Rush.',
@@ -45,12 +46,12 @@ export function operations(api){
  free.checked=isFree()
  const bay=data.drill==='bay'
  $('fullGame').setAttribute('aria-pressed',!bay)
- $('explore').setAttribute('aria-pressed',bay)
+ for(const [id,name] of [['explore','bay'],['ice','ice'],['fireSector','fire']])$(id).setAttribute('aria-pressed',bay&&name===sector)
  $('drills').hidden=bay
  if(bay){
  const empty=emptyBay
- $('record').textContent='BREAKWATER BAY  /  '+(empty?'EXPLORE':'BLACK TIDE')
- $('info').textContent=empty?'Fly under the bridge or land on the road. Camera unlocks free flight. View cycles 6 wide and 6 close views. Double tap to restore the HUD.':'Destroy the interceptors, cut the supply line and sink Vesper.'
+ $('record').textContent=route.place.toUpperCase()+'  /  '+(empty?'EXPLORE':route.title.toUpperCase())
+ $('info').textContent=empty?'Explore the coast. Use Camera to fly freely and View to cycle shots.':route.brief
  $('tip').textContent='B Camera · P View · U HUD · WASD Move · Drag to look'
  return
  }
@@ -115,14 +116,16 @@ export function operations(api){
  $('objective').onclick=()=>{api.release();api.restart()}
  $('stance').onclick=()=>{if(api.robot())pilot.land()}
 
- function select(drill=null){
+ function select(drill=null,destination=sector){
  const changeQuality=lite.checked!==initialLite
- const changeBay=drill==='bay'&&free.checked!==emptyBay
+ const changeBay=drill==='bay'&&(free.checked!==emptyBay||destination!==sector)
  if(data.drill===drill&&!changeBay&&!changeQuality){free.checked=isFree();return true}
  data.drill=drill
  const url=new URL(location.href)
  url.searchParams.delete('free');url.searchParams.delete('start')
  url.searchParams.delete('explore')
+ url.searchParams.delete('sector')
+ if(drill==='bay'&&destination!=='bay')url.searchParams.set('sector',destination)
  if(drill==='bay'){url.searchParams.delete('practice');url.searchParams.set('explore','bay')}
  else if(drill)url.searchParams.set('practice',drill)
  else url.searchParams.delete('practice')
@@ -135,12 +138,14 @@ export function operations(api){
  if(['http:','https:'].includes(url.protocol))history.replaceState(history.state,'',url)
  api.restart();$('title').textContent='VERTEX';return true
  }
- function choose(mode){
+ function choose(mode,destination){
  const debug=document.body.classList.contains('debug')
- if(select(mode)&&!debug)api.start($('useGyro').checked)
+ if(select(mode,destination)&&!debug)api.start($('useGyro').checked)
  }
  const cityMode=()=>free.checked?'flight':null
- $('explore').onclick=()=>choose('bay')
+ $('explore').onclick=()=>choose('bay','bay')
+ $('ice').onclick=()=>choose('bay','ice')
+ $('fireSector').onclick=()=>choose('bay','fire')
  $('fullGame').onclick=()=>choose(cityMode())
  // Debug also offers direct launch through the input-device buttons.
  function applyFlightMode(){

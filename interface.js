@@ -1,10 +1,13 @@
 export function mount(){
  const $=id=>document.getElementById(id)
- $('menu').querySelector('small').textContent='FLIGHT OPERATIONS'
+ $('menu').querySelector('small').textContent='STRIKE COMMAND   /   OPERATIONS'
  $('title').insertAdjacentHTML('afterend',`<div id="modes">
  <div id="playType" role="group" aria-label="Play type">
- <button id="explore">Bay</button><button id="fullGame" data-mode="sky">Skybreak</button></div>
- <div id="choices"><label><input id="freeFlight" type="checkbox"> Free flight</label><label><input id="lite" type="checkbox"> <span id="liteLabel">Lite</span></label><label><input id="debug" type="checkbox"> Debug</label><label id="gyroChoice"><input id="useGyro" type="checkbox"> Gyro</label></div>
+ <button id="explore">01 · Black Tide<span id="card-bay">Breakwater Bay</span></button>
+ <button id="ice">02 · Whiteout<span id="card-ice">Kestrel Sound</span></button>
+ <button id="fireSector">03 · Redline<span id="card-fire">Ember Caldera</span></button>
+ <button id="fullGame" data-mode="sky">Skybreak<span>Survival</span></button></div>
+ <div id="choices"><label><input id="freeFlight" type="checkbox"> Free flight</label><label><input id="lite" type="checkbox"> <span id="liteLabel">Lite</span></label><label><input id="debug" type="checkbox"> Debug</label><label><input type="checkbox" id="radioVoice" checked> Voice</label><label id="gyroChoice"><input id="useGyro" type="checkbox"> Gyro</label></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
  <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button><button data-drill="squad">Squad</button><button data-drill="capital">Vesper</button></div></div>`)
  $('hud').insertAdjacentHTML('beforeend',`

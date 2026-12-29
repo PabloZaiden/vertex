@@ -1,3 +1,5 @@
+import {campaign} from './campaign.js'
+import {sector,route} from './sectors.js'
 import {textureBudget} from './gpu/textureBudget.js'
 import {hudText,hudHidden} from './hudValues.js'
 import {capital} from './capital.js'
@@ -505,6 +507,7 @@ $('setSpeed').onpointerdown=e=>{
 }
 throttle.oninput=()=>{setCruise(throttle.value)}
 function reset(){
+ campaignUI.reset()
  throttle.max=270;setCruise(50)
  gyroHeld=false;tiltPitch=null;footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=damage=0;speed=13;hp=100
  shock.visible=false;flyby=null;shockTime=focusTime=dodgeTime=0;debris.clear();fleetFX.clear();fragments.reset()
@@ -626,7 +629,7 @@ function fly(sensor){
 async function start(sensor){
  if(!ops.applyFlightMode())return
  audioStart()
- if(hp<=0)reset()
+ if(hp<=0||bay.active&&bay.phase===4)reset()
 
  if(sensor)try{
  const D=window.DeviceOrientationEvent
@@ -646,11 +649,13 @@ setInterval(()=>{
 $('motion').onclick=()=>start(true);$('touch').onclick=()=>start(false)
 function pause(){
  if(!playing)return
+ campaignUI.interrupt()
  playing=false;tilt=false;release();engine?.update(false,0,0)
  $('menu').hidden=false;$('hud').hidden=true
  $('title').textContent=hp<=0?'GAME OVER':'PAUSED'
  ops.describe()
  if(!ops.drill)$('record').textContent='SKYBREAK  /  WAVE '+wave+'  ·  '+points+' PTS'
+ campaignUI.menu()
  $('again').hidden=false
  $('tip').textContent=hp<=0?'Choose your controls to play again.':'Choose your controls to resume.'
 }
@@ -708,6 +713,7 @@ for(const id of ['scan','prevForm','cycle','stance']){
  },true)
 }
 window.onkeydown=e=>{
+ if(campaignUI.active){if(['Enter','Escape','Space'].includes(e.code))$('skipShot').click();e.preventDefault();return}
  if(playing&&bay.free&&e.code!=='Escape'){keys[e.code]=true;return}
  if(playing&&!e.repeat){
  if(e.code==='KeyZ')cycleRange()
@@ -1171,7 +1177,7 @@ function reverseStep(dt){
  return turnSide*Math.sin(Math.PI*after)
 }
 $('dodge').onpointerdown=dodge
-$('again').onclick=()=>{reset();$('title').textContent='VERTEX';ops.describe()}
+$('again').onclick=()=>{reset();$('title').textContent='VERTEX';ops.describe();campaignUI.menu()}
 const clamp=T.MathUtils.clamp
 // Towers are contained in their 44 m lots, including setback floors.
 const centralLots=Array.from({length:72*100},()=>[])
@@ -1837,6 +1843,16 @@ const pad=controller({
  trigger(){keys.launch=true},
  speed(delta){setCruise(throttle.valueAsNumber+delta)}
 })
+const campaignUI=campaign({bay,cam,release,score:()=>({points,kills}),finish:pause,retry(record){
+ reset()
+ points=record.points;kills=record.kills
+ const [x,z]=route.boss
+ if(record.stage===3)pos.set(x,173,z+310)
+ else if(sector==='bay')pos.set(392,104,-279)
+ else pos.set(sector==='ice'?-164:-208,129,242)
+ bay.resume(record.stage)
+ start($('useGyro').checked)
+}})
 for(const root of [hero,...warmModels])root.traverse(m=>{
  if(m.isMesh&&m.material.isMeshStandardMaterial){
  m.castShadow=!m.material.transparent
@@ -1844,6 +1860,7 @@ for(const root of [hero,...warmModels])root.traverse(m=>{
  }
 })
 reset()
+campaignUI.menu()
 let last=performance.now(),resume=false
 function resumeClock(){resume=true}
 document.addEventListener('visibilitychange',resumeClock)
@@ -1863,6 +1880,7 @@ import {airframeView} from "./airframeView.js"
 const measureBay=nativeBay.probe
 function frame(now){
  if(nativeBay.lost)return
+ const filmDelta=resume?0:Math.min(.5,Math.max(0,now-last)/1000)
  const interrupted=resume||now-last>250
  if(!bay.active)renderFlight.timing(playing&&!ops.paused&&!interrupted?now-last:0)
  if(bay.active)bay.timing(playing&&!ops.paused&&!interrupted?now-last:0)
@@ -1872,12 +1890,16 @@ function frame(now){
  let dt=Math.min(bay.active?.25:.05,Math.max(0,now-last)/1000);last=now
  pad.poll(dt)
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
+ if(playing&&campaignUI.report(filmDelta)){
+ engine?.update(false,0,0)
+ bay.draw(filmDelta,yaw,0,measureBay,pitch);measureBay?.end();requestAnimationFrame(frame);return
+ }
  if(playing&&bay.active&&bay.free){engine?.update(false,0,0);bay.draw(dt,yaw,speed,measureBay,pitch);measureBay?.end();requestAnimationFrame(frame);return}
  if(playing){
  dt=simulationDelta(dt)
  // Split long integration intervals without dropping elapsed flight time.
  const steps=Math.max(1,Math.ceil(dt/.05))
- for(let i=0;i<steps;i++){body.position.y=0;tick(dt/steps)}
+ for(let i=0;i<steps&&playing;i++){body.position.y=0;tick(dt/steps)}
  }
  else if(!time){
  const small=app.clientWidth<581

@@ -44,6 +44,8 @@ El orden está en [package.json](../package.json). Para aislar un fallo, ejecuta
 | `node encounters.test.mjs` | Ataques y trayectoria de lanzamientos contra enemigo, fachada y calle. |
 | `node audio.test.cjs` | Render de audio offline, niveles de impactos y colas, estrés y silencio al pausar. |
 | `npm run test:raid` | Black Tide en Chromium con WebGPU. Revisa fases, misiles, destrucción, victoria, reinicio y compilación tardía. |
+| `npm run test:campaign` | Las tres operaciones en Chromium WebGPU. Prueba cinemáticas, derrota, checkpoints, barridos de radar, tuberías, victoria y reinicio con daño inyectado. |
+| `npm run test:campaign:live` | Con el servidor local en 8080, abre el HTML compilado en Lite, salta la intro de Whiteout, pausa y lanza Redline. |
 | `node skybreak.test.cjs` | Transformaciones, CORE, Warp, Nova, EMP, Rush, reparto de objetivos, antimisiles, gyro con foco y mando simulado. |
 | `node movement.test.cjs` | Escala humana, descenso a calle y azotea, carrera, frenada, salto, dirección respecto de la cámara, despegue y cancelación. |
 | `node combat.test.cjs` | Flight, Combat y Defense en paso fijo, salvas de una a tres amenazas, mando, colisiones y multitouch. |
@@ -68,7 +70,7 @@ Varias pruebas empaquetan los módulos con esbuild e instrumentan el punto `fram
 | Movimiento y vista | `locomotion.js` mueve al piloto. `orbit.js` mantiene los ángulos relativos, objetivo y cámara libre. `maneuver.js` anima la evasión. `radar.js` dibuja rumbo y amenazas. |
 | Combate y agarres | `game.js`, `action.js`, `comets.js`, `hostiles.js`. Seguir el agarre desde `gripInput.js` hacia `grapple.js` y `throwPath.js`. |
 | Habilidades y energía | `forms.js`, `abilities.js` y `coreFX.js`. |
-| Modos y rivales | `blackTide.js`, `bayDamage.js`, `bayWrecks.js`, `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `squadron.js`, `capital.js`, `vesper.js`, `fleetHardware.js`, `tools/forge-fleet.py`. |
+| Modos y rivales | `sectors.js`, `campaign.js`, `installations.js`, `blackTide.js`, `bayDamage.js`, `bayWrecks.js`, `operations.js`, `skybreak.js`, `encounters.js`, `fleet.js`, `squadron.js`, `capital.js`, `vesper.js`, `fleetHardware.js`, `tools/forge-fleet.py`. |
 | Presentación | `carapace.js`, `hardware.js`, `flight.js`, `gpu/main.js`, `turbine.js`. Ciudad en `cityKit.js`, `elevation.js`, `streets.js`, `cityDamage.js` y `fracture.js`. |
 
 Los controles se guardan en `localStorage` bajo `pullFocus`, `pullFree`, `invX`, `invY`, `swap` y `sense`. Skybreak y las prácticas ignoran el perfil histórico de campaña.
@@ -109,3 +111,11 @@ Al cambiar la grilla, el algoritmo de terreno o la semilla de Breakwater, actual
 Con las dependencias instaladas, ejecutar `npm run test:bay` para verificar el cruce bajo el puente con el piloto en movimiento y las vistas cercanas sin enemigos. Usar `BAY_CAPTURE=/tmp/bay- npm run test:bay -- --lite` para guardar las tomas. La simulación avanza en segundos, independientemente del tiempo de render. Las capturas sirven para inspección visual.
 
 Después de compilar y levantar el servidor local en el puerto 8080, ejecutar `node gpu/test.cjs --balanced` y `node gpu/test.cjs --lite` para comprobar las doce cámaras, las sombras y la ausencia de compilaciones tardías en el paquete HTTP. La prueba de combate y reinicio es `npm run test:raid`. SwiftShader no predice el rendimiento en hardware móvil.
+
+### Whiteout
+
+Regenerar el kit con `blender -b -t 4 -P tools/whiteout.py` y ejecutar `npm run build`. Con el servidor local activo, correr `node campaign.test.cjs ice`, `node tools/whiteout-review.cjs` y `node tools/whiteout-review.cjs --lite`. Revisar las capturas de ambas calidades antes de actualizar la comparación de Balanced con `for name in look quay crane fjord wide; do cp /tmp/art-$name.png docs/whiteout/$name.png; done`. Abrir [el comparador](whiteout/index.html).
+
+Con `node tools/whiteout-review.cjs --pass` se agregan siete muestras del sobrevuelo del muelle a 19 m de altura y 60 m/s durante 2,1 s (`/tmp/art-pass-*.png`). La cámara sigue posiciones por tiempo transcurrido. El muestreo sirve para revisar detalle, encuadre y recursos tardíos, sin medir fluidez.
+
+Actualizar la sexta vista del comparador después de la pasada en Balanced con `cp /tmp/art-pass-0.7.png docs/whiteout/pass.png`.

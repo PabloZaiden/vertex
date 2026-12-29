@@ -1,3 +1,4 @@
+import {sector,polarArrays} from '../sectors.js'
 import * as G from 'three/webgpu'
 import {cameraViewMatrix,cameraProjectionMatrix,screenSize,screenCoordinate,vec2,vec3,vec4,uv,uniform,texture,normalize,positionGeometry,positionLocal,positionWorld,positionView,normalGeometry,normalWorld,normalView,materialColor,materialRoughness,modelWorldMatrix,cameraPosition,output,attribute,mix,clamp,smoothstep,dFdx,dFdy,max,min,abs,sign,sin,cos,fract,floor,wgslFn} from 'three/tsl'
 
@@ -16,6 +17,14 @@ fn billow(x:vec2f)->f32{
 }`)
 function spray(st,t,{layer,opacity}){
  const haze=q=>noise(q).mul(.54).add(noise(q.mul(2.19)).mul(.28)).add(noise(q.mul(5.4)).mul(.18))
+ if(layer==='steam'){
+ const age=st.y
+ const q=vec2(st.x.sub(.5).sub(age.mul(.19)).mul(3),age.mul(2.8).sub(t.mul(.52)))
+ const gas=haze(q.add(haze(q.mul(1.9)).mul(.42)))
+ const edge=smoothstep(.06,.34,abs(st.x.sub(.41).sub(age.mul(.19))).div(age.add(.48))).oneMinus()
+ const fade=smoothstep(0,.09,age).mul(smoothstep(.38,.98,age).oneMinus())
+ return vec4(mix(vec3(.24,.139,.09),vec3(.88,.74,.65),gas),edge.mul(fade).mul(smoothstep(.21,.82,gas)).mul(.65))
+ }
  if(layer===null){
  const p=st.mul(2).sub(1)
  const vapor=haze(st.mul(vec2(7,3)).sub(vec2(.045,.016).mul(t)))
@@ -48,8 +57,20 @@ function mapped(mat,u,kind){
  const stones=sample(tex,.033,.029)
  mat.colorNode=base.mul(mix(vec3(.045,.043,.04),vec3(3.7),stones.mul(stones))).mul(smoothstep(0,4,p.y).mul(.46).add(.54))
  .mul(clamp(texture(tex,q.mul(vec2(.43,.39))).r.mul(1.55).add(texture(tex,q.mul(4.18)).r.mul(.68)).add(.21),.38,1.6))
- mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.62,.94,.47),moss)).mul(ledge.mul(.58).add(.71))
+ mat.colorNode=mat.colorNode.mul(mix(vec3(1),(sector==='ice'?vec3(.88,1,1.16):sector==='fire'?vec3(.81,.54,.4):vec3(.62,.94,.47)),moss)).mul(ledge.mul(.58).add(.71))
  mat.roughnessNode=mix(.31,.95,smoothstep(.4,5,p.y.add(ledge)))
+ if(sector==='ice'){
+ // Wind strips the ridges. Broken bands of exposed rock run down the fall line.
+ const pocket=sample(tex,.006).r
+ const flutes=texture(tex,vec2(p.x.add(p.z.mul(.78)).add(p.y.mul(.26)).mul(.032),p.y.mul(.004))).g
+ const reliefMask=pocket.mul(.5).add(flutes.mul(.82)).add(stones.g.mul(.7)).add(ledge.mul(.31))
+ const cleft=abs(noise(vec2(p.x.add(p.z.mul(.87)).add(p.y.mul(.32)).mul(.093),p.y.mul(.029))).sub(.5))
+ const drift=smoothstep(1.03,1.15,axis.y.mul(.79).add(reliefMask.mul(.58)).add(cleft.mul(.52)).add(smoothstep(35,590,p.y).mul(.21)))
+ const shale=vec3(.055,.059,.07).mul(reliefMask.mul(1.95).add(.3)).mul(cleft.mul(2.4).add(.52))
+ const powder=vec3(.55,.68,.81).mul(reliefMask.mul(.48).add(.54))
+ mat.colorNode=mix(shale,powder,drift).mul(base.g.mul(.57).add(.66))
+ mat.roughnessNode=mix(.69,.94,drift)
+ }
  const grit=sample(tex,.54)
  const close=smoothstep(18,118,cameraPosition.sub(p).length()).oneMinus()
  const fissure=smoothstep(.12,.47,grit.g.add(ledge.mul(.31)))
@@ -128,11 +149,55 @@ function mapped(mat,u,kind){
  mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.34,.48,.39),wetFoot)).add(vec3(.052,.046,.033).mul(salt).mul(sheet))
  mat.roughnessNode=mix(mat.roughnessNode,.28,wetFoot)
  }
+ if(sector==='ice'&&kind==='quay'){
+ // Local metres on the array deck. The smaller annex shares the material.
+ const q=positionGeometry.xz.mul(96),local=abs(q)
+ const center=site.xz.sub(q)
+ const distance=polarArrays.map(([x,z])=>center.sub(vec2(x,z)).length()).reduce((a,b)=>min(a,b))
+ const main=smoothstep(1,3,distance).oneMinus()
+ const top=smoothstep(.46,.5,positionGeometry.y)
+ const box=(v,x,z,w,d)=>max(abs(v.x.sub(x)).sub(w),abs(v.y.sub(z)).sub(d))
+ const skid=box(q,37,34,3.6,3.8)
+ const housing=min(box(q,35,-21,8.6,7),box(q,-35,21,8.6,7))
+ const crates=min(box(local,23,41,8,1.8),box(local,0,38,12,3))
+ const pipes=min(box(q,40.5,0,2,12),box(q,-29.5,0,2,12))
+ const occlusion=min(min(housing,skid),min(crates,pipes))
+ const pad=smoothstep(20,31,local.length()).mul(.64).add(.36)
+ const contact=mix(smoothstep(21,37,local.length()),pad.mul(smoothstep(-.55,3.4,occlusion)),main)
+ const lane=abs(q.sub(vec2(37,34)).length().sub(6.45))
+ const hazard=smoothstep(.09,.23,lane).oneMinus().mul(main)
+ const pool=vec2(fract(q.x.div(13).add(.5)).sub(.5).mul(13),local.y.sub(45.6))
+ const glow=smoothstep(.2,5.8,pool.length()).oneMinus().pow(2).mul(main)
+ const puddle=smoothstep(.33,.62,stain.g.add(pit.mul(.14)))
+ const paint=vec3(.85,.51,.12).mul(hazard).mul(sheet)
+ const plate=mat.colorNode.mul(mix(1,.6,puddle)).add(paint)
+ mat.colorNode=plate.mul(mix(.58,contact.mul(.84).add(.16),top))
+ mat.emissiveNode=vec3(.56,.31,.105).mul(glow).mul(top).mul(sheet)
+ mat.roughnessNode=mix(.53,.19,puddle)
+ mat.metalnessNode=puddle.mul(.29)
+ }
  relief(mat,pit,road?.009:.004)
  return mat
 }
 export function shade(m,ocean,r,ultra){
  // Local coordinates keep the grain anchored to folding fins and tendons.
+ if(m.name==='Glacial ice'){
+ const mat=r.library.fromMaterial(m),p=positionWorld
+ const bend=noise(p.xz.mul(.018))
+ const face=vec2(p.z.add(p.x.mul(.73)).add(p.y.mul(.12)),p.y.add(bend.mul(8)))
+ const vein=noise(face.mul(.09)),fine=noise(face.mul(.67))
+ const seam=smoothstep(.009,.095,abs(vein.add(fine.mul(.095)).sub(.52))).oneMinus()
+ const strata=sin(p.y.mul(1.36).add(vein.mul(6)).add(fine.mul(.82)))
+ const textureBreak=noise(vec2(face.x.mul(.59).add(vein.mul(.81)),p.y.mul(.073)))
+ const fissures=noise(vec2(face.x.sub(p.y.mul(.21)).mul(.92),p.y.mul(.13).add(vein)))
+ const frost=smoothstep(.15,.79,normalWorld.y.add(vein.mul(.22)).add(textureBreak.mul(.52)).add(smoothstep(12,65,p.y).mul(.21)))
+ const cracks=smoothstep(.008,.052,abs(fissures.sub(.54))).oneMinus()
+ const blue=vec3(.047,.225,.315).mul(smoothstep(-1,9,p.y).mul(.76).add(.24))
+ mat.colorNode=mix(blue,vec3(.64,.78,.91),frost).mul(seam.mul(.29).oneMinus()).mul(strata.mul(.042).add(.88)).mul(fine.mul(.34).add(.72)).mul(cracks.mul(.23).oneMinus()).mul(smoothstep(.09,5,p.y).mul(.36).add(.64))
+ mat.roughnessNode=mix(.26,.82,frost)
+ relief(mat,vein.add(fine.mul(.15)).add(fissures.mul(.11)).add(textureBreak.mul(.18)).sub(seam.mul(.15)),.33)
+ return mat
+ }
  if(m.name==='Coastal basalt'){
  const mat=r.library.fromMaterial(m)
  const p=positionWorld
@@ -140,7 +205,8 @@ export function shade(m,ocean,r,ultra){
  const dry=smoothstep(.22,3.6,p.y.add(seams.mul(1.4)))
  const growth=smoothstep(.52,.86,normalWorld.y.add(seams.mul(.39))).mul(dry)
  mat.colorNode=materialColor.rgb.mul(texture(m.map,uv()).rgb).mul(mix(vec3(.61,.78,.84),vec3(1),dry))
- .mul(mix(vec3(1),vec3(.49,.78,.34),growth)).mul(seams.mul(1.12).add(.48))
+ .mul(mix(vec3(1),(sector==='ice'?vec3(.96,1,1.08):sector==='fire'?vec3(.76,.38,.22):vec3(.49,.78,.34)),growth)).mul(seams.mul(1.12).add(.48))
+ if(sector==='ice')mat.colorNode=mix(mat.colorNode,vec3(.55,.69,.83).mul(seams.add(.48)),smoothstep(.68,.88,normalWorld.y.add(seams.mul(.4))).mul(dry))
  mat.roughnessNode=mix(.25,.91,dry)
  relief(mat,seams,.071)
  return mat

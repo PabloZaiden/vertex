@@ -1,8 +1,9 @@
+import {sector} from './sectors.js'
 import * as T from 'three'
 
 // The sheets follow a free fall. Their texture travels at constant speed in
 // time coordinates, so the streaks lengthen as they approach the rocks.
-export function coastalAir(scene,rand){
+export function coastalAir(scene,rand,sites){
  const time={value:0}
  const turbulence=`
  uniform float time;
@@ -53,10 +54,12 @@ export function coastalAir(scene,rand){
  `,layer)
  }
  }
+ if(sector==='bay'){
  fall(-277,36,43,13,19)
  fall(-270,35,43,4,15)
  fall(276,39,42,10,22)
  fall(282,42,43,3,23)
+ }
  const vapor=[],mistQuad=new T.PlaneGeometry(1,1)
  function mist(x,y,z,w,h,alpha){
  const plane=translucent(mistQuad,`
@@ -69,10 +72,21 @@ export function coastalAir(scene,rand){
  plane.position.set(x,y,z)
  vapor.push(plane)
  }
- for(const x of [-277,275])for(let i=0;i<5;i++)mist(x+rand()*6,2,60+i*1.9,26,9+rand()*13,.18)
+ if(sector==='bay')for(const x of [-277,275])for(let i=0;i<5;i++)mist(x+rand()*6,2,60+i*1.9,26,9+rand()*13,.18)
  for(let i=0;i<43;i++){
  const a=rand()*Math.PI*2
  mist(Math.cos(a)*1190,92+rand()*146,Math.sin(a)*1720-450,380+rand()*510,55+rand()*109,.22)
+ }
+ if(sector==='ice')for(let j=0;j<22;j++){
+ const x=(j%2?-1:1)*(450+rand()*145)
+ mist(x,79+rand()*95,570-102*j,510+rand()*260,48+rand()*62,.31)
+ }
+ const steam=[]
+ if(sector==='fire')for(const site of sites){
+ const plane=translucent(mistQuad,'gl_FragColor=vec4(0.);','steam',.7)
+ plane.scale.set(148,185,1)
+ plane.position.set(site.x,site.h+89,site.z)
+ vapor.push(plane);steam.push({site,plane})
  }
  const wings=new T.BufferGeometry()
  const points=new T.BufferAttribute(new Float32Array(36*4*9),3)
@@ -81,6 +95,7 @@ export function coastalAir(scene,rand){
  flock.frustumCulled=false;scene.add(flock)
  return (t,cam)=>{
  time.value=t
+ for(const {site,plane} of steam)plane.visible=!site.falling
  for(const p of vapor)p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)
  let k=0
  for(let i=0;i<36;i++){

@@ -95,6 +95,7 @@ export function controller(api){
  menu(dt)
  return
  }
+ if(!$('skipShot').hidden&&!$('film').hidden){if(edge(0)||edge(9))$('skipShot').click();return}
  if(!api.playing())return
  if(edge(9)){api.pause();return}
  if(edge(8))api.cycleRange()
