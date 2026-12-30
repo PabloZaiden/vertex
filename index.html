@@ -165,6 +165,11 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 #app #hud footer :is(#scan,#prevForm,#cycle){border-radius:18px 4px;font-weight:800;letter-spacing:.65px}
 #app #hud #pad{background:radial-gradient(circle,transparent 50%,#89deff2b 51%,#0317297d 53%);border:1px solid #c5eeff70}
 #film{position:absolute;inset:0;z-index:24;background:linear-gradient(#010812 8%,transparent 8%,transparent 47%,#030c19cf 92%,#010812 92%);display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--edge) 12%;pointer-events:auto}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes revealOrder{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+ #film :is(strong,small,span){animation:revealOrder .32s ease-out both}
+ #film span{animation-delay:.09s}
+}
 #film strong{font:italic 950 clamp(28px,5vw,76px)/1 system-ui;letter-spacing:-.05em;margin:7px 0;text-transform:uppercase}
 #sceneTag{text-transform:uppercase}
 #sceneText{max-width:550px;font:500 clamp(14px,1.8vw,21px)/1.4 system-ui;text-shadow:0 1px 3px #000}
@@ -251,4 +256,4 @@ async function boot(name,parts,block,size){
  }catch(e){console.error(e);failed(e.message)}
 }
 
-boot("vertex-gpu.bundle.js",["352b9addb0135b99446f62a0fbd5b291da6a729910e83f068f4e052591afc46a","e647d758abd15afce7a128f92d759cc403cd06aad2613bd50465372cbf29af00","a7e338915528342fade550daa7e454fa1ab590ad69e670d9af55ea395bf0cf92","df25b67258005b1c4906b04c32f9ace6e001489b085733d1516787d91dee14e3","1c05d223999bdbe5b83745c639209af78b3c8c8f8c720a7f919f0323dc911481","56ed3916f5e32081be4fcd9e1aef9839a75c52c488c1803fb04adec22a1703f8","8eea309345f367b1efb4e81e79408ee86ce7cd0ba770ff82b879ec3450dc2771","756b043bce1a96e9824708398ea454e0949f1f6e2d5e39ebc525c5c6e6aaf272","732ced789a0f77681e34602a43623727def0f014263ccffabadddf2fdb45dfef","2e374dba68081c176d8254516f36a02b8bb9e948596f72918d284bbf811ab5a2","0138748a009cd8e3790d781e812782ec188e1a7942c58b4682d324bddc52fd52","2cc63944ec551892996421692f92e9520def69cc1c7543c7e135256702e418be"],2097152,24799743)</script></html>
+boot("vertex-gpu.bundle.js",["402c981c06f8aeef2bc55c1ca4faa154b01fa46b12f96b8f453a54a2d5015946","cbb6ea8f44dfd479461d08364ae13c1b528a2e8608a05d2e719686960a505102","4dd6c34e78fac276eddf387cca6e04cee41bb26585c3c18b2f6ba9892e916a75","e0b9595d07671f61ff073fefaebda7f7abe9d3e82f6471f9aa8592e5d0f11894","ad458828277ef097f32b928194ca5108b4778637b60e50eb39f04d6ee2dd2d9d","0d9ef80e9e94944dd641333c9c4ad67bb6a1ac45c93e9c2fb8a2876ed0a467a9","52fea2c9c3c4c95b840ec70ae8524889b2a85ccc391059e99c805f1649217a99","a255038f05a6bc20eebd4e9f1b96a9b1c82985baf46a597bece6f5193dfa8ac3","42aaa4d56c073244d38b9d21fbf110e148b5bbb59073f518fd3698a165b2e32c","593c039ac2ab813fa4ac4b8ab5ab8e146018f921c351c49538957c2ce77c50f2","6a487f4541864cf3f79c99631c8d180cea6896e3ecfc8f795b8c00521ae30923","c33333be070683794fd83f9509431e572ddca1dc7783016a3693befaa64d1ce2","48ad43f6e32358f7c7612d5ff2ea4ebe063f6ce366ce1c6f3f6db1b037c5854a","ff74a901fe6b081ddc690a2d40543f0d352d098ef0c657ada9a08fad89075c3d","062b8f5ab15384ed9dbf8486a59ee47d163739421c7a39261c0d5f6c6d0dd44a"],2097152,29505834)</script></html>

@@ -1,3 +1,5 @@
+import thermalKit from './assets/redline.glb'
+import redViews from './redlineViews.json'
 import whiteoutViews from './whiteoutViews.json'
 import polarKit from './assets/whiteout.glb'
 import {route,sector} from './sectors.js'
@@ -37,7 +39,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  if(sector!=='bay'){
  const ice=sector==='ice'
  if(ice)scene.fog.density=.00032
- scene.fog.color.set(ice?0xa4adb7:0xa36a58)
+ scene.fog.color.set(ice?0xa4adb7:0x90574d)
  light.color.set(ice?0xffe3c1:0xff9352)
  scene.environmentIntensity=ice?.55:.32
  }
@@ -68,7 +70,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  light.shadow.camera.updateProjectionMatrix()
  light.shadow.normalBias=.025;light.shadow.bias=-.000035
  scene.add(light,light.target,new T.HemisphereLight(0xe5f4ff,0x92908a,1.53))
- const sun=(sector==='ice'?new T.Vector3(.28,.315,-1):new T.Vector3(-.89,.29,-1)).normalize()
+ const sun=(sector==='ice'?new T.Vector3(.28,.315,-1):sector==='fire'?new T.Vector3(.083,.306,-1):new T.Vector3(-.89,.29,-1)).normalize()
  // Snap the shadow projection in light space to prevent sub-texel drift.
  const right=new T.Vector3(sun.z,0,-sun.x).normalize(),up=new T.Vector3().crossVectors(sun,right)
  const texel=2*radius/light.shadow.mapSize.x
@@ -79,7 +81,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  const manager=T.DefaultLoadingManager
  const grid=params.get('explore')==='bay'?readTerrain():null
  manager.itemStart('Breakwater')
- const source=sector==='ice'?polarKit:model
+ const source=sector==='ice'?polarKit:sector==='fire'?thermalKit:model
  new GLTFLoader().parse(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength),'',async file=>{
  try{
  const baked=await grid
@@ -148,6 +150,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  ]
  function cityViews(){
  if(sector==='ice')return whiteoutViews.map(([, ...shot])=>shot)
+ if(sector==='fire')return redViews.map(([, ...shot])=>shot)
  return [[0,112,480,0,36,-500],[0,340,-1240,0,62,12],...[[-270,24],[276,-188],[-311,-572],[267,-821]].flatMap(([x,z])=>[[x+80,66,z+80,x,60,z],[x,164,z+40,x,80,z]])]
  }
  const drag=new Map()
@@ -252,7 +255,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  if(Math.abs(Math.abs(p.z)-z)<5.5||y>41&&y<48&&Math.abs(p.z)<24)p.x=x+Math.sign(old.x-x||1)*8.6
  }
  }
- return {scene,raid,lens,resume:stage=>operation.resume(stage),get phase(){return operation?.phase},get solids(){return city?.solid},
+ return {scene,raid,lens,resume:(stage,sabotage)=>operation.resume(stage,sabotage),get sabotage(){return operation?.sabotage},get phase(){return operation?.phase},get stations(){return city?.sites},get solids(){return city?.solid},
  reset(){time=0;damage?.reset();operation?.reset();city?.update(0);invalidate()},
  tick(dt,t){if(raid)city?.update(t);damage?.tick(dt);operation?.tick(t)},
  clip:(...args)=>damage?.clip(...args)??1,hit:(...args)=>damage?.hit(...args),

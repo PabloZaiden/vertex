@@ -12,13 +12,13 @@
 
 ### Campaign
 
-Select any operation directly. Each one opens with a live flyover and an English briefing. **Skip**, Enter, Space or gamepad A cuts to flight. **Voice** uses the browser's English speech synthesizer when available. Radio captions remain on with Voice off. **Free flight** opens the selected map without campaign events or enemies.
+Select any operation directly. Each one opens with a live flyover and an English briefing. **Skip**, Enter, Space or gamepad A cuts to flight. **Voice** plays ATLAS from the game package. The freighter order is caption-only. Radio captions remain on with Voice off. **Free flight** opens the selected map without campaign events or enemies.
 
 1. [Black Tide • Breakwater Bay](http://localhost:8080/?explore=bay&launch=1) — Break through the bridge patrol. Follow the amber marker to the moving freighter and two depots. Expect a counterattack. Destroy both shield relays on Vesper, then hit the exposed core.
 2. [Whiteout • Kestrel Sound](http://localhost:8080/?explore=bay&sector=ice&launch=1) — Clear the interceptors and take out all three radar dishes. Watch the sweep countdown. Stay at or below 55 m when it reaches zero to avoid reinforcements. Evade every sweep to earn 500 bonus points. Chase down the command flight and the last transmitters at the head of the fjord.
-3. [Redline • Ember Caldera](http://localhost:8080/?explore=bay&sector=fire&launch=1) — Enter between the steam mains. Destroy each cooling tower directly or rupture its striped, illuminated feed. Finish the newly launched carrier.
+3. [Redline • Ember Caldera](http://localhost:8080/?explore=bay&sector=fire&launch=1) — Enter between the steam mains. Destroy each cooling tower directly or rupture its striped, illuminated feed. Break all four feeds to earn 500 points and shut down Cinder’s hangars. Destroy the shields. Expect a close-range surge as soon as the core opens.
 
-**Retry checkpoint** appears at the start of the installation strike and the final engagement. It restores the stage and score with a fresh aircraft and a rebuilt encounter. Returning to the same mission menu on this device also offers the saved checkpoint when browser storage is available. After victory, select the next mission or replay a map. Skybreak survival remains independent.
+**Retry checkpoint** appears at the start of the installation strike and the final engagement. It restores the stage, sabotage, elapsed flight time and score with a fresh aircraft and a rebuilt encounter. Returning to the same mission menu on this device also offers the saved checkpoint when browser storage is available. After victory, select the next mission or replay a map. Only uninterrupted runs from the opening count toward the fastest time. Pauses and cinematics are excluded. Skybreak survival remains independent.
 
 **Destruction** persists for the run. Aim at a structure with Focus off, fire directly, throw an enemy at it or line up a Warp pass. Nova damages structures within its blast radius. A fallen support takes adjacent bridge sections with it. Watch your altitude when a landing surface collapses.
 

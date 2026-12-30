@@ -70,6 +70,7 @@ const assert=require('node:assert/strict')
  await page.evaluate(()=>sim.die())
  await page.tap('#checkpoint')
  await page.evaluate(()=>sim.step(.25))
+ assert.equal(await page.evaluate(()=>sim.carrier.hangarsDisabled),id==='fire')
  await draw('finale')
  assert.equal(await page.evaluate(()=>{
  const {foes,step,hitEnemy}=sim
@@ -79,6 +80,11 @@ const assert=require('node:assert/strict')
  step(4.5)
  return sim.bay.phase
  }),4)
+ assert.deepEqual(await page.evaluate(()=>{
+ const record=JSON.parse(localStorage['vertex.sortie.v1.'+new URLSearchParams(location.search).get('sector')])
+ return [record.stage,record.seconds>0,record.fastest]
+ }),[4,true,0])
+ assert.equal(await page.isVisible('#comms'),false)
  await draw('out')
  await page.tap('#skipShot')
  assert.equal(await page.textContent('#title'),'VICTORY')

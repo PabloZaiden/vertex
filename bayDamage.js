@@ -171,7 +171,7 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  hit(span,new V(span.x,span.h,0),span.max)
  }
  if(o.cooler&&!o.cooler.falling){
- const c=o.cooler
+ const c=o.cooler;c.sabotaged=true
  hit(c,new V(c.x,c.h,c.z),c.max)
  }
  if(o.kind==='Spire'){
@@ -231,7 +231,7 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  }
  function reset(){
  for(const o of changed){
- o.life=o.max;o.falling=false;o.scar=null;o.fallSign=1
+ o.sabotaged=false;o.life=o.max;o.falling=false;o.scar=null;o.fallSign=1
  transform(o,0,true)
  }
  if(city.impact)city.impact.w=0

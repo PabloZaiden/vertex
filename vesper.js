@@ -3,9 +3,11 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Vesper's deck is the local XZ plane. Bake the fixed plating once and
 // retain independent pivots only for hardware which moves or breaks away.
-export function buildVesper(glow){
+export function buildVesper(glow,foundry=false){
  const root=new T.Group(),nodes=[]
- const charcoal=0x162134,blue=0x3d526d,edge=0x8394a5,ceramic=0xd2d7d6,amber=0xff8532,ice=0x75eeff
+ const [charcoal,blue,edge,ceramic,amber,ice]=foundry?
+ [0x211b24,0x813628,0xae8262,0x49363a,0xffc650,0xff6728]:
+ [0x162134,0x3d526d,0x8394a5,0xd2d7d6,0xff8532,0x75eeff]
  const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.48})
  const lamps=new T.MeshBasicMaterial({vertexColors:true})
  const batches=[[],[]]
@@ -70,6 +72,15 @@ export function buildVesper(glow){
  for(let i=0;i<20;i++){
  box(0x182637,s*17,-5,-50+i*5,1.7,6,2.7)
  box(0xffd396,s*17.9,-4,-50+i*5,.22,.5,1.44,true)
+ }
+ if(foundry){
+ // Banks of heat exchangers on the outer sponsons.
+ for(let j=0;j<5;j++){
+ const z=3-j*5
+ slab(charcoal,s*28,3.5,z,5,4,4,1)
+ for(let k=0;k<3;k++)box(ice,s*28,3.68,z+k-.95,3,.08,.46,true)
+ paint(new T.BoxGeometry(.6,6+j*.93,3.2).rotateZ(-s*.36),edge,s*30,4,z)
+ }
  }
  // Raised command island and a split glazed bridge.
  slab(blue,s*8,6,-37,10,8,22,3)
@@ -161,7 +172,7 @@ export function buildVesper(glow){
  node('bay',side+'BAY',s*24,2,-5,12,amber)
  node('turret',side+'TURRET',s*24,3,-33,10,0xff4b32)
  }
- node('core','VESPER CORE',0,5,-16,65,0xff6921)
+ node('core',foundry?'CINDER CORE':'VESPER CORE',0,5,-16,65,0xff6921)
  const shield=new T.Mesh(new T.SphereGeometry(14,32,24),new T.ShaderMaterial({
  transparent:true,depthWrite:false,blending:T.AdditiveBlending,
  uniforms:{time:{value:0}},

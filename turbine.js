@@ -131,7 +131,7 @@ function explosions(ctx,sounds){
  }
 }
 
-export function turbine(ctx){
+export function turbine(ctx,sector='bay'){
  const sounds={}
  for(const [name,pcm] of Object.entries(clips)){
  const buffer=ctx.createBuffer(1,pcm.length,rate)
@@ -149,7 +149,16 @@ export function turbine(ctx){
  const compressor=ctx.createDynamicsCompressor()
  compressor.threshold.value=-13;compressor.ratio.value=5;compressor.knee.value=9
  compressor.attack.value=.003;compressor.release.value=.105
- compressor.connect(output)
+ // Give the voice its own space after combat compression. Missile
+ // warnings feed output directly and never ride this envelope.
+ const bed=gain(1,output)
+ compressor.connect(bed)
+ function dialogue(duration){
+ const now=ctx.currentTime,level=bed.gain
+ level.cancelScheduledValues(now)
+ level.setTargetAtTime(duration>0?.4:1,now,duration>0?.036:.095)
+ if(duration>0)level.setTargetAtTime(1,now+duration,.13)
+ }
  // Cockpit alerts bypass both the EMP filter and world attenuation.
  const radio=ctx.createBiquadFilter()
  radio.frequency.value=20000;radio.Q.value=-4
@@ -253,6 +262,9 @@ export function turbine(ctx){
  const sea=play('wash',0,1,0,0,3000,true),city=play('wash',0,.61,0,0,650,true)
  const turbineBed=play('wash',0,1,0,0,0,true)
  const passing=play('core',0,1,0,0,1600,true),rocket=play('wind',0,1,0,0,3400,true)
+ // A single preloaded source follows the weighted centre of nearby stations.
+ const plant=sector==='fire',polar=sector==='ice'
+ const station=plant||polar?play(plant?'core':'wind',0,1,0,0,plant?890:3650,true):null
  let hornAt=0,under=false,previousSpeed=0,previousTime=-1,burn=false
  const clamp=x=>Math.max(0,Math.min(1,x))
  function track(layer,units,pos,right,radius,pitch,now,dt){
@@ -281,10 +293,26 @@ export function turbine(ctx){
  const covered=!!(span&&span.kind==='Span'&&!span.falling&&y<44&&Math.abs(z)<17)
  if(covered!==under){under=covered;deck.gain.setTargetAtTime(+under,now,.045)}
  const coast=bay?clamp(1-y/110):0
- const harbor=coast*clamp(1-Math.hypot(x-561,z+820)/580)
- const streets=bay?clamp(1-Math.hypot(x+190,z+922)/620):1
+ const harbor=station?0:coast*clamp(1-Math.hypot(x-561,z+820)/580)
+ const streets=station?0:bay?clamp(1-Math.hypot(x+190,z+922)/620):1
  drive(sea,.105*coast*(1-.6*v)*(1-drag),.94+.22*v,.16,now)
  drive(city,.095*streets*clamp(1-y/260)*(1-drag),.49+.16*v,.22,now)
+ if(station){
+ let power=0,bearing=0
+ if(bay&&scene.stations)for(const site of scene.stations){
+ if(site.falling)continue
+ const dx=site.x-x,dy=site.h*.56-y,dz=site.z-z
+ const distance=Math.sqrt(dx*dx+dy*dy+225+dz*dz)
+ const weight=clamp(1-distance/360)**2
+ power+=weight
+ bearing+=weight*(dx*right[0]+dy*right[1]+dz*right[2])/distance
+ }
+ const pan=.81*bearing/Math.max(.025,power)
+ if(station.panner&&Math.abs(pan-(station.side||0))>.01){
+ station.panner.pan.setTargetAtTime(pan,now,.08);station.side=pan
+ }
+ drive(station,clamp(power)*(plant?.21:.135)*(1-drag),plant?.49+.022*Math.sin(now*1.8):.86+.14*Math.sin(now*.69),.15,now)
+ }
  if(harbor>.16&&now>=hornAt){
  play('harbor',.19*harbor,.83,((561-x)*right[0]-(820+z)*right[2])/580)
  hornAt=now+23
@@ -487,5 +515,5 @@ export function turbine(ctx){
  case 'tick':play('tick',.085,vary());break
  }
  }
- return {update,impact,swing,cue}
+ return {update,impact,swing,cue,dialogue}
 }

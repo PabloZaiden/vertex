@@ -97,7 +97,8 @@ export function waterfront(scene,kit,rand,finishes,detail){
  beam(0x493930,[x,y,z],[x,y+r*1.55,z],r*.15)
  for(let i=0;i<6;i++){
  shrub.position.set(x+(rand()-.5)*r*1.72,y+r*(1+rand()*1.36),z+(rand()-.5)*r*1.6)
- shrub.scale.set(r*.84,r*(.49+rand()*.71),r*.84)
+ const spread=.84+.22*Math.sin(x*1.73+z*.79)
+ shrub.scale.set(r*spread,r*(.49+rand()*.71)*(1.78-spread),r*spread)
  shrub.rotation.set(rand()*2,rand()*5,rand()*2)
  shrub.updateMatrix()
  beam(0x564333,[x,y+r,z],shrub.position.toArray(),r*.074)
@@ -232,7 +233,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  box(bronze,x,roof+1.1,fz,w,.08,.34)
  }
  stone(x,roof,z,w+.65,.4,d+.65,0x8d9191)
- const style=h>100?0:Math.floor(Math.abs(Math.sin(x*19.7+z*11.9))*3247)%4
+ const style=Math.floor(Math.abs(Math.sin(x*19.7+z*11.9))*3247)%4
  // Projecting corner bays, sun fins and screened plant floors.
  // Stay inside the owner batch so a tower takes its detailing down with it.
  if(!globalThis.vertexBayDevice.lowMemory){
@@ -250,6 +251,19 @@ export function waterfront(scene,kit,rand,finishes,detail){
  }
  }
  if(h>60){
+ // Stagger the skyline with a two-storey setback and a framed lantern.
+ if(h>100&&style!==1){
+ const height=style===3?12:7
+ const cx=x+w*.09,cz=z-d*.09
+ service(cx,roof+height*.5,cz,w*.54,height,d*.48)
+ for(const sign of [-1,1]){
+ const front=cz+sign*d*.245
+ glazing(cx,roof+height*.56,front,w*.49,height*.53,.38)
+ for(let i=-3;i<=3;i++)box(bronze,cx+i*w*.08,roof+height*.52,front,.16,height,.64)
+ box(0xffce89,cx,roof+height-.37,front,w*.51,.16,.6,true)
+ }
+ box(edge,cx,roof+height,cz,w*.59,.61,d*.54)
+ }
  const crown=roof+Math.min(12,h*.062)
  const center=(roof+crown)/2
  for(const s of [-1,1]){
@@ -410,6 +424,41 @@ export function waterfront(scene,kit,rand,finishes,detail){
  solid.push({x:561,z:-820,w:235,d:736,h:6.5})
  stone(443.4,2,-820,1.25,8.6,736,0xada79a)
  stone(561,2,-452,235,8.6,1.25,0xada79a)
+ // Southern breakwater. Fenders, ladders and a continuous capped edge.
+ for(let j=0;j<29;j++){
+ const u=447+j*8
+ box(steel,u,3,-451.2,1.35,7,.78)
+ box(ink,u,5.92,-450.96,1.68,.76,1.38)
+ box(0xe3a134,u,6.57,-452.43,4,.14,.82)
+ box(ink,u+4,6.57,-452.43,4,.14,.82)
+ box(silver,u+4,7.68,-452.71,8,.11,.11)
+ for(let k=0;k<4;k++)box(steel,u+k*2,7.08,-452.71,.13,1.22,.13)
+ if(j%4===1){
+ for(const s of [-1,1])box(0xf6ae38,u+3+s*.52,3.82,-451.19,.13,7.8,.27)
+ for(let i=0;i<17;i++)box(0xe59630,u+3,.42+i*.39,-451,1.12,.093,.15)
+ }else if(j%2===0){
+ for(let k=-2;k<=2;k++)box(0x171b20,u+k*.61,2.41,-450.06,.56,5.35,1.5)
+ box(0xe4a547,u,7,-454,1.65,.98,1.47)
+ }
+ }
+ // Glazed harbour master's office with a projecting observation floor.
+ owner=structure('Tower',548,-470,26,18,32,6.5,10)
+ stone(548,15,-470,19,17,13,0xaaa493)
+ for(const y of [12,17,22,28]){
+ const w=y===28?26:21,d=y===28?18:14
+ glazing(548,y,-470,w,3.9,d)
+ box(steel,548,y-2,-470,w+.9,.52,d+.86)
+ for(const s of [-1,1]){
+ for(let k=-5;k<=5;k++)box(white,548+k*w*.099,y,-470+s*d*.5,.18,4.21,.42)
+ box(0xffbe78,548,y+1.81,-470+s*d*.5,w,.17,.43,true)
+ }
+ }
+ stone(548,24.8,-470,19,3.4,13)
+ box(white,548,30.31,-470,28,.83,20)
+ beam(steel,[548,30,-470],[548,39,-470],.38)
+ for(const y of [33,35,37])beam(white,[546,y,-470],[550,y,-470],.18)
+ box(red,548,39,-470,.51,.62,.51,true)
+ owner=null
  for(let j=0;j<89;j++){
  const z=-459-j*8.2
  box(steel,443,3,z,1.4,6,1.4)

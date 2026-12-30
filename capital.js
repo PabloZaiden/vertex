@@ -2,8 +2,9 @@ import * as T from 'three'
 import {reactorWeapon} from './vesperAttack.js'
 import {buildVesper} from './vesper.js'
 const V=T.Vector3
-export function capital({scene,foes,pos,glow,burst,cue,message,spawn,shoot,blocked,hurt,avoid,reward}){
+export function capital({foundry=false,scene,foes,pos,glow,burst,cue,message,spawn,shoot,blocked,hurt,avoid,reward}){
  const weapon=reactorWeapon(scene,{pos,blocked,cue,hurt,avoid,reward,burst})
+ let sabotage=false
  let exposed=false,overload=false
  function shed(index,side=0){
  for(const part of model.fins){
@@ -27,7 +28,7 @@ export function capital({scene,foes,pos,glow,burst,cue,message,spawn,shoot,block
  const alive=kind=>model.nodes.filter(n=>n.kind===kind&&n.unit?.h>0)
  const pending=kind=>alive(kind).length
  function reset(){
- weapon.reset(1.4);overload=exposed=false
+ sabotage=false;weapon.reset(1.4);overload=exposed=false
  for(const part of model?.fins||[]){
  part.time=0;part.wing.visible=true
  part.wing.position.copy(part.pivot);part.wing.rotation.set(0,0,0)
@@ -59,12 +60,12 @@ export function capital({scene,foes,pos,glow,burst,cue,message,spawn,shoot,block
  scene.add(g);foes.push(f)
  }
  function prepare(){
- if(!model){model=buildVesper(glow);scene.add(model.root);model.root.visible=false}
+ if(!model){model=buildVesper(glow,foundry);scene.add(model.root);model.root.visible=false}
  return model.nodes.map(n=>n.g)
  }
- function start(x,z){
+ function start(x,z,options={}){
  prepare()
- reset();active=true;launch=9;volley=2.4
+ reset();sabotage=foundry&&!!options.sabotage;active=true;launch=9;volley=2.4
  origin.set(x,169,z)
  model.root.position.copy(origin);model.root.rotation.set(0,0,0)
  model.root.visible=model.shield.visible=true
@@ -76,7 +77,7 @@ export function capital({scene,foes,pos,glow,burst,cue,message,spawn,shoot,block
  n.unit=null;n.scar.visible=true
  if(f.module==='core'){
  for(const o of model.nodes)if(o.unit)remove(o)
- weapon.reset();shed(2);fall=4;cue('novaBlast');message('VESPER  /  REACTOR FAILURE')
+ weapon.reset();shed(2);fall=4;cue('novaBlast');message((foundry?'CINDER':'VESPER')+'  /  REACTOR FAILURE')
  return
  }
  if(f.module==='relay'){
@@ -143,7 +144,7 @@ export function capital({scene,foes,pos,glow,burst,cue,message,spawn,shoot,block
  const n=nodes[Math.floor(fall*4)%nodes.length]
  burst(root.localToWorld(point.copy(n.mount.position)),true,false,Math.floor(fall*4)%3!==0)
  }
- if(!fall){root.visible=active=false;won=true;cue('confirm');message('VESPER DOWN')}
+ if(!fall){root.visible=active=false;won=true;cue('confirm');message(foundry?'CINDER DOWN':'VESPER DOWN')}
  return
  }
  const riding=(pilot.ground||pilot.landing)&&Number.isFinite(deck(pos))&&pos.y>=origin.y
@@ -172,25 +173,25 @@ export function capital({scene,foes,pos,glow,burst,cue,message,spawn,shoot,block
  f.wind=Math.max(0,f.wind-dt)
  if(!f.wind&&d<205&&blocked(f.g.position,pos)===1)shoot(f)
  }else if(volley<=0&&!weapon.mode&&f.wait<=0&&d<185&&!f.locking&&blocked(f.g.position,pos)===1){
- f.wait=overload?3:5;f.wind=1.05;volley=exposed?2.3:3.4;cue('enemy1')
+ f.wait=overload?3:5;f.wind=1.05;volley=foundry?2.7:exposed?2.3:3.4;cue('enemy1')
  }
  }else if(n.kind==='drive')n.pivot.rotation.z+=dt*1.9
  else if(n.kind==='bay'){
- if(launch<=0&&(pending('bay')===1||n===alive('bay')[sortie%2])&&d<290&&foes.filter(o=>!o.module).length<5){
+ if(!sabotage&&sortie<(foundry?6:4)&&launch<=0&&(pending('bay')===1||n===alive('bay')[sortie%2])&&d<290&&foes.filter(o=>!o.module).length<5){
  const p=f.g.position
  spawn([[sortie%2?4:5,p.x,p.y+6,p.z,0,900+sortie++]])
- launch=pending('bay')===2?9:16;cue('boost');message('VESPER  /  FIGHTER LAUNCH')
+ launch=pending('bay')===2?9:16;cue('boost');message((foundry?'CINDER':'VESPER')+'  /  FIGHTER LAUNCH')
  }
  }else{
  n.pivot.rotation.y+=dt*(overload?5:1.5);n.pivot.rotation.x=Math.sin(age)*.63
  }
  }
  const source=exposed?alive('core')[0]:pending('relay')===1?alive('relay')[0]:null
- weapon.update(dt,source?.unit,overload,nodes.some(n=>n.unit?.wind>0))
+ weapon.update(dt,source?.unit,overload||foundry&&exposed,nodes.some(n=>n.unit?.wind>0))
  if(source&&weapon.mode)source.beacon.scale.setScalar(12+6*Math.sin(age*14))
  }
  return {weapon,strike,prepare,reset,start,update,destroyed,deck,clip,separate,
- get active(){return active},get won(){return won},
+ get hangarsDisabled(){return sabotage},get active(){return active},get won(){return won},
  get status(){return fall?'REACTOR FAILURE':!exposed?(pending('relay')===2?'I · SHIELDS 2/2':'II · LAST SHIELD'):overload?'III · OVERLOAD':'III · CORE EXPOSED'},
  get health(){return !active||fall?0:((exposed?alive('core')[0].unit.h:65)+alive('relay').reduce((a,n)=>a+n.unit.h,0))/101}}
 }

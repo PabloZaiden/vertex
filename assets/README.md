@@ -87,3 +87,8 @@ The review script loads the built game, switches aircraft with touch input and s
 
 - `whiteout.glb` — original Blender geometry for Vertex. Run `blender -b -t 4 -P tools/whiteout.py` from the repository root to rebuild the polar crane, glazing, module frames, pier fenders, reflector truss, radome, bearing and four glacier meshes. The deck, antenna panels, service buildings and utility runs use the project's architectural materials.
 - `docs/whiteout/concept.png` — original image generated with OpenAI for art direction. The game renders the 3D scene independently of the reference.
+
+## Ember Caldera and ATLAS
+
+- Original Vertex industrial assemblies in `redline.glb`, generated from `tools/redline.py` with Blender. The Redline reference in `docs/redline/concept.png` was generated for Vertex with OpenAI ImageGen.
+- `atlas.pcm` contains original English dialogue generated for Vertex with OpenAI Sound, filtered and levelled for radio playback. Signed little-endian 16-bit PCM, 24000 Hz mono, with offsets and lengths in samples in `atlas.json`. The Black Tide supply order uses captions only.

@@ -13,7 +13,7 @@ export function ground(x,z){
  const wall=ice?abs(x+96*sin(.005*z))-510-96*cos(.009*z):hypot(x*.89,z*.54+190)-699
  // A narrow headland backs the first array. Keep both satellite decks clear.
  const cape=ice?(-x-309-abs(z-44)*.24+19*sin(z*.033)+10*cos(z*.075)):-Infinity
- const ridge=ice?max(wall,cape,abs(z+420)-1490):max(wall,95-abs(x)-abs(z+455)*.65)
+ const ridge=ice?max(wall,cape,abs(z+420)-1490):wall
  if(ridge< -130)return -18
  let crags=0
  for(let k=1;k<=64;k*=2)crags+=(1-abs(noise((x+300)*.002*k,z*.003*k)-.48)*2)/k
@@ -29,8 +29,8 @@ export function ground(x,z){
  const relief=74*(gullies-.18)+scree*19
  return -18+apron*(47+78*crags+relief)+peak*(116+192*crags+184*spine+relief*.75)
  }
- const cone=495*Math.exp(-(((edge-375)/288)**2))
- return -18+smooth(edge,-22,93)*(44+88*crags)+smooth(edge,0,810)*137*crags+cone
+ const cone=234*Math.exp(-(((edge-375)/288)**2))
+ return -18+smooth(edge,-22,93)*(44+88*crags)+smooth(edge,0,810)*137*crags+cone*smooth(edge,-40,180)
  }
  const shelf=abs(x)-610+110*sin(z*.006)+70*sin(z*.009+x*.005)
  const apron=abs(z)<26?1:1-smooth(abs(z),26,95)
@@ -61,7 +61,7 @@ export function ground(x,z){
 }
 // The grid, noise and seed are deterministic. Cache the exact Float32
 // data after the first bake. Bump the revision if any of them change.
-const terrainKey='vertex-terrain-504-seed42-v2-'+(sector==='ice'?'ice5':sector)
+const terrainKey='vertex-terrain-504-seed42-v2-'+(sector==='ice'?'ice5':sector==='fire'?'fire2':sector)
 export async function readTerrain(){
  if(location.protocol==='file:')return
  try{

@@ -543,7 +543,7 @@ let gyroHeld=false,tiltPitch=null,sample,angle,lastReading=0,driveX=0,driveY=0,s
 import {turbine} from './turbine.js'
 let engine
 function audioStart(){
- try{sound??=new AudioContext();sound.resume();engine??=turbine(sound)}catch{}
+ try{sound??=new AudioContext();sound.resume();engine??=turbine(sound,sector);campaignUI.prepare()}catch{}
 }
 function cue(name,side){
  if(name==='cannon'||name==='salvo'||name==='warp'||name==='ignite')squad.hear(pos)
@@ -1075,7 +1075,7 @@ function hitEnemy(f,amount,close=false,special=false,contact=null){
 const hostile=hostiles({windowSize:()=>sky.form.dodge,reflectHit(f){openGuard(f);hitEnemy(f,12,false,true)},pilotPosition:pos,deck:(p,y)=>pilot.floor(p,y),scene:weapons,glow,shots,cue,burst,blocked,combinePanels})
 const drawRadar=radar($('radar'),$('alert'),$('incoming'))
 const director=attackDirector(),squad=squadron()
-const carrier=capital({hurt:receiveHit,avoid:()=>roll>0||!!abilitiesFX.warp,reward(){energy.reward();focusTime=.28;message('PERFECT DODGE')},scene:weapons,foes,pos,glow,burst,cue,message,shoot,blocked,
+const carrier=capital({foundry:sector==='fire',hurt:receiveHit,avoid:()=>roll>0||!!abilitiesFX.warp,reward(){energy.reward();focusTime=.28;message('PERFECT DODGE')},scene:weapons,foes,pos,glow,burst,cue,message,shoot,blocked,
  spawn(routes){foes.push(...fleet(Math.max(1,wave),routes))}
 })
 function shoot(f){
@@ -1610,7 +1610,7 @@ function tick(dt){
  const inBattle=boss&&(boss.active||boss===orbit.target)
  hudHidden($('bossBar'),!!ops.drill||!(inBattle||carrier.active))
  if(carrier.active){
- $('phase').textContent='VESPER  /  '+carrier.status
+ $('phase').textContent=(sector==='fire'?'CINDER':'VESPER')+'  /  '+carrier.status
  $('bossLife').style.width=100*carrier.health+'%'
  }else if(inBattle){
  $('phase').textContent=boss.spec.name+(boss.enraged?'   /   II':'   /   I')
@@ -1685,7 +1685,7 @@ const shock=new T.Mesh(new T.RingGeometry(.79,1,64).rotateX(-Math.PI/2),new T.Me
 let shockTime=0
 shock.visible=false;weapons.add(shock)
 import {breakwater} from './breakwater.js'
-const bay=breakwater({combat:{foes,carrier,burst,message,cue,spawn:routes=>{const units=fleet(2,routes);for(const f of units)f.ceiling=1100;foes.push(...units)},shake:n=>{if(!reducedMotion.matches)shake=Math.max(shake,n)},reward:()=>{points+=500;energy.reward()},score:()=>({kills,points})},pos,hero,original:scene,asphalt,patina,cam,renderer:r,release,controls:()=>({keys,pad})})
+const bay=breakwater({combat:{foes,carrier,burst,message,cue,spawn:routes=>{const units=fleet(2,routes);for(const f of units)f.ceiling=1100;foes.push(...units)},shake:n=>{if(!reducedMotion.matches)shake=Math.max(shake,n)},reward:()=>{points+=500;energy.reward()},score:()=>({kills,points,hp})},pos,hero,original:scene,asphalt,patina,cam,renderer:r,release,controls:()=>({keys,pad})})
 if(weapons!==scene)bay.scene.add(weapons)
 const pilot=locomotion({pos,bay,deck:carrier.deck,separateHull:carrier.separate,lot:currentLot,separateCars:traffic.separate,body,helmet,legs,knees,boots,arms,jets,setCruise,cue,notify:message,landFX(landingSpeed){
  const heavy=landingSpeed>35
@@ -1843,14 +1843,14 @@ const pad=controller({
  trigger(){keys.launch=true},
  speed(delta){setCruise(throttle.valueAsNumber+delta)}
 })
-const campaignUI=campaign({bay,cam,release,score:()=>({points,kills}),finish:pause,retry(record){
+const campaignUI=campaign({bay,cam,release,audio:()=>sound,mix:()=>engine,score:()=>({points,kills}),finish:pause,retry(record){
  reset()
  points=record.points;kills=record.kills
  const [x,z]=route.boss
  if(record.stage===3)pos.set(x,173,z+310)
  else if(sector==='bay')pos.set(392,104,-279)
  else pos.set(sector==='ice'?-164:-208,129,242)
- bay.resume(record.stage)
+ bay.resume(record.stage,record.sabotage)
  start($('useGyro').checked)
 }})
 for(const root of [hero,...warmModels])root.traverse(m=>{
@@ -1910,7 +1910,7 @@ function frame(now){
  sky.pose(dt,sky.mode,0,-.19,0)
  }
  engine?.update(playing,speed,driveX,grab,abilitiesFX.boost,abilitiesFX.charge,drive.charging?drive.power():0,
- {mode:sky.mode,burning:abilitiesFX.burning,pos,cam,foes,shots,bay:bay.active,solids:bay.solids})
+ {mode:sky.mode,burning:abilitiesFX.burning,pos,cam,foes,shots,bay:bay.active,stations:bay.stations,solids:bay.solids})
  showFire(fx)
  for(const f of foes)f.detail?.(cam,nativeBay.ultra)
  trails(dt,grab.reaching?54:speed+31*envelope(roll),cam)

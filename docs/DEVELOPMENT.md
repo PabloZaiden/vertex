@@ -44,7 +44,7 @@ El orden está en [package.json](../package.json). Para aislar un fallo, ejecuta
 | `node encounters.test.mjs` | Ataques y trayectoria de lanzamientos contra enemigo, fachada y calle. |
 | `node audio.test.cjs` | Render de audio offline, niveles de impactos y colas, estrés y silencio al pausar. |
 | `npm run test:raid` | Black Tide en Chromium con WebGPU. Revisa fases, misiles, destrucción, victoria, reinicio y compilación tardía. |
-| `npm run test:campaign` | Las tres operaciones en Chromium WebGPU. Prueba cinemáticas, derrota, checkpoints, barridos de radar, tuberías, victoria y reinicio con daño inyectado. |
+| `npm run test:campaign` | Prueba de presión, radio y reloj seguida de las tres operaciones en Chromium WebGPU. Cubre cinemáticas, derrota, checkpoints, barridos de radar, tuberías, victoria y reinicio con daño inyectado. |
 | `npm run test:campaign:live` | Con el servidor local en 8080, abre el HTML compilado en Lite, salta la intro de Whiteout, pausa y lanza Redline. |
 | `node skybreak.test.cjs` | Transformaciones, CORE, Warp, Nova, EMP, Rush, reparto de objetivos, antimisiles, gyro con foco y mando simulado. |
 | `node movement.test.cjs` | Escala humana, descenso a calle y azotea, carrera, frenada, salto, dirección respecto de la cámara, despegue y cancelación. |
@@ -119,3 +119,13 @@ Regenerar el kit con `blender -b -t 4 -P tools/whiteout.py` y ejecutar `npm run 
 Con `node tools/whiteout-review.cjs --pass` se agregan siete muestras del sobrevuelo del muelle a 19 m de altura y 60 m/s durante 2,1 s (`/tmp/art-pass-*.png`). La cámara sigue posiciones por tiempo transcurrido. El muestreo sirve para revisar detalle, encuadre y recursos tardíos, sin medir fluidez.
 
 Actualizar la sexta vista del comparador después de la pasada en Balanced con `cp /tmp/art-pass-0.7.png docs/whiteout/pass.png`.
+
+### Campaign art review
+
+Build the original Redline industrial kit with `blender -b -t 4 -P tools/redline.py`. Run `npm run build` after asset or source changes.
+Use `node tools/whiteout-review.cjs --pass`, `node tools/whiteout-review.cjs --fire` and `node tools/whiteout-review.cjs --bay` for Whiteout, Redline and Black Tide. Add `--lite` to check the reduced profile. Captures go to /tmp with art-, red- or tide- prefixes. The script checks for late WebGPU allocations in the instrumented paths. Review images separately against the references in docs/whiteout, docs/redline and docs/tide.
+
+
+### Radio de campaña
+
+`node radio.test.cjs` reproduce dos órdenes consecutivas de Redline con motor, alertas, disparos y explosiones en un OfflineAudioContext estéreo. La segunda interrumpe deliberadamente la primera. Verifica ambos arranques y el margen de pico. Deja una copia mono de escucha en /tmp/atlas-combat.raw (s16le 16 kHz). Usar `node audio.test.cjs` para la alerta y las pruebas de estrés y `node campaignBalance.test.cjs` para la secuencia de locuciones por sector.

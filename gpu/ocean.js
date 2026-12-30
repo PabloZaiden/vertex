@@ -16,8 +16,8 @@ fn horizon(d:vec3f,t:f32,im:texture_2d<f32>,s:sampler)->vec3f{
  let back=textureSampleLevel(im,s,clamp(vec2f(.60+.144*b-drift,.072+h*.61+.07*v.x),vec2f(.006),vec2f(.994)),0.).rgb;
  let top=textureSampleLevel(im,s,vec2f(.57+.19*d.x+drift,.73+.39*d.z),0.).rgb;
  let c=mix(mix(front,back,smoothstep(-.53,.53,v.y)),top,smoothstep(.78,1.27,h));
- let light=max(0.,dot(d,normalize(${sector==="ice"?"vec3f(.28,.315,-1.)":"vec3f(-.89,.29,-1.)"})));
- return ${sector==="ice"?"vec3f(.87,.88,1.03)":sector==="fire"?"vec3f(1.,.42,.21)":"vec3f(1.)"}*(c*(1.05+.55*c.r)+vec3f(1.,.46,.11)*(.25*pow(light,38.)+5.*pow(light,2100.)));
+ let light=max(0.,dot(d,normalize(${sector==="ice"?"vec3f(.28,.315,-1.)":sector==="fire"?"vec3f(.083,.306,-1.)":"vec3f(-.89,.29,-1.)"})));
+ return ${sector==="ice"?"vec3f(.87,.88,1.03)":sector==="fire"?"vec3f(1.04,.39,.18)":"vec3f(1.)"}*(c*(1.05+.55*c.r)+vec3f(1.,.46,.11)*(.25*pow(light,38.)+5.*pow(light,2100.)));
 }`)
 
 const waves=wgslFn(`
@@ -55,7 +55,7 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
 
  let v=normalize(eye-p);
  let f=.046+.59*pow(1.-clamp(dot(v,n),.045,1.),4.);
- let sun=pow(max(0.,dot(reflect(-v,n),normalize(${sector==="ice"?"vec3f(.28,.315,-1.)":"vec3f(-.89,.29,-1.)"}))),155.);
+ let sun=pow(max(0.,dot(reflect(-v,n),normalize(${sector==="ice"?"vec3f(.28,.315,-1.)":sector==="fire"?"vec3f(.083,.306,-1.)":"vec3f(-.89,.29,-1.)"}))),155.);
  let over=textureSampleLevel(deckMap,ds,vec2f(.5+p.x/1392.,.5),0.).r;
  let projected=textureSampleLevel(deckMap,ds,vec2f(.5+(p.x-158.)/1392.,.5),0.).r;
  let deck=1.-.29*over*(1.-smoothstep(8.,27.,abs(p.z)))*(1.-smoothstep(664.,704.,abs(p.x)));

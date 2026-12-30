@@ -1,5 +1,25 @@
 # Continuidad de Vertex
 
+## 2026-12-30 · Mezcla y entorno
+
+Las 14 voces de ATLAS se remasterizaron desde la toma original. El banco de 24 kHz tiene un índice por muestra en assets/atlas.json. Se decodifica el sector activo. La voz atenúa el fondo después de la compresión y deja libre la alerta de misiles. El sonido de las estaciones sigue la posición y el estado de las instalaciones. La orden de suministros de Black Tide continúa sólo con subtítulos. Sound bloqueó el pedido de corrección.
+
+Se revisaron las vistas de los tres comparadores y el vuelo bajo de Whiteout. Hay luz de interior en las ventanas de la bahía, una línea de agua en el hielo y soportes, vapor independiente y canales incandescentes en la refinería. Pasaron las pruebas de radio, audio, balance y campaña. El render de prueba de radio con combate alcanzó un pico de 0,52 sobre 1 en estéreo. Queda validar inteligibilidad con los parlantes de iPhone y iPad y estabilidad en sesiones largas.
+
+## 2026-12-30 · Campaña, puntos 11–15
+
+- [Whiteout](whiteout/index.html) tiene estratos y grietas en el hielo, nieve y nuevos volúmenes en el frente glaciar.
+- [Redline](redline/index.html) incorpora referencia propia, kit de Blender, torres y circuitos de refrigeración, vapor, contraluz y coladas de lava. Se despejó el canal central y se invalidó su terreno en caché.
+- [Black Tide](tide/index.html) incluye frente portuario, terrazas, coronamientos, follaje y franja intermareal. [Antes y después del puerto](tide/index.html#dock).
+- ATLAS encadena las tres operaciones con 14 locuciones en inglés. La orden del carguero en Black Tide quedó en texto porque ese tramo del audio generado salió en silencio. La opción Voice se conserva. El reloj excluye las escenas y las pausas. El mejor tiempo requiere salir desde el principio.
+- Menos refuerzos en la segunda fase y la entrada al jefe por debajo de 35 de vida. Whiteout admite hasta tres oleadas de radar y conserva al comandante. Redline presenta a Cinder, con intercambiadores, ataque de proximidad al exponer el núcleo y hangares que quedan fuera de combate si se cortan los cuatro alimentadores. Esa ventaja y los 500 puntos se conservan en el checkpoint.
+
+Validación local en Chromium con SwiftShader. Se revisaron 5 ángulos y 7 muestras de vuelo bajo en Whiteout, 4 ángulos en Redline y 7 en Black Tide, sin creación tardía de pipelines, texturas ni buffers en los contadores de esos recorridos. Se abrieron las 18 pestañas de revisión. Las pruebas de campaña inyectan daño y cubren las tres victorias, reintentos, sabotaje y navegación. campaignBalance.test.cjs simula presión, reloj y llamadas de audio.
+
+Pasaron npm run build, npm test, campaign.test.cjs, raid.test.cjs, campaignBalance.test.cjs y campaignLive.test.cjs. Se verificó por HTTP el HTML final en Lite con cambio de Whiteout a Redline.
+
+Próxima revisión en dispositivo físico. Jugar las tres operaciones seguidas en iPhone y en Lite en iPad, comprobar estabilidad, volumen de radio y tiempo real hasta cada jefe. Queda contrastar detalle fino y densidad de la refinería, las laderas y las fachadas en movimiento con las referencias. Los tests automatizados no acreditan paridad visual ni 60 FPS en celular.
+
 ## 2026-12-29 · Whiteout
 
 Tercera pasada industrial. [Comparar el muelle antes y después](whiteout/index.html#dock). Se sumaron un bastidor detrás del reflector, escalera de mantenimiento, módulos con carpinterías y ventilación, defensas portuarias, cabina y aparejo de grúa. La cubierta usa sombras de contacto y luz de trabajo calculadas en el material. Pasaron build, campaign.test.cjs ice, campaignLive.test.cjs por HTTP, las cinco vistas en Balanced y Lite, siete muestras de vuelo bajo y la carga de las siete pestañas del comparador. El GLB pasó de 669 KiB a 1,5 MiB. Medir en iPhone e iPad y revisar las laderas contra la referencia antes de avanzar de escenario.

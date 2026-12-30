@@ -165,6 +165,11 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 #app #hud footer :is(#scan,#prevForm,#cycle){border-radius:18px 4px;font-weight:800;letter-spacing:.65px}
 #app #hud #pad{background:radial-gradient(circle,transparent 50%,#89deff2b 51%,#0317297d 53%);border:1px solid #c5eeff70}
 #film{position:absolute;inset:0;z-index:24;background:linear-gradient(#010812 8%,transparent 8%,transparent 47%,#030c19cf 92%,#010812 92%);display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--edge) 12%;pointer-events:auto}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes revealOrder{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+ #film :is(strong,small,span){animation:revealOrder .32s ease-out both}
+ #film span{animation-delay:.09s}
+}
 #film strong{font:italic 950 clamp(28px,5vw,76px)/1 system-ui;letter-spacing:-.05em;margin:7px 0;text-transform:uppercase}
 #sceneTag{text-transform:uppercase}
 #sceneText{max-width:550px;font:500 clamp(14px,1.8vw,21px)/1.4 system-ui;text-shadow:0 1px 3px #000}

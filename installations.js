@@ -10,8 +10,8 @@ export function installations(scene,finish,rand,kit){
  dome:new T.SphereGeometry(.5,24,12,0,Math.PI*2,0,Math.PI/2),
  dish:new T.LatheGeometry(Array.from({length:17},(_,i)=>new T.Vector2(i/16,(i/16)**2*.37)),64),
  stack:new T.LatheGeometry(Array.from({length:33},(_,i)=>new T.Vector2(.61+.86*(i/32-.71)**2,i/32)),48)}
- if(ice)kit.traverse(o=>{if(o.isMesh)shapes[o.name]=o.geometry})
- const signal=new T.MeshBasicMaterial({color:ice?0xffbb72:0xff5312})
+ kit.traverse(o=>{if(o.isMesh)shapes[o.name]=o.geometry})
+ const signal=new T.MeshBasicMaterial({color:ice?0xffbb72:0xff9b31})
  signal.color.multiplyScalar(4)
  const shell=finish.finish(finish.metal.clone(),ice?'metal':'concrete')
  if(ice){shell.roughness=.79;shell.metalness=.07}
@@ -245,7 +245,11 @@ export function installations(scene,finish,rand,kit){
  const p=(r,y,k=j)=>[x+r*Math.cos(k*Math.PI/12),y,z+r*Math.sin(k*Math.PI/12)]
  strut(p(25,24),p(ice?10:21,ice?47:40,j+2),1.4,chrome)
  strut(p(25,24),p(ice?10:21,ice?47:40,j-2),.85,dark)
- if(!ice&&j%3===0)strut(p(31,10),p(31,65),2.6,accent)
+ if(!ice&&j%3===0){
+ strut(p(31,10),p(31,39),1.45,chrome)
+ strut(p(31,39),p(23,39),1.45,chrome)
+ for(const y of [16,32,38])strut(p(31,y),p(31,y+.54),1.9,dark)
+ }
  }
  for(const y of (ice?[25,27]:[14,22,25,27]))ring(x,y,z,26,y===22?0xffffff:dark,y===22)
  if(ice){
@@ -315,10 +319,38 @@ export function installations(scene,finish,rand,kit){
  put('column','light',0xffffff,...at(0,39,0),3,.5,3,tilt)
  }else{
  const height=H-40
- put('stack','shell',0xbf9d82,x,40,z,23,height,23)
- for(let j=0;j<=20;j++){
- const t=j/20,r=23*(.61+.86*(t-.71)**2)
- ring(x,40+height*t,z,r,j%5?dark:0xffffff,j%5===0)
+ put('stack','shell',0x806653,x,40,z,23,height,23, new T.Quaternion().setFromAxisAngle(up,.04*i))
+ // Jacket pipes and stacked heat recovery decks around each cooling tower.
+ for(let j=0;j<12;j++){
+ const a=j*Math.PI/6
+ const p=(r,h,t=a)=>[x+Math.cos(t)*r,h,z+Math.sin(t)*r]
+ for(const h of [12,17,22]){
+ strut(p(37,h),p(37,h,a+Math.PI/6),1.25,chrome)
+ strut(p(39,h),p(39,h,a+Math.PI/6),.72,dark)
+ }
+ strut(p(37,10),p(37,25),1.1,dark)
+ strut(p(37,25),p(27,25),1.1,chrome)
+ put('column','light',0xffffff,...p(39,23),.75,.91,.75)
+ if(j%3===1){
+ put('column','hull',chrome,...p(42,18),9,16,9)
+ put('dome','metal',chrome,...p(42,26),9,4,9)
+ for(const y of [13,24,26])ring(...p(42,y),4.62,dark)
+ }
+ }
+ put('Intake','metal',0x514944,x,0,z,1,1,1)
+ put('column','light',0xffffff,x,29,z,43,19,43)
+ for(let j=0;j<=24;j++){
+ const t=j/24,r=23*(.61+.86*(t-.71)**2)
+ ring(x,40+height*t,z,r,0x574539)
+ if(j%8===0){
+ const k=(r+1.95)/24,y=40+height*t
+ put('Gallery','metal',0xdd8427,x,y,z,k,1,k)
+ put('column','metal',dark,x,y,z,48*k,.62,48*k)
+ for(let l=0;l<12;l++){
+ const a=l*Math.PI/6
+ put('column','light',0xffffff,x+24*k*Math.cos(a),y+2.55,z+24*k*Math.sin(a),.58,.88,.58)
+ }
+ }
  }
  for(let j=0;j<16;j++){
  const a=j*Math.PI/8
@@ -327,7 +359,14 @@ export function installations(scene,finish,rand,kit){
  strut(at(k/8),at((k+1)/8),.68,dark)
  }
  }
- put('column','light',0xffffff,x,H-5,z,28,1,28)
+ ring(x,H+.6,z,15.68,chrome,true)
+ for(const side of [-1,1]){
+ const u=x+side*37
+ for(let j=0;j<4;j++){
+ put('Exchanger','metal',j%2?chrome:dark,u,10+j*9,z,1,1,1)
+ strut([u-5,11+j*9,z],[u-5,19+j*9,z],.8,accent)
+ }
+ }
  }
  owner=null
  }
@@ -337,14 +376,55 @@ export function installations(scene,finish,rand,kit){
  const side=Math.sign(x)
  if(!ice){
  owner=sites[i]
+ // Carry the diagonal feeds on a sloped truss, with maintenance catwalks.
+ const at=(t,h,d)=>[side*158+(x-side*158)*t,50-29*t+h,z+d]
+ const spans=Math.ceil((Math.abs(x)-158)/15)
+ for(const edge of [-1,1]){
+ for(const [y,r,c] of [[-7,.72,dark],[-2.4,.66,chrome],[.5,.21,accent],[1.65,.14,accent]])strut(at(0,y,edge*10),at(1,y,edge*10),r,c)
+ for(let j=0;j<spans;j++){
+ const t=j/spans,v=(j+1)/spans,d=edge*10
+ strut(at(t,-7,d),at(t,1.65,d),.49,dark)
+ strut(at(t,-7,d),at(v,-2.4,d),.45,chrome)
+ strut(at(t,-2.4,d),at(v,-7,d),.37,dark)
+ strut(at(t,-1.9,d),at(v,-1.9,d),1.04,dark)
+ if(j%2===0)put('block','light',0xffffff,...at(t,.6,d),1,.4,.45)
+ if(edge===1){
+ strut(at(t,-2.5,-10),at(t,-2.5,10),.85,dark)
+ strut(at(t,-7,-10),at(t,-7,10),.51,dark)
+ for(const k of [-7,0,7])strut(at(t,0,k),at(t+.008,0,k),4.46,accent)
+ }
+ }
+ }
  for(const dz of [-7,0,7])strut([side*158,50,z+dz],[x,21,z+dz],3.9,dz?chrome:accent)
  owner=null
  }
  for(const s of [-1,1]){
- const a=x+side*67,b=z+s*78
+ const a=x+side*(ice?67:37),b=z+s*78
  if(ice){annex(x,z,a,b,i,s);continue}
  platform(a,b)
  house(a,b,43+i*8)
+ // Pump galleries follow the shore-facing side of the tanks.
+ for(let level=0;level<4;level++){
+ const h=14+level*6
+ const u=a-side*23
+ put('block','metal',dark,u,h,b,10,.62,28)
+ for(const k of [-1,1]){
+ strut([u+4*k,10,b-13],[u+4*k,h+2,b-13],.47,chrome)
+ strut([u+4*k,10,b+13],[u+4*k,h+2,b+13],.47,chrome)
+ strut([u+4*k,h+1.4,b-13],[u+4*k,h+1.4,b+13],.14,accent)
+ put('block','light',0xffffff,u+4*k,h-.7,b,.31,.21,9)
+ }
+ for(let j=-1;j<2;j++)strut([u+2*j,h+2,b-12],[u+2*j,h+2,b+12],1.43,j?chrome:accent)
+ }
+ for(const dx of [-12,12]){
+ const u=a+dx,v=b+18*s
+ const scale=dx<0?1.62:1.26,h=64*scale
+ put('Flue','metal',0x9c3721,u,10,v,1,scale,1)
+ for(let j=0;j<8;j+=2)put('column','metal',0xd4c7ad,u,10+(8*j+4)*scale,v,7.34-j*.19,7.4*scale,7.34-j*.19)
+ put('Gallery','metal',accent,u,h+8,v,.212,.7,.212)
+ ring(u,h+10,v,3,accent,true)
+ solid.push({x:u,z:v,w:7,d:7,h:h+10,base:10})
+ }
  for(let j=-1;j<=1;j++){
  strut([x,13,z+j*3],[a,13,b+j*3],2,j?dark:accent)
  for(const y of [15,16])strut([x,y,z+j*3],[a,y,b+j*3],.18,chrome)
@@ -375,9 +455,9 @@ export function installations(scene,finish,rand,kit){
  let x=wall?side*(side>0?230:465)-76*Math.sin(z*.005)+rand()*33:(rand()-.5)*570
  if(locations.some(([a,b])=>Math.abs(a-x)<165&&Math.abs(b-z)<160))x=side*(375+rand()*120)
  const w=wall?75+rand()*58:3+rand()**2*14
- const h=wall?35+rand()*19+43*Math.cos(z*.006)**2:w*.23
+ const h=wall?26+rand()*26+39*Math.cos(z*.006)**2+14*Math.sin(.024*z)**2:w*.23
  obj.position.set(x,wall?h*.18:-h*.23,z)
- obj.rotation.set(rand()*.19-.095,(side>0?0:Math.PI)+rand()*.65-.325,rand()*.18-.09)
+ obj.rotation.set(rand()*.29-.145,(side>0?0:Math.PI)+rand()*.65-.325,rand()*.18-.09)
  obj.scale.set(w,h,wall?48+rand()*39:w*.89);obj.updateMatrix()
  pieces.setMatrixAt(j,obj.matrix)
  if(wall){
@@ -386,7 +466,7 @@ export function installations(scene,finish,rand,kit){
  for(let l=0;l<count;l++){
  const loose=l%4!==0,scale=loose?.6+rand()**3*6:2+rand()*6
  const rise=loose?scale*.37:scale*(.8+rand()*1.9)
- const dx=loose?w*.43+rand()**2*83:w*(.41+rand()*.17)
+ const dx=loose?w*.46+rand()**3*102:w*(.41+rand()*.17)
  obj.position.set(x-side*dx,loose?-.16*rise:rise*.38,z+rand()*57-28)
  obj.rotation.set(.52*rand()-.29,rand()*3,side*(.51*rand()-.11))
  obj.scale.set(scale,rise,scale*(.46+rand()))
@@ -411,7 +491,7 @@ export function installations(scene,finish,rand,kit){
  put('block','paving',0x897e73,x,y-8,z,15,2,48)
  for(const side of [-1,1]){
  const a=x+side*3.3
- strut([a,y-3,z-24],[a,y-3,z+24],5.7,side<0?accent:chrome)
+ strut([a,y-3,z-24],[a,y-3,z+24],5.7,side<0?0x97705a:0x808187)
  for(let i=-21;i<=21;i+=6){
  strut([a,y-3,z+i],[a,y-3,z+i+.72],6.2,dark)
  strut([x+side*7,y-7,z+i],[x+side*7,y-4,z+i],.24,accent)
@@ -422,6 +502,12 @@ export function installations(scene,finish,rand,kit){
  }
  owner=null
  if(j%2===0){
+ for(const k of [-1,1]){
+ put('column','concrete',chrome,x+k*6,2,z,6,9,6)
+ strut([x+k*6,43,z],[x+k*6,56,z],.34,chrome)
+ put('column','light',0xffffff,x+k*6,56,z,.88,.75,.88)
+ for(let y=9;y<44;y+=11)strut([x-6,y,z],[x+6,y,z],.89,dark)
+ }
  for(const side of [-1,1]){
  strut([x+side*6,0,z],[x+side*6,45,z],3.5,dark)
  for(let k=0;k<4;k++)strut([x+side*6,k*11,z],[x-side*6,k*11+11,z],.76,chrome)
@@ -461,6 +547,6 @@ export function installations(scene,finish,rand,kit){
  deckMask.minFilter=deckMask.magFilter=T.LinearFilter
  deckMask.needsUpdate=true
  return {sites,solid,deckMask,piers:[],dynamic:[],vessels:[],impact:new T.Vector4(0,0,4,0),update(t){
- signal.color.set(ice?0xffbb72:0xff5312).multiplyScalar(3.6+.7*Math.sin(t*3))
+ signal.color.set(ice?0xffbb72:0xff9b31).multiplyScalar((ice?3.6:2.5)+.48*Math.sin(t*3))
  }}
 }

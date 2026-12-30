@@ -18,17 +18,25 @@ fn billow(x:vec2f)->f32{
 function spray(st,t,{layer,opacity}){
  const haze=q=>noise(q).mul(.54).add(noise(q.mul(2.19)).mul(.28)).add(noise(q.mul(5.4)).mul(.18))
  if(layer==='steam'){
+ const origin=modelWorldMatrix.element(3)
+ const seed=origin.x.mul(.127).add(origin.z.mul(.071))
  const age=st.y
- const q=vec2(st.x.sub(.5).sub(age.mul(.19)).mul(3),age.mul(2.8).sub(t.mul(.52)))
- const gas=haze(q.add(haze(q.mul(1.9)).mul(.42)))
- const edge=smoothstep(.06,.34,abs(st.x.sub(.41).sub(age.mul(.19))).div(age.add(.48))).oneMinus()
- const fade=smoothstep(0,.09,age).mul(smoothstep(.38,.98,age).oneMinus())
- return vec4(mix(vec3(.24,.139,.09),vec3(.88,.74,.65),gas),edge.mul(fade).mul(smoothstep(.21,.82,gas)).mul(.65))
+ const rise=age.mul(4.6).sub(t.mul(.48))
+ const drift=age.mul(.13).add(sin(seed.add(rise.mul(2))).mul(age).mul(.062))
+ const x=st.x.sub(.5).sub(drift)
+ const q=vec2(x.mul(5).add(seed),rise.add(seed.mul(.5)))
+ const warp=haze(q.mul(1.65)).sub(.5)
+ const gas=haze(q.add(warp.mul(.68)))
+ const radius=age.mul(.29).add(.061).add(warp.mul(.12))
+ const edge=smoothstep(.2,1.08,abs(x).div(max(.038,radius))).oneMinus()
+ const fade=smoothstep(0,.042,age).mul(smoothstep(.37,.96,age).oneMinus())
+ const light=mix(vec3(.145,.083,.062),vec3(.86,.67,.49),smoothstep(.22,.85,gas.add(x.mul(.87))))
+ return vec4(light,edge.mul(fade).mul(smoothstep(.18,.73,gas)).mul(opacity))
  }
  if(layer===null){
  const p=st.mul(2).sub(1)
  const vapor=haze(st.mul(vec2(7,3)).sub(vec2(.045,.016).mul(t)))
- return vec4(.55,.63,.67,smoothstep(.12,1,p.dot(p)).oneMinus().mul(opacity).mul(smoothstep(.24,.79,vapor)))
+ return vec4(sector==='fire'?vec3(.49,.29,.21):vec3(.55,.63,.67),smoothstep(.12,1,p.dot(p)).oneMinus().mul(opacity).mul(smoothstep(.24,.79,vapor)))
  }
  const age=st.y.oneMinus()
  const p=vec2(st.x.mul(18).add(age.mul(.5)).add(layer*21),age.mul(11).sub(t.mul(3.5)))
@@ -65,11 +73,29 @@ function mapped(mat,u,kind){
  const flutes=texture(tex,vec2(p.x.add(p.z.mul(.78)).add(p.y.mul(.26)).mul(.032),p.y.mul(.004))).g
  const reliefMask=pocket.mul(.5).add(flutes.mul(.82)).add(stones.g.mul(.7)).add(ledge.mul(.31))
  const cleft=abs(noise(vec2(p.x.add(p.z.mul(.87)).add(p.y.mul(.32)).mul(.093),p.y.mul(.029))).sub(.5))
- const drift=smoothstep(1.03,1.15,axis.y.mul(.79).add(reliefMask.mul(.58)).add(cleft.mul(.52)).add(smoothstep(35,590,p.y).mul(.21)))
- const shale=vec3(.055,.059,.07).mul(reliefMask.mul(1.95).add(.3)).mul(cleft.mul(2.4).add(.52))
+ // Snow catches along bedding planes, leaving dark gullies open.
+ const bedding=texture(tex,vec2(p.z.add(p.x.mul(.53)).mul(.018),p.y.add(p.x.mul(.18)).add(cleft.mul(7)).mul(.076))).g
+ const drift=smoothstep(1.03,1.14,axis.y.mul(.72).add(bedding.sub(.38).mul(.64)).add(reliefMask.mul(.58)).add(cleft.mul(.52)).add(smoothstep(35,590,p.y).mul(.21)))
+ const shale=vec3(.088,.096,.114).mul(bedding.mul(1.7).add(.34)).mul(reliefMask.mul(1.95).add(.3)).mul(cleft.mul(2.4).add(.52))
  const powder=vec3(.55,.68,.81).mul(reliefMask.mul(.48).add(.54))
  mat.colorNode=mix(shale,powder,drift).mul(base.g.mul(.57).add(.66))
  mat.roughnessNode=mix(.69,.94,drift)
+ }
+ if(sector==='fire'){
+ // World-space channels wrap around the caldera and narrow over cooled crust.
+ const bearing=normalize(p.xz.add(vec2(.01,350)))
+ const radial=bearing.mul(26)
+ const channel=noise(radial.add(p.y.mul(.0024)))
+ const detail=noise(radial.mul(6.7).add(p.y.mul(.008)))
+ const crust=stones.g.mul(.45).add(ledge.mul(.33)).add(detail.mul(.39))
+ const ridge=smoothstep(.18,.38,abs(channel.sub(.5)))
+ const stream=smoothstep(.77,1.07,ridge.mul(.6).add(crust.mul(.57)))
+ const flow=stream.mul(smoothstep(4,36,p.y)).mul(smoothstep(210,410,p.y).oneMinus())
+ const core=smoothstep(.34,.83,flow).mul(smoothstep(.24,.67,detail))
+ const embers=smoothstep(.4,.87,ridge.mul(crust)).mul(smoothstep(5,52,p.y))
+ mat.emissiveNode=mix(vec3(.85,.035,.002),vec3(3.6,.37,.014),crust).mul(flow)
+ .add(vec3(3.3,1.02,.15).mul(core)).add(vec3(.35,.029,.003).mul(embers))
+ mat.colorNode=mat.colorNode.mul(1.48).add(vec3(.16,.039,.011).mul(ridge))
  }
  const grit=sample(tex,.54)
  const close=smoothstep(18,118,cameraPosition.sub(p).length()).oneMinus()
@@ -108,7 +134,11 @@ function mapped(mat,u,kind){
  const blind=smoothstep(.69,.71,seed).mul(smoothstep(.31,.34,cell.y.sub(seed.sub(.8)))).mul(smoothstep(.01,.06,dFdy(grid).length()).oneMinus())
  const key=fract(vec2(room.x.add(room.y.mul(3)),room.y.add(floor(seed.mul(3)))).mul(.25))
  const interior=texture(u.windows.value,key.add(clamp(sampleUV,.01,.99).mul(.25))).grad(dFdx(grid).mul(.25),dFdy(grid).mul(.25)).rgb.mul(shade)
- const roomColor=mix(interior,vec3(.083,.079,.064).mul(slat),blind)
+ // Lamps illuminate the ceiling and rear wall, leaving the jambs dark.
+ const occupied=smoothstep(.75,.88,seed)
+ const ceiling=smoothstep(.52,.94,hit.y).mul(rear.oneMinus())
+ const warm=vec3(.42,.233,.084).mul(occupied).mul(ceiling.add(rear.mul(.19)))
+ const roomColor=mix(interior.add(warm),vec3(.083,.079,.064).mul(slat),blind)
  const district=fract(sin(floor(side.select(site.x,site.z).mul(.25)).mul(71.1)).mul(22.3))
  const edge=min(cell,cell.oneMinus()),border=min(edge.x,edge.y)
  const footprint=max(dFdx(grid).length(),dFdy(grid).length())
@@ -192,9 +222,14 @@ export function shade(m,ocean,r,ultra){
  const fissures=noise(vec2(face.x.sub(p.y.mul(.21)).mul(.92),p.y.mul(.13).add(vein)))
  const frost=smoothstep(.15,.79,normalWorld.y.add(vein.mul(.22)).add(textureBreak.mul(.52)).add(smoothstep(12,65,p.y).mul(.21)))
  const cracks=smoothstep(.008,.052,abs(fissures.sub(.54))).oneMinus()
- const blue=vec3(.047,.225,.315).mul(smoothstep(-1,9,p.y).mul(.76).add(.24))
- mat.colorNode=mix(blue,vec3(.64,.78,.91),frost).mul(seam.mul(.29).oneMinus()).mul(strata.mul(.042).add(.88)).mul(fine.mul(.34).add(.72)).mul(cracks.mul(.23).oneMinus()).mul(smoothstep(.09,5,p.y).mul(.36).add(.64))
- mat.roughnessNode=mix(.26,.82,frost)
+ const depth=smoothstep(.28,.88,vein.add(textureBreak.mul(.32)))
+ const blue=mix(vec3(.022,.115,.19),vec3(.14,.46,.6),depth).mul(smoothstep(-1,9,p.y).mul(.76).add(.24))
+ mat.colorNode=mix(blue,vec3(.64,.78,.91),frost).mul(seam.mul(.49).oneMinus()).mul(strata.mul(.042).add(.88)).mul(fine.mul(.34).add(.72)).mul(cracks.mul(.38).oneMinus()).mul(smoothstep(.09,5,p.y).mul(.36).add(.64))
+ const splash=smoothstep(.5,5,p.y.add(textureBreak.mul(2))).oneMinus()
+ const clear=seam.oneMinus().mul(cracks.oneMinus()).mul(frost.oneMinus())
+ mat.emissiveNode=vec3(.009,.073,.094).mul(clear).mul(depth).mul(splash.oneMinus())
+ mat.roughnessNode=mix(mix(.24,.82,frost),.115,splash)
+ mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.34,.64,.71),splash))
  relief(mat,vein.add(fine.mul(.15)).add(fissures.mul(.11)).add(textureBreak.mul(.18)).sub(seam.mul(.15)),.33)
  return mat
  }
@@ -207,6 +242,12 @@ export function shade(m,ocean,r,ultra){
  mat.colorNode=materialColor.rgb.mul(texture(m.map,uv()).rgb).mul(mix(vec3(.61,.78,.84),vec3(1),dry))
  .mul(mix(vec3(1),(sector==='ice'?vec3(.96,1,1.08):sector==='fire'?vec3(.76,.38,.22):vec3(.49,.78,.34)),growth)).mul(seams.mul(1.12).add(.48))
  if(sector==='ice')mat.colorNode=mix(mat.colorNode,vec3(.55,.69,.83).mul(seams.add(.48)),smoothstep(.68,.88,normalWorld.y.add(seams.mul(.4))).mul(dry))
+ if(sector==='bay'){
+ const tide=p.y.add(seams.mul(2.1)).add(sin(p.z.mul(.83).add(p.x)).mul(.18))
+ const salt=smoothstep(2.2,2.58,tide).mul(smoothstep(2.61,3.4,tide).oneMinus())
+ mat.colorNode=mat.colorNode.mul(mix(vec3(.7,.97,.66),vec3(1),smoothstep(1.3,2.45,tide))).add(vec3(.085,.084,.071).mul(salt).mul(seams))
+ mat.emissiveNode=mat.colorNode.mul(.14)
+ }
  mat.roughnessNode=mix(.25,.91,dry)
  relief(mat,seams,.071)
  return mat

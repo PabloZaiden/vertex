@@ -81,8 +81,22 @@ export function coastalAir(scene,rand,sites){
  const x=(j%2?-1:1)*(450+rand()*145)
  mist(x,79+rand()*95,570-102*j,510+rand()*260,48+rand()*62,.31)
  }
+ if(sector==='fire')for(let j=0;j<22;j++){
+ const a=j*2.4
+ mist(Math.sin(a)*640,35+j%4*34,Math.cos(a)*1090-375,530,114,.24)
+ }
  const steam=[]
  if(sector==='fire')for(const site of sites){
+ for(const s of [-1,1]){
+ const a=site.x+Math.sign(site.x)*37,b=site.z+s*96
+ for(const dx of [-12,12]){
+ const plume=translucent(mistQuad,'gl_FragColor=vec4(0.);','steam',.52)
+ plume.position.set(a+dx,10+64*(dx<0?1.62:1.26)+42,b)
+ plume.scale.set(39,89,1)
+ vapor.push(plume)
+ }
+ mist(a,21,b,180,45,.23)
+ }
  const plane=translucent(mistQuad,'gl_FragColor=vec4(0.);','steam',.7)
  plane.scale.set(148,185,1)
  plane.position.set(site.x,site.h+89,site.z)
