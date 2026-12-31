@@ -25,7 +25,7 @@ const assert=require('node:assert/strict')
  document.querySelector('#menu').hidden=true
  sim.hero.visible=false
  })
- const views=sector==='storm'?require('../meridianViews.json'):sector==='ice'?[...require('../whiteoutViews.json')]:sector==='fire'?require('../redlineViews.json'):[['approach',0,45,325,-95,86,-822,56],['dock',405,22,-330,516,20,-540,60],['trees',-181,35,68,-346,48,-23,62],['city',236,114,-489,540,88,-871,60],['gardens',-218,45,-815,-287,46,-919,55],['quayside',-12,57,-1421,73,52,-1570,65],['overview',-574,243,342,-126,100,-713,57]]
+ const views=sector==='storm'?require('../meridianViews.json'):sector==='ice'?[...require('../whiteoutViews.json')]:sector==='fire'?require('../redlineViews.json'):[['approach',0,45,325,-95,86,-822,56],['dock',405,22,-330,516,20,-540,60],['trees',-181,35,68,-346,48,-23,62],['city',236,114,-489,540,88,-871,60],['gardens',-218,45,-815,-287,46,-919,55],['quayside',-12,57,-1421,73,52,-1570,65],['overview',275,225,396,-52,100,-710,48]]
  // Sample a 60 m/s low pass at explicit times in seconds.
  if(process.argv.includes('--pass'))for(const seconds of [0,.35,.7,1.05,1.4,1.75,2.1]){
  const z=153-60*seconds

@@ -12,6 +12,12 @@ export function installations(scene,finish,rand,kit){
  dish:new T.LatheGeometry(Array.from({length:17},(_,i)=>new T.Vector2(i/16,(i/16)**2*.37)),64),
  stack:new T.LatheGeometry(Array.from({length:33},(_,i)=>new T.Vector2(.61+.86*(i/32-.71)**2,i/32)),48)}
  kit.traverse(o=>{if(o.isMesh)shapes[o.name]=o.geometry})
+ if(sector==='storm'){
+ shapes.mast=new T.CylinderGeometry(.33,.5,1,32)
+ finish.paint=new T.MeshStandardMaterial({roughness:.38,metalness:.16})
+ finish.lamp=new T.MeshBasicMaterial({color:0xffab38})
+ finish.lamp.color.multiplyScalar(6)
+ }
  const signal=new T.MeshBasicMaterial({color:ice?0xffbb72:0xff9b31})
  signal.color.multiplyScalar(4)
  const shell=finish.finish(finish.metal.clone(),ice?'metal':'concrete')
@@ -291,6 +297,20 @@ export function installations(scene,finish,rand,kit){
  if(!(j%4))put('column','light',0xffffff,u,y+2,v,.46,.44,.46)
  }
  }
+ // Cable trays and amber service lamps follow the rotating platform.
+ for(let j=0;j<16;j++){
+ const a=j*Math.PI/8
+ const leg=(r,h,d=0)=>[x+r*Math.sin(a+d),h,z+r*Math.cos(a+d)]
+ for(const side of [-1,1]){
+ strut(leg(22,11,side*.048),leg(18,26,side*.048),.48,chrome)
+ strut(leg(19,28,side*.04),leg(13,37,side*.04),.34,accent)
+ }
+ for(const h of [13,17,21,25]){
+ const r=22-(h-11)*4/15
+ strut(leg(r,h,-.066),leg(r,h,.066),.24,dark)
+ }
+ put('block','light',0xffffff,...leg(24,26),.74,.38,.74)
+ }
  put('column','service',dark,x,35,z,17,23,17)
  put('column','glass',chrome,x,44,z,29,4,29)
  for(const y of [42,47])ring(x,y,z,15,chrome)
@@ -339,7 +359,20 @@ export function installations(scene,finish,rand,kit){
  }
  }
  put('Intake','metal',0x514944,x,0,z,1,1,1)
+ // Recess the furnace behind segmented louvres and a service gallery.
  put('column','light',0xffffff,x,29,z,43,19,43)
+ for(let k=0;k<40;k++){
+ const pt=(r,h,j=k)=>[x+r*Math.cos(j*Math.PI/20),h,z+r*Math.sin(j*Math.PI/20)]
+ strut(pt(24,20),pt(23,40),1.1,dark)
+ for(let h=23;h<40;h+=2)strut(pt(22.5,h),pt(22.5,h,k+1),.86,0x493a31)
+ strut(pt(26,40),pt(26,42),.21,accent)
+ for(const h of [41,42])strut(pt(26,h),pt(26,h,k+1),.16,accent)
+ if(k%4===0){
+ strut(pt(29,10),pt(29,34),1.45,chrome)
+ strut(pt(29,34),pt(23,37),1.45,chrome)
+ put('column','light',0xffffff,...pt(26,42.3),.58,.45,.58)
+ }
+ }
  for(let j=0;j<=24;j++){
  const t=j/24,r=23*(.61+.86*(t-.71)**2)
  ring(x,40+height*t,z,r,0x574539)
@@ -497,6 +530,18 @@ export function installations(scene,finish,rand,kit){
  for(const side of [-1,1]){
  const a=x+side*3.3
  strut([a,y-3,z-24],[a,y-3,z+24],5.7,side<0?0x97705a:0x808187)
+ // Bolted blind flanges seal both ends of each main.
+ if(j===0||j===23){
+ const end=j===0?1:-1
+ const cap=(u,v,d)=>[a+u,y-3+v,z+end*(24+d)]
+ strut(cap(0,0,-.62),cap(0,0,.12),6.42,dark)
+ strut(cap(0,0,.12),cap(0,0,.24),5.15,chrome)
+ strut(cap(0,0,.24),cap(0,0,.4),3.84,0x77554a)
+ for(let k=0;k<16;k++){
+ const u=2.84*Math.cos(k*Math.PI/8),v=2.84*Math.sin(k*Math.PI/8)
+ strut(cap(u,v,.12),cap(u,v,.38),.31,accent)
+ }
+ }
  for(let i=-21;i<=21;i+=6){
  strut([a,y-3,z+i],[a,y-3,z+i+.72],6.2,dark)
  strut([x+side*7,y-7,z+i],[x+side*7,y-4,z+i],.24,accent)

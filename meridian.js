@@ -3,10 +3,12 @@ import * as T from 'three'
 // Each substation owns its coils, bus bars and grounding cage. The rotor
 // batches use a fixed transform per shaft and a single clock in seconds.
 export function meridian({scene,solid,sites,put,strut,ring,rig,release,finish}){
- const white=0xe2ebe8,iron=0x425363,brass=0xed8022
+ const white=0xe2ebe8,iron=0x425363,brass=0xffb511
+ const gun=0x65727a,gold=0xffbb27
+ const pipe=(a,b,d)=>strut(a,b,d,gun)
  for(const [x,z] of [[-172,0],[180,-416],[-158,-791]]){
  // Two service decks carried by a ring of braced piles.
- put('column','quay',0x9e9d91,x,9,z,94,2,94)
+ put('column','paving',0xb6b5ab,x,9,z,94,2,94)
  put('column','metal',iron,x,7.6,z,92,1,92)
  solid.push({x,z,w:85,d:85,h:10,base:7})
  for(let i=0;i<16;i++){
@@ -29,7 +31,7 @@ export function meridian({scene,solid,sites,put,strut,ring,rig,release,finish}){
  for(const h of [2,6])strut(p(39,h),p(47,h),.5,iron)
  for(const d of [-.021,.021])strut(p(47,1,a+d),p(47,12,a+d),.26,brass)
  for(let h=1;h<12;h+=.55)strut(p(47,h,a-.021),p(47,h,a+.021),.16,white)
- put('block','light',0xffffff,...p(47,12),.7,.5,.7)
+ put('block','lamp',0xffffff,...p(47,12),.7,.5,.7)
  }
  }
  // Quad service cabins on the outer deck stay standing when coils fall.
@@ -45,79 +47,135 @@ export function meridian({scene,solid,sites,put,strut,ring,rig,release,finish}){
  part(42.42,14.45,d,.2,.13,1.85,'light',white)
  }
  }
- const unit=rig(x,z,74,'Grid')
- unit.base=10
+ // Isolated landing and stairs below the working deck.
+ const landing=(d,y,r)=>[x+d,y,z+r]
+ for(const side of [-1,1]){
+ const pt=(k,h)=>landing(17+9*k,10.3-7*k+h,45+side*1.23-3.7*k)
+ for(const y of [-.18,.72,1.33])strut(pt(0,y),pt(1,y),y<0?.34:.13,gold)
+ for(let j=0;j<=6;j++)strut(pt(j/6,0),pt(j/6,1.33),.13,gold)
+ }
+ const stairYaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),.39)
+ for(let i=0;i<25;i++)put('block','metal',white,...landing(17+i*.375,10.3-7*i/24,45-3.7*i/24),.51,.16,2.6,stairYaw)
+ put('block','metal',iron,...landing(27.5,3.1,40.6),5,.5,4,stairYaw)
+ for(const side of [-1,1])pipe(landing(27+side*1.6,-4,40),landing(27+side*1.6,3,40),.66)
+ // Rim equipment, bollards, illuminated inspection posts and deck stripes.
+ for(let j=0;j<64;j++){
+ const a=j*Math.PI/32
+ const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-a)
+ const at=(r,h,t=a)=>[x+r*Math.cos(t),h,z+r*Math.sin(t)]
+ for(const y of [10.87,11.62])strut(at(46.5,y),at(46.5,y,a+Math.PI/32),.13,gold)
+ put('block','paint',gold,...at(37,10.04),.18,.06,3.7,q)
+ if(j%4===0){
+ put('block','service',j%12?gun:gold,...at(43,11.46),3.1,2.9,4.25,q)
+ put('block','metal',white,...at(43,13),3.25,.24,4.48,q)
+ for(const h of [11,11.4,11.8,12.2])put('block','metal',iron,...at(44.62,h),.29,.16,3,q)
+ }else if(j%4===2){
+ pipe(at(44,10),at(44,16),.21)
+ put('column','lamp',0xffffff,...at(44,16.2),.66,.52,.66)
+ }
+ }
+ const unit=rig(x,z,41,'Grid')
+ unit.w=unit.d=58;unit.base=10
  sites.push(unit)
- for(let j=0;j<24;j++){
- const angle=j*Math.PI/12
- const loc=(r,h,b=angle)=>[x+r*Math.cos(b),h,z+r*Math.sin(b)]
- for(const h of [11,13.3,14])strut(loc(44,h),loc(44,h,angle+Math.PI/12),h===11?.58:.23,brass)
- strut(loc(44,10),loc(44,14),.34,iron)
- if(j%3===0){
- put('column','metal',0x939ca0,...loc(35,16),8,12,8)
- put('dome','metal',white,...loc(35,22),8,5,8)
- for(const y of [12,15,22])ring(...loc(35,y),4.15,brass)
- strut(loc(35,23),loc(24,31),1.6,white)
- }else{
- strut(loc(35,11),loc(35,18),.63,iron)
- strut(loc(35,18),loc(25,18),1.1,white)
- put('block','light',0xffffff,...loc(35,18),.8,1.6,.8)
+ // Independent ceramic stacks, with compression bands and four insulated risers.
+ for(let i=0;i<10;i++){
+ const theta=i*Math.PI/5
+ const u=Math.cos(theta),v=Math.sin(theta),cx=x+23*u,cz=z+23*v
+ const p=(r,h,d=0)=>[cx+r*u-d*v,h,cz+r*v+d*u]
+ const can=(y,r,h,c,m='metal')=>put('column',m,c,cx,y,cz,r*2,h,r*2)
+ can(12,5.25,4,gun)
+ can(22,3.84,16,0xbfffff,'light')
+ for(let j=0;j<=13;j++)can(14+j*1.2,4,.61,iron)
+ for(const y of [10.35,13.6,14.3,29.7,30.5,33]){
+ can(y,5,.46,gun)
+ ring(cx,y+.26,cz,4.96,white)
+ }
+ can(31.6,4.5,2.6,iron)
+ put('dome','metal',gun,cx,33,cz,8,3.1,8)
+ for(let k=0;k<8;k++){
+ const a=k*Math.PI/4
+ const stud=h=>p(4.5*Math.cos(a),h,4.5*Math.sin(a))
+ pipe(stud(10),stud(13.8),.64)
+ pipe(stud(30),stud(33),.48)
+ if(k%2===1)pipe(stud(13),stud(31),.46)
+ put('column','paint',gold,...stud(33.15),.39,.36,.39)
+ }
+ // Twin bus lines fold back to the central transformer.
+ for(const d of [-1,1]){
+ const h=36+i%3*1.3
+ pipe(p(0,33,d),p(0,h-1,d),1.38)
+ pipe(p(0,h-1,d),p(-1,h,d),1.38)
+ pipe(p(-1,h,d),p(-15,h,d),1.38)
+ pipe(p(-15,h,d),p(-16,h-1,d),1.38)
+ pipe(p(-16,h-1,d),p(-16,24,d),1.38)
+ for(const r of [-2,-8,-14])pipe(p(r,h,d),p(r-.45,h,d),1.87)
+ pipe(p(4,12,d),p(9,12,d),1.12)
+ pipe(p(9,12,d),p(10,10,d),1.12)
  }
  }
- put('column','metal',0x667986,x,16,z,55,12,55)
- for(const y of [12,17,21])ring(x,y,z,27.7,brass)
- for(let j=0;j<48;j++){
- const a=j*Math.PI/24
- const p=(r,h)=>[x+r*Math.cos(a),h,z+r*Math.sin(a)]
- strut(p(28,10),p(28,21),.55,white)
- strut(p(28,20),p(32,11),.64,iron)
- if(j%2===0)put('column','light',0xffffff,...p(28.4,18.75),.45,1.64,.45)
+ put('column','service',gun,x,20,z,20,20,20)
+ for(const y of [13,24,30,31])ring(x,y,z,10,gold)
+ // Control house, radar dome, open antenna truss and warning lights.
+ const bx=x-18,bz=z-16
+ for(const side of [-1,1])for(const end of [-1,1]){
+ const tx=bx+5*side,tz=bz+5*end
+ pipe([tx,10,tz],[tx,33,tz],1)
+ pipe([tx,11,tz],[tx-10*side,24,tz],.65)
  }
- for(const h of [19,22,52,54,63]){
- ring(x,h,z,24,brass)
- ring(x,h+1,z,24,iron)
+ put('block','service',0x9aa4aa,bx,30,bz,13,10,13)
+ for(const y of [25,35])put('block','metal',iron,bx,y,bz,15,.65,15)
+ for(const s of [-1,1])for(let j=-2;j<=2;j++){
+ put('block',j%2?'lamp':'glass',white,bx+6.53*s,31,bz+j*2,.16,1.65,1.52)
+ put('block',j%2?'glass':'lamp',white,bx+j*2,31,bz+6.53*s,1.52,1.65,.16)
  }
- for(let i=0;i<12;i++){
- const a=i*Math.PI/6
- const p=(r,h,b=a)=>[x+r*Math.cos(b),h,z+r*Math.sin(b)]
- const next=a+Math.PI/6
- strut(p(24,12),p(24,63),1.2,iron)
- strut(p(25,10),p(35,10),2,brass)
- strut(p(24,22),p(24,52,next),.6,white)
- strut(p(24,53),p(4,71),1,brass)
- for(let k=0;k<4;k++){
- const b=a+k*Math.PI/24
- strut(p(26,18,b),p(26,24,b),.33,white)
- for(const h of [22,24])strut(p(26,h,b),p(26,h,b+Math.PI/24),.21,brass)
+ put('dome','paint',white,bx,35,bz,8,9,8)
+ const mast=(s,t,y)=>[x-8+s*(1.95-y*.026),y,z-7+t*(1.95-y*.026)]
+ for(const s of [-1,1])for(const t of [-1,1]){
+ strut(mast(s,t,15),mast(s,t,51),.45,gold)
+ for(let y=15;y<51;y+=4){
+ pipe(mast(s,t,y),mast(-s,t,y+4),.25)
+ pipe(mast(s,t,y),mast(s,-t,y+4),.25)
  }
- if(i%2)continue
- put('column','light',0xffffff,...p(15,37),10,30,10)
- for(let k=0;k<15;k++)put('column','metal',k%4?iron:brass,...p(15,23+k*2),11,1.24,11)
- put('dome','metal',white,...p(15,53),11,6,11)
  }
- put('column','metal',iron,x,46,z,13,54,13)
- put('column','light',0xffffff,x,71,z,14,4,14)
+ for(const y of [39,48]){
+ put('block','metal',gun,x-8,y,z-7,5,.4,5)
+ put('column','lamp',gold,x-6,y+.6,z-7,.9,1,.9)
+ }
+ pipe(mast(0,0,48),mast(0,0,57),.26)
+ put('column','lamp',gold,...mast(0,0,57),.6,.85,.6)
  release()
  }
  const shafts=[]
  for(const side of [-1,1])for(let j=0;j<10;j++){
- const x=side*(178+44*Math.sin(j*3.74)),z=64-j*166-(side<0?130:0)
+ const first=side===1&&j===0
+ const x=first?60:side*(178+44*Math.sin(j*3.74)),z=first?-95:64-j*166-(side<0?130:0)
  if(sites.some(s=>Math.hypot(x-s.x,z-s.z)<98))continue
- const h=106+11*Math.cos(j*7+side)
+ const h=first?82:106+11*Math.cos(j*7+side)
  shafts.push([x,h,z+11])
  solid.push({x,z,w:10,d:10,h:h+6,base:-4})
- put('column','concrete',iron,x,4,z,16,15,16)
- put('column','metal',white,x,h/2,z,7,h,7)
- for(const y of [11,15,19,h-8])put('column','metal',brass,x,y,z,7.3,2,7.3)
- for(const y of [10,12,20,22])ring(x,y,z,8,brass)
- for(let i=0;i<20;i++){
- const a=i*Math.PI/10
- strut([x+8*Math.cos(a),10,z+8*Math.sin(a)],[x+8*Math.cos(a),22,z+8*Math.sin(a)],.26,iron)
+ put('column','concrete',0x85847a,x,6,z,11,20,11)
+ put('column','paint',gold,x,13,z,11.18,3,11.18)
+ put('column','metal',gun,x,16,z,15,.72,15)
+ for(let i=0;i<24;i++){
+ const a=i*Math.PI/12
+ const p=(h,t=a)=>[x+7.4*Math.cos(t),h,z+7.4*Math.sin(t)]
+ strut(p(16),p(18),.11,gold)
+ for(const y of [17,18])strut(p(y),p(y,a+Math.PI/12),.13,gold)
+ if(i%6===0)put('column','lamp',white,...p(18.4),.54,.78,.54)
  }
- put('block','metal',white,x,h,z,9,9,19)
- put('block','service',iron,x,h,z-9.6,7,6,.6)
- put('column','light',0xffffff,x,h+5,z,1,1,1)
- put('dome','metal',white,x,h,z+10,11,11,11,new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI/2))
+ put('mast','paint',white,x,h/2,z,9,h,9)
+ for(const y of [24,27])put('column','paint',gold,x,y,z,9-3*y/h+.25,3,9-3*y/h+.25)
+ for(const d of [-.63,.63])pipe([x+d,0,z+5.6],[x+d,16,z+5.6],.15)
+ for(let i=0;i<31;i++)pipe([x-.63,i*.5,z+5.7],[x+.63,i*.5,z+5.7],.14)
+ put('block','paint',0x9daab0,x,h,z,9,9,19)
+ for(const s of [-1,1]){
+ for(let i=0;i<7;i++)put('block','metal',gun,x+4.54*s,h-2+i*.58,z-4,.22,.28,6)
+ pipe([x+s*4,h+6,z-9],[x+s*4,h+6,z+6],.19)
+ for(let j=-9;j<=6;j+=3)strut([x+s*4,h+4,z+j],[x+s*4,h+6,z+j],.18,gold)
+ }
+ put('block','metal',gun,x,h,z-9.6,7,6,.6)
+ put('column','lamp',0xffffff,x,h+5,z,1,1,1)
+ put('dome','paint',white,x,h,z+10,11,11,11,new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI/2))
  }
  const profile=new T.Shape()
  profile.moveTo(-1.1,3);profile.bezierCurveTo(-6,16,-3,45,-1.38,54);profile.lineTo(-1,60)
@@ -132,7 +190,7 @@ export function meridian({scene,solid,sites,put,strut,ring,rig,release,finish}){
  paint.setXYZ(i,tint.r,tint.g,tint.b)
  }
  geo.setAttribute('color',paint)
- const enamel=finish.metal.clone()
+ const enamel=finish.paint.clone()
  enamel.vertexColors=true
  const blades=new T.InstancedMesh(geo,enamel,shafts.length*3)
  const obj=new T.Object3D()
@@ -146,7 +204,7 @@ export function meridian({scene,solid,sites,put,strut,ring,rig,release,finish}){
  let i=0
  for(const [x,y,z] of shafts){
  obj.position.set(x,y,z)
- const start=t*(.64+.08*Math.cos(x))+x
+ const start=t*(.64+.08*Math.cos(x))+(x===60?-.22:x)
  for(let k=0;k<3;k++){
  obj.rotation.z=start+k*2*Math.PI/3
  obj.updateMatrix();blades.setMatrixAt(i++,obj.matrix)

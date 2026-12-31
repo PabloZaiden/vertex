@@ -82,6 +82,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  if(!(x%12)){
  beam(steel,[x,53,z],[x,y(x),z],.64)
  box(red,x,y(x),z,1.22,1.32,1.22)
+ if(!(x%24))box(0xffce80,x,y(x)+.88,z,.96,.5,.96,true)
  }
  }
  }
@@ -124,6 +125,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  const px=T.MathUtils.lerp(a[0],b[0],j/6),pz=T.MathUtils.lerp(a[2],b[2],j/6)
  box(steel,px,base+.56,pz,.078,1.14,.078)
  if(j===0)box(0xffd99d,px,base+1.18,pz,.24,.131,.24,true)
+ if(j%2===0)box(0xffcb77,px,base-.38,pz,1.58,.39,1.58,true)
  for(let k=0;k<3;k++){
  const t=(j+k/3)/6
  const size=.38+.24*Math.sin(n*53+j*32+k*9)

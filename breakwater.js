@@ -35,9 +35,9 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  sky.mapping=T.EquirectangularReflectionMapping
  scene.environment=sky;scene.environmentIntensity=.55
  scene.environmentRotation.y=-.55
- scene.fog=new T.FogExp2(0x84919c,.00041)
- const light=new T.DirectionalLight(0xffd49a,5.4)
- if(sector==='storm'){scene.fog.color.set(0x8fa8b6);light.color.set(0xffddab)}else if(sector!=='bay'){
+ scene.fog=new T.FogExp2(0x788798,.00033)
+ const light=new T.DirectionalLight(0xffce90,sector==='bay'?6.4:5.4)
+ if(sector==='storm'){scene.fog.color.set(0x8fa8b6);scene.fog.density=.00032;light.color.set(0xffc483);light.intensity=7.4}else if(sector!=='bay'){
  const ice=sector==='ice'
  if(ice)scene.fog.density=.00032
  scene.fog.color.set(ice?0xa4adb7:0x90574d)
@@ -71,7 +71,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  light.shadow.camera.updateProjectionMatrix()
  light.shadow.normalBias=.025;light.shadow.bias=-.000035
  scene.add(light,light.target,new T.HemisphereLight(0xe5f4ff,0x92908a,1.53))
- const sun=(sector==='ice'?new T.Vector3(.28,.315,-1):sector==='fire'?new T.Vector3(.083,.306,-1):new T.Vector3(-.89,.29,-1)).normalize()
+ const sun=(sector==='storm'?new T.Vector3(-.58,.139,-1):sector==='ice'?new T.Vector3(.28,.315,-1):sector==='fire'?new T.Vector3(.083,.306,-1):new T.Vector3(-.89,.29,-1)).normalize()
  // Snap the shadow projection in light space to prevent sub-texel drift.
  const right=new T.Vector3(sun.z,0,-sun.x).normalize(),up=new T.Vector3().crossVectors(sun,right)
  const texel=2*radius/light.shadow.mapSize.x
@@ -155,7 +155,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  }
  const views=sector!=='bay'?cityViews():[
  [0,3,320,-106,142,-900],
- [95,194,419,-122,88,-940,46],
+ [275,225,396,-52,100,-710,48],
  [-138,56,3,296,74,0],
  [212,93,-430,466,43,-900],
  [-61,243,-565,-210,221,-922],

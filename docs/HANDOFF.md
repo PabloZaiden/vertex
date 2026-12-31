@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## 2026-12-31 · Revisión visual en vuelo
+
+[Meridian](meridian/index.html) incluye el render anterior, el nuevo y el concepto. Aftershock tiene subestaciones con bobinas independientes, pasarelas, cableado, escaleras, radares y turbinas con balizas. El sol de la escena y del agua comparte dirección. El encuadre de cubierta se prepara antes de entregar el control porque la pasada a 22 m llegó a pedir seis buffers adicionales. [Whiteout](whiteout/index.html) suma bandejas de cables y luces bajo la antena. [Redline](redline/index.html) suma rejillas, conducciones y bridas en los extremos del circuito. [Black Tide](tide/index.html) cambia la luz, los reflejos, el balizamiento del puente y las terrazas.
+
+Las 34 muestras de cámara registraron cero pipelines, texturas y buffers tardíos. Las 24 vistas de los comparadores cargaron por HTTP local.
+
+Para repetir la revisión, ejecutar node tools/whiteout-review.cjs con --storm --pass, --pass, --fire y --bay por separado. Las imágenes se guardan en el directorio temporal. Se ejecutaron npm run build, display.test.cjs, touchStick.test.cjs, campaignBalance.test.cjs y campaign.test.cjs storm. El recorrido de campaña inyecta daño. La revisión gráfica usa WebGPU en Chromium con cámara controlada y el HUD oculto, además de la introducción y el combate de Aftershock con interfaz. Los conceptos son ilustraciones y siguen mostrando más microdetalle en rocas y superficies erosionadas. Queda contrastar la respuesta táctil en Safari físico cuando se disponga del equipo.
+
 ## 2026-12-31 · Joystick táctil
 
 touchStick.js permite retomar el control con un toque nuevo, incluso tras perder la captura. El fin de contacto se escucha en la ventana. Pasó touchStick.test.cjs con dos contactos CDP, cancelación, captura fallida y eventos tardíos. Pendiente revisar el acabado frente al arte.

@@ -28,7 +28,7 @@ footer span{margin-left:auto}
 <script>
 const range=document.querySelector('input')
 range.oninput=()=>document.querySelector('figure').style.setProperty('--split',range.value+'%')
-for(const [id,label] of Object.entries({"strait":"Strait","grid":"Substation","rotor":"Turbine","sound":"Channel","pass":"Low pass"})){
+for(const [id,label] of Object.entries({"strait":"Strait","grid":"Substation","rotor":"Turbine","sound":"Channel","pass":"Low pass","before":"Previous build"})){
  const b=document.createElement('button')
  b.textContent=label
  b.setAttribute('aria-pressed',id==='strait')

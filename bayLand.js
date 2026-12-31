@@ -9,10 +9,12 @@ function noise(x,z){
 }
 export function ground(x,z){
  if(sector==='storm'){
+ const islet=hypot((x+305)*.72,z+242)-81+32*(noise(x*.035,z*.027)-.5)
  const bank=abs(x+54*sin(z*.008))-485+64*sin(z*.014+x*.002)
  const edge=max(bank,abs(z+570)-1980)+96*(noise(x*.009,z*.009)-.5)
  const peak=noise(x*.002,z*.003)
- return -19+smooth(edge,-12,103)*(51+105*noise(x*.021,z*.016))+smooth(edge,0,660)*(78+323*peak)
+ const gap=smooth(abs(x+98-.58*(z-145)),120,520)
+ return max(-17+(27+26*noise(x*.013,z*.02))*(1-smooth(islet,-73,9)),-19+(.19+.81*gap)*(smooth(edge,-12,103)*(51+105*noise(x*.021,z*.016))+smooth(edge,0,660)*(78+323*peak)))
  }
  if(sector!=='bay'){
  const ice=sector==='ice'
@@ -67,7 +69,7 @@ export function ground(x,z){
 }
 // The grid, noise and seed are deterministic. Cache the exact Float32
 // data after the first bake. Bump the revision if any of them change.
-const terrainKey='vertex-terrain-504-seed42-v2-'+(sector==='ice'?'ice5':sector==='fire'?'fire2':sector==='storm'?'storm2':sector)
+const terrainKey='vertex-terrain-504-seed42-v2-'+(sector==='ice'?'ice5':sector==='fire'?'fire2':sector==='storm'?'storm5':sector)
 export async function readTerrain(){
  if(location.protocol==='file:')return
  try{

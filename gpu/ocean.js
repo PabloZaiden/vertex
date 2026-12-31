@@ -12,12 +12,18 @@ fn horizon(d:vec3f,t:f32,im:texture_2d<f32>,s:sampler)->vec3f{
  let drift=.003*sin(t*.019+3.*h)*smoothstep(.05,.55,h);
  let x=max(abs(a)-.77,0.);
  let u=.46+sign(a)*.318*(min(abs(a),.77)+x/(1.+.96*x))+drift;
- let front=textureSampleLevel(im,s,clamp(vec2f(u,.057+.69*h),vec2f(.006),vec2f(.994)),0.).rgb;
+ ${sector==='storm'?'let skyU=u-.046*exp(-a*a*1.8)*(1.-smoothstep(.12,.75,h));':'let skyU=u;'}
+ let front=textureSampleLevel(im,s,clamp(vec2f(skyU,.057+${sector==="storm"?"1.28":".69"}*h),vec2f(.006),vec2f(.994)),0.).rgb;
  let back=textureSampleLevel(im,s,clamp(vec2f(.60+.144*b-drift,.072+h*.61+.07*v.x),vec2f(.006),vec2f(.994)),0.).rgb;
  let top=textureSampleLevel(im,s,vec2f(.57+.19*d.x+drift,.73+.39*d.z),0.).rgb;
  let c=mix(mix(front,back,smoothstep(-.53,.53,v.y)),top,smoothstep(.78,1.27,h));
- let light=max(0.,dot(d,normalize(${sector==="ice"?"vec3f(.28,.315,-1.)":sector==="fire"?"vec3f(.083,.306,-1.)":"vec3f(-.89,.29,-1.)"})));
- return ${sector==="ice"?"vec3f(.87,.88,1.03)":sector==="fire"?"vec3f(1.04,.39,.18)":"vec3f(1.)"}*(c*(1.05+.55*c.r)+vec3f(1.,.46,.11)*(.25*pow(light,38.)+5.*pow(light,2100.)));
+ let light=max(0.,dot(d,normalize(${sector==="storm"?"vec3f(-.58,.139,-1.)":sector==="ice"?"vec3f(.28,.315,-1.)":sector==="fire"?"vec3f(.083,.306,-1.)":"vec3f(-.89,.29,-1.)"})));
+ ${sector==='storm'?`
+ let glow=pow(light,24.);
+ let warmth=vec3f(1.,.48,.13);
+ let clouds=pow(c,vec3f(1.28))*vec3f(.48,.73,.92);
+ return mix(clouds,c*warmth*1.18,glow)+warmth*(.16*glow+1.36*pow(light,420.)+34.*pow(light,14600.));
+ `: `return ${sector==="ice"?"vec3f(.87,.88,1.03)":sector==="fire"?"(vec3f(.83,.37,.23)+vec3f(.34,.07,.005)*pow(light,16.))":"(vec3f(.78,.88,1.)+vec3f(.64,.18,.01)*pow(light,12.))"}*(c*(1.05+.55*c.r)+vec3f(1.,.46,.11)*(.25*pow(light,38.)+5.*pow(light,2100.)));`}
 }`)
 
 const waves=wgslFn(`
@@ -51,11 +57,11 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
  let across=abs(dot(rel,vec2f(heading.y,-heading.x)));
  var wash=power*smoothstep(-3.,.5,aft)*(1.-smoothstep(2.,27.,aft))*(1.-smoothstep(.1,1.7+max(0.,aft)*.1,abs(across-.34*aft-1.05)));
  let slope=mix(wave.xy,.49*chop,smoothstep(12.,105.,d))+vec2f(a.x-b.x,a.y+b.y-1.)*(wash+.59)+.72*fine+.55*large+swell*mix(.04,.23,smoothstep(15.,220.,d));
- let n=normalize(vec3f(slope.x,1.,slope.y));
+ let n=normalize(vec3f(slope.x,1.,slope.y)${sector==='storm'?'+vec3f(large.x+fine.y,0.,large.y+fine.x)*.46':''});
 
  let v=normalize(eye-p);
  let f=.046+.59*pow(1.-clamp(dot(v,n),.045,1.),4.);
- let sun=pow(max(0.,dot(reflect(-v,n),normalize(${sector==="ice"?"vec3f(.28,.315,-1.)":sector==="fire"?"vec3f(.083,.306,-1.)":"vec3f(-.89,.29,-1.)"}))),155.);
+ let sun=pow(max(0.,dot(reflect(-v,n),normalize(${sector==="storm"?"vec3f(-.58,.139,-1.)":sector==="ice"?"vec3f(.28,.315,-1.)":sector==="fire"?"vec3f(.083,.306,-1.)":"vec3f(-.89,.29,-1.)"}))),155.);
  let over=textureSampleLevel(deckMap,ds,vec2f(.5+p.x/1392.,.5),0.).r;
  let projected=textureSampleLevel(deckMap,ds,vec2f(.5+(p.x-158.)/1392.,.5),0.).r;
  let deck=1.-.29*over*(1.-smoothstep(8.,27.,abs(p.z)))*(1.-smoothstep(664.,704.,abs(p.x)));
@@ -80,7 +86,7 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
 
  let shock=distance(p.xz,impact.xy)-impact.z*16.+large.y*6.;
  wash+=impact.w*(1.-smoothstep(.2,4.,abs(shock)))*(1.-smoothstep(.3,3.6,impact.z));
- let c=(shallows*(1.-f)+${sector==="ice"?"vec3f(.73,.61,.48)":"vec3f(5.,2.5,.73)"}*sun)*shade*contact;
+ let c=(shallows*(1.-f)+${sector==="storm"||sector==="bay"?"vec3f(10.,5.2,1.81)":sector==="ice"?"vec3f(.73,.61,.48)":"vec3f(5.,2.5,.73)"}*sun)*shade*contact;
  for(var i=0.;i<3.;i+=1.){
  let trail=ships[u32(i)]+53.-p.z;
  let width=abs(p.x-136.-112.*i);
@@ -98,6 +104,10 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
  let ebb=1.-smoothstep(.35,2.2,abs(breaker-6.+curl*1.4));
  let collapse=smoothstep(18.,129.,d);
  let bubbles=mix(.28+lace*.93,.88,collapse);
+ ${sector==='storm'?`
+ let crest=smoothstep(.19,.32,large.y+.36*swell.y+.48*fine.x);
+ wash+=crest*lace*.28*(1.-smoothstep(150.,920.,d));
+ `:''}
  let cover=clamp(froth+(wash+.23*ebb)*(.44+a.x+fine.y)*bubbles,0.,1.);
  let fog=smoothstep(350.,3600.,d);
  return vec4f(mix(mix(c,mix(vec3f(.33,.54,.56),vec3f(.88,.91,.87),smoothstep(.03,.74,cover))*shade,cover),vec3f(.32,.393,.44),fog),1.-f*(1.-cover)*(1.-fog));

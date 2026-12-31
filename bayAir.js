@@ -86,7 +86,7 @@ export function coastalAir(scene,rand,sites){
  mist(Math.sin(a)*640,35+j%4*34,Math.cos(a)*1090-375,530,114,.24)
  }
  if(sector==='storm')for(let i=0;i<19;i++){
- mist((i%2?1:-1)*405,22+i%3*17,230-99*i,470,85,.21)
+ mist((i%2?1:-1)*518,37+i%3*15,230-99*i,395,62,.118)
  }
  const steam=[]
  if(sector==='fire')for(const site of sites){

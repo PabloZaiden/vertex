@@ -252,6 +252,19 @@ async function start(){
  }
  weapons.remove(...extras)
  await stage('Resolving reflections and lighting',90)
+ // The low deck angle selects additional shadow and reflection draws.
+ if(!combat&&url.searchParams.get('sector')==='storm'){
+ const savedCamera=cam.clone()
+ try{
+ cam.position.set(-89,22,153)
+ cam.lookAt(-163,22,78)
+ cam.fov=65
+ cam.updateProjectionMatrix()
+ cam.updateMatrixWorld()
+ bay.draw(0,0,0)
+ await device.queue.onSubmittedWorkDone()
+ }finally{cam.copy(savedCamera);bay.invalidate()}
+ }
  if(combat)flight(scene,cam,0);else bay.draw(0,0,0)
  await device.queue.onSubmittedWorkDone()
  await stage('Checking flight view',97)
