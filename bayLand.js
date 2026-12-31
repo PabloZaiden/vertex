@@ -69,7 +69,7 @@ export function ground(x,z){
 }
 // The grid, noise and seed are deterministic. Cache the exact Float32
 // data after the first bake. Bump the revision if any of them change.
-const terrainKey='vertex-terrain-504-seed42-v2-'+(sector==='ice'?'ice5':sector==='fire'?'fire2':sector==='storm'?'storm5':sector)
+const terrainKey='vertex-terrain-504-seed42-v3-'+(sector==='ice'?'ice5':sector==='fire'?'fire2':sector==='storm'?'storm5':sector)
 export async function readTerrain(){
  if(location.protocol==='file:')return
  try{
@@ -114,19 +114,31 @@ export function terrain(scene,basalt,rand,detail,baked){
  // Snow settles in sheltered gullies. Bake skylight occlusion and
  // the distant sun horizon into the shared terrain, before tile splitting.
  const col=i%505,row=floor(i/505)
+ // Sample toward the actual key light, accounting for the stretched grid.
+ const azimuth=sector==='storm'?-.58:sector==='fire'?.083:sector==='ice'?.28:-.89
+ const slope=sector==='storm'?.139:sector==='fire'?.306:sector==='ice'?.315:.29
  let cavity=0,horizon=0
  for(const step of [1,3,8,17,32]){
  if(col<step||row<step||col+step>504||row+step>504)break
- const east=i+step,south=i+505*step,uphill=i-506*step
+ const east=i+step,south=i+505*step,north=i-505*step
+ const sunX=x+(z-p.getZ(north))*azimuth
+ let left=max(0,col-2*step-1),right=min(504,col+2*step+1)
+ while(right-left>1){
+ const mid=(left+right)>>1
+ if(p.getX(north+mid-col)<sunX)left=mid
+ else right=mid
+ }
+ const uphill=north+left-col
  const span=p.getX(east)-x+p.getZ(south)-z
  const bowl=(p.getY(east)+p.getY(i-step)+p.getY(south)+p.getY(i-505*step)-4*y)/span
  cavity=max(cavity,bowl)
- const rise=p.getY(uphill)-y
- horizon=max(horizon,rise/hypot(x-p.getX(uphill),z-p.getZ(uphill)))
+ const f=T.MathUtils.clamp((sunX-p.getX(uphill))/(p.getX(uphill+1)-p.getX(uphill)),0,1)
+ const rise=T.MathUtils.lerp(p.getY(uphill),p.getY(uphill+1),f)-y
+ horizon=max(horizon,rise/(z-p.getZ(north)))
  }
  c.lerp(snow,smooth((sector==='ice'?380:sector==='fire'?-1300:0)+y+flat*275+k*105+min(.55,cavity)*112,627,762)*smooth(flat,.28,.75))
  const occlusion=1-.36*smooth(cavity,.04,.78)
- const shade=smooth(horizon,.14,.49)*smooth(y,25,128)
+ const shade=smooth(horizon,slope-.08,slope+.17)*smooth(y,25,128)
  c.multiplyScalar(occlusion)
  c.r*=1-.5*shade;c.g*=1-.37*shade;c.b*=1-.17*shade
  colors.setXYZ(i,c.r,c.g,c.b)
@@ -290,7 +302,8 @@ export function terrain(scene,basalt,rand,detail,baked){
  const x=points.getX(i),y=points.getY(i),z=points.getZ(i)
  // Clip radial directions to irregular planes rather than a sphere.
  const face=max(abs(x+.23*y),abs(z-.21*x),abs(y+.19*z),.77*abs(x+z),.67*abs(x-y-z))
- const r=(.78+.21*noise(3*x+z,4*y-z)+.052*sin(22*y+x))/face
+ const seam=sin(15*y+2*x+z*3)
+ const r=(.73+.27*noise(3*x+z,4*y-z)+.048*seam-.062*max(0,-seam)**4)/face
  points.setXYZ(i,x*r+.17*y,y*r,z*r)
  }
  boulder.computeVertexNormals()
@@ -314,9 +327,11 @@ export function terrain(scene,basalt,rand,detail,baked){
  object.scale.set(scale,scale*(1+rand()*1.35),scale*.81)
  // A common bedding plane within a cliff, fractured differently at each site.
  const fault=noise(.009*x,.009*z)
+ // Vary slab thickness and orientation without changing the seeded forest.
+ object.scale.y*=.48+.65*hash(i,7)
  object.scale.x*=.58+1.42*hash(i,3)
  object.scale.z*=.41+hash(i,4)
- object.rotation.set(rand()*.4,fault*4+rand()*.6,-.65+fault*.92+.34*rand())
+ object.rotation.set(rand()*.4+.6*hash(i,8),fault*4+rand()*.6+Math.PI*floor(hash(i,6)*2),-.65+fault*.92+.34*rand())
  object.position.set(x,surfaceHeight(x,z)-scale*(sector==='ice'?.94:.54),z);object.updateMatrix()
  rocks.setMatrixAt(j,object.matrix)
  rocks.setColorAt(j++,c.setHex(sector==='ice'?0x8393a3:0x7c8384).multiplyScalar(.31+rand()*.65))

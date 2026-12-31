@@ -115,8 +115,27 @@ for(let i=-9;i<9;i++)for(let j=-14;j<14;j++){
  block(sx,3.87,sz-3.16,.42,1.17,.35,0x292f34)
  block(sx,4.18,sz-2.97,.24,.24,.045,0xff3826)
  if(i>=1&&i<=3&&j>=-4&&j<=0){
- block(x,.3,z,42,.3,42,0x143827)
- for(let k=0;k<24;k++)trees.push([x+rand()*31-15,2+rand()*4,z+rand()*31-15])
+ // Keep a clear crosswalk through every grove and a continuous stone curb.
+ block(x,.3,z,42,.3,42,0x365630)
+ block(x,.47,z,42,.08,3.85,0x999287)
+ block(x,.46,z,3.85,.08,42,0x999287)
+ for(const s of [-1,1]){
+ block(x+20*s,.45,z,2,.17,42,0x777677)
+ block(x,.45,z+20*s,38,.17,2,0x777677)
+ for(const t of [-1,1]){
+ const a=x+3*s,b=z+15*t
+ block(a,.89,b,.77,.15,3.22,0x93552d)
+ block(a+s*.35,1.21,b,.12,.59,3.22,0x985b36)
+ for(const leg of [-1,1])block(a,.63,b+leg*1.13,.58,.44,.11,0x34322a)
+ block(x+s*2.56,1.76,z+t*3,.13,2.76,.13,0x222933)
+ block(x+s*2.56,3.21,z+t*3,.46,.31,.46,0xffcf86)
+ block(x+s*2.56,3.41,z+t*3,.62,.11,.62,0x252b35)
+ }
+ }
+ for(let k=0;k<24;k++){
+ const tx=rand()*31-15,y=2+rand()*4,tz=rand()*31-15
+ trees.push([x+Math.sign(tx)*(3.7+Math.abs(tx)*.78),y,z+Math.sign(tz)*(3.7+Math.abs(tz)*.78)])
+ }
  continue}
  let h=15+rand()**2*105,w=22+rand()*9,d=21+rand()*10
  if(Math.abs(x)<70&&z>25)h*=.48
@@ -240,32 +259,23 @@ roof.onBeforeCompile=shader=>{
 }
 const wallMesh=batch(facades,glass),roofMesh=batch(blocks,roof)
 roofMesh.receiveShadow=true
-const foliage=roof.clone();foliage.onBeforeCompile=roof.onBeforeCompile
-const crowns=new T.IcosahedronGeometry(1,2)
-const vertices=crowns.attributes.position
-for(let i=0;i<vertices.count;i++){
- const v=new V().fromBufferAttribute(vertices,i)
- v.multiplyScalar(.95+.115*Math.sin(55*v.x+27*v.z+16*v.y))
- vertices.setXYZ(i,v.x,v.y,v.z)
-}
-crowns.computeVertexNormals()
-const canopy=new T.InstancedMesh(crowns,foliage,trees.length)
+// A narrower core leaves branches visible through the gaps between crowns.
+import {foliage as broadleaf} from './bayGrove.js'
+const branches=broadleaf()
+const trunks=new T.CylinderGeometry(.11,.26,1,7).toNonIndexed()
+const canopy=new T.InstancedMesh(trunks,new T.MeshStandardMaterial({color:0x534339}),trees.length)
 trees.forEach(([x,y,z],i)=>{
- const radius=2.55+y*.45
- canopy.setMatrixAt(i,new T.Matrix4().makeScale(radius,y*.81,radius).setPosition(x,y*.69,z))
- canopy.setColorAt(i,new T.Color().setHSL(.22+.085*rand(),.25+rand()*.24,.055+.07*rand()))
+ canopy.setMatrixAt(i,new T.Matrix4().makeScale(1,y,1).setPosition(x,y*.5,z))
+ canopy.setColorAt(i,new T.Color().setScalar(.55+rand()*.25+rand()*.17+rand()*.12))
 })
 scene.add(canopy)
-// Smaller overlapping leaf clusters soften the outlines without per-tree draws.
-const clusters=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),foliage,trees.length*7)
-const leaf=new T.Color()
+const clusters=new T.InstancedMesh(branches.geo,branches.material,trees.length*9)
 trees.forEach(([x,y,z],i)=>{
- canopy.getColorAt(i,leaf)
- for(let k=0;k<7;k++){
- const a=k*2.4+i,r=1.03+y*.22
- const index=i*7+k
- clusters.setMatrixAt(index,new T.Matrix4().makeScale(r,r*1.15,r).setPosition(x+Math.cos(a)*r*1.32,y*(.83+.31*Math.sin(a*4)),z+Math.sin(a)*r*1.32))
- clusters.setColorAt(index,leaf.clone().multiplyScalar(1.12+.35*Math.cos(a)))
+ for(let k=0;k<9;k++){
+ const a=k*2.4+i,r=1.48+y*.24
+ const index=i*9+k
+ clusters.setMatrixAt(index,new T.Matrix4().makeScale(r,r*1.14,r).setPosition(x+Math.cos(a)*r*(k>6?.21:1.02),y*(k>6?1.24:.95+.18*Math.sin(a*4)),z+Math.sin(a)*r*(k>6?.21:1.02)))
+ clusters.setColorAt(index,new T.Color().setHSL(.2+.026*Math.sin(i),.31,.65+.14*Math.cos(a)))
  }
 })
 scene.add(clusters)

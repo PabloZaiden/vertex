@@ -4,7 +4,7 @@ import {sector,polarArrays} from './sectors.js'
 
 // Batch by material and shape, retaining per-structure transforms for destruction.
 export function installations(scene,finish,rand,kit){
- const ice=sector==='ice',solid=[],sites=[],batches=new Map()
+ const ice=sector==='ice',pilings=[],solid=[],sites=[],batches=new Map()
  const dark=0x263540,chrome=0xb9cbd0,accent=ice?0xd64b23:0xffa426
  const shapes={block:new T.BoxGeometry(),column:new T.CylinderGeometry(.5,.5,1,24),
  pipe:new T.CylinderGeometry(.5,.5,1,8),ring:new T.TorusGeometry(1,.022,6,64),
@@ -15,6 +15,7 @@ export function installations(scene,finish,rand,kit){
  if(sector==='storm'){
  shapes.mast=new T.CylinderGeometry(.33,.5,1,32)
  finish.paint=new T.MeshStandardMaterial({roughness:.38,metalness:.16})
+ finish.paint.name='Marine enamel'
  finish.lamp=new T.MeshBasicMaterial({color:0xffab38})
  finish.lamp.color.multiplyScalar(6)
  }
@@ -72,6 +73,8 @@ export function installations(scene,finish,rand,kit){
  // Assign the four corner piles to the two transverse runs.
  for(let j=axis?1:0;j<=(axis?n-1:n);j++){
  const a=-r+2*r*j/n
+ const [px,,pz]=p(a,0)
+ pilings.push({x:px,z:pz,w:2.84,d:2.84,base:-5})
  strut(p(a,-5),p(a,10),2.7,dark)
  strut(p(a,-1),p(a,3),2.84,0x8b3722)
  for(const y of [3,7])strut(p(a,y),p(a,y+.42),3.12,chrome)
@@ -100,6 +103,22 @@ export function installations(scene,finish,rand,kit){
  }
  function polarBase(x,z,i){
  deck(x,z,48)
+ // Snow-capped compressor banks with insulated feeds on the windward deck.
+ for(const side of [-1,1]){
+ const a=x+side*32,b=z+side*28
+ for(let j=0;j<3;j++){
+ const u=a+(j-1)*3.23
+ put('block','metal',0xbc5329,u,11.92,b,3,3.81,5)
+ put('block','paving',0xc5d4db,u,13.94,b,3.22,.32,5.4)
+ for(const sign of [-1,1]){
+ put('block','metal',dark,u,12,b+sign*2.54,2.54,2.86,.09)
+ for(let k=0;k<7;k++)put('block','metal',chrome,u,10.98+k*.32,b+sign*2.66,2.28,.11,.26)
+ put('block','light',0xffffff,u,13.56,b+sign*2.62,.68,.15,.24)
+ }
+ strut([u,12,b-side*2.56],[u,12,b-side*6],.58,orange)
+ strut([u,12,b-side*6],[u,10,b-side*6],.62,chrome)
+ }
+ }
  // Raised cable galleries and perimeter floodlights.
  for(const side of [-1,1]){
  for(let j=-3;j<=3;j++){
@@ -341,6 +360,27 @@ export function installations(scene,finish,rand,kit){
  }else{
  const height=H-40
  put('stack','shell',0x806653,x,40,z,23,height,23, new T.Quaternion().setFromAxisAngle(up,.04*i))
+ // Modular heat exchangers around the lower skirt.
+ for(let k=0;k<12;k++){
+ const a=k*Math.PI/6
+ const pt=(r,h,d=0)=>[x+r*Math.cos(a)-d*Math.sin(a),h,z+r*Math.sin(a)+d*Math.cos(a)]
+ const yaw=new T.Quaternion().setFromAxisAngle(up,-a)
+ put('block','metal',dark,...pt(31,16),6,12,9.3,yaw)
+ for(let j=0;j<7;j++){
+ const d=(j-3)*1.16
+ strut(pt(34,11,d),pt(34,21,d),.7,j%3?chrome:accent)
+ strut(pt(34,21,d),pt(31,24,d),.71,chrome)
+ }
+ for(const h of [12,16,20,23]){
+ put('block','metal',dark,...pt(34.5,h),.68,.39,9.35,yaw)
+ put('block','light',0xffffff,...pt(34.88,h),.19,.14,4.68,yaw)
+ }
+ for(const d of [-4,4]){
+ strut(pt(31,23,d),pt(31,30,d),1.11,chrome)
+ strut(pt(31,30,d),pt(24,33,d),1.11,chrome)
+ put('column','metal',accent,...pt(31,26,d),1.5,.58,1.5)
+ }
+ }
  // Jacket pipes and stacked heat recovery decks around each cooling tower.
  for(let j=0;j<12;j++){
  const a=j*Math.PI/6
@@ -364,6 +404,7 @@ export function installations(scene,finish,rand,kit){
  for(let k=0;k<40;k++){
  const pt=(r,h,j=k)=>[x+r*Math.cos(j*Math.PI/20),h,z+r*Math.sin(j*Math.PI/20)]
  strut(pt(24,20),pt(23,40),1.1,dark)
+ for(let h=26;h<40;h+=2)put('block','light',0xff8432,...pt(23.3,h,k+.5),.38,.41,2.61,new T.Quaternion().setFromAxisAngle(up,-(k+.5)*Math.PI/20))
  for(let h=23;h<40;h+=2)strut(pt(22.5,h),pt(22.5,h,k+1),.86,0x493a31)
  strut(pt(26,40),pt(26,42),.21,accent)
  for(const h of [41,42])strut(pt(26,h),pt(26,h,k+1),.16,accent)
@@ -597,8 +638,8 @@ export function installations(scene,finish,rand,kit){
  const deckMask=new T.DataTexture(new Uint8Array(4),1,1)
  deckMask.minFilter=deckMask.magFilter=T.LinearFilter
  deckMask.needsUpdate=true
- return {sites,solid,deckMask,piers:[],dynamic:[],vessels:[],impact:new T.Vector4(0,0,4,0),update(t){
+ return {sites,solid,pilings,deckMask,piers:[],dynamic:[],vessels:[],impact:new T.Vector4(0,0,4,0),update(t){
  turn?.(t)
- signal.color.set(storm?0x49f9ff:ice?0xffbb72:0xff9b31).multiplyScalar((ice?3.6:2.5)+.48*Math.sin(t*3))
+ signal.color.set(storm?0x21e4eb:ice?0xffbb72:0xff9b31).multiplyScalar(storm?1.45+.095*Math.sin(t*3):(ice?3.6:2.5)+.48*Math.sin(t*3))
  }}
 }

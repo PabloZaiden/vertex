@@ -64,6 +64,33 @@ export function waterfront(scene,kit,rand,finishes,detail){
  }
  repeat('Span',Array.from({length:58},(_,i)=>new T.Matrix4().makeTranslation((i-28.5)*24,0,0)))
  repeat('Pier',[-300,300].map(x=>new T.Matrix4().makeTranslation(x,0,0)))
+ // Maintenance galleries are attached to each destructible pier.
+ for(const pier of piers){
+ owner=pier
+ const x=pier.x
+ for(const sign of [-1,1]){
+ for(const [y,r,w] of [[15,23,17],[55,21.67,15],[164,15.55,12]]){
+ const z=sign*r
+ box(steel,x,y,z,w,.48,12)
+ for(const side of [-1,1]){
+ const outer=z+5.85*side
+ for(const dh of [.91,1.57])beam(0xf5a32e,[x-w/2,y+dh,outer],[x+w/2,y+dh,outer],.13)
+ for(let j=-3;j<=3;j++)box(silver,x+j*w/6,y+.93,outer,.11,1.48,.11)
+ box(red,x+side*w*.5,y+1.57,z,.14,.14,11.6)
+ box(0xffbc67,x+side*w*.46,y+1.77,outer,.53,.42,.55,true)
+ beam(ink,[x+side*w*.41,y-2.7,z],[x+side*w*.41,y-.18,outer],.4)
+ }
+ }
+ // Seaward service ladder and vertical power trunk.
+ for(const side of [-1,1]){
+ const a=x+side*1.04
+ beam(steel,[a,16,sign*28.4],[a,41,sign*27.72],.16)
+ box(0xf29838,x+side*4.7,12.7,sign*28.5,.41,4.4,.43)
+ }
+ for(let j=0;j<45;j++)box(silver,x,16+j*.55,sign*(28.4-.015*j),2.15,.105,.15)
+ }
+ }
+ owner=null
  for(const sign of [-1,1]){
  const y=x=>Math.abs(x)<=300?64+106*(x/300)**2:64+106*((684-Math.abs(x))/384)**2
  for(let x=-684;x<684;x+=6){
@@ -82,6 +109,11 @@ export function waterfront(scene,kit,rand,finishes,detail){
  if(!(x%12)){
  beam(steel,[x,53,z],[x,y(x),z],.64)
  box(red,x,y(x),z,1.22,1.32,1.22)
+ if(x%24===0){
+ box(steel,x,48.8,z,.94,1.35,1.3)
+ box(0xffaa49,x,48.65,z+sign*.71,.78,.43,.21,true)
+ box(0xffcf7b,x,46.4,z-sign*4,2.7,.16,.59,true)
+ }
  if(!(x%24))box(0xffce80,x,y(x)+.88,z,.96,.5,.96,true)
  }
  }
@@ -764,7 +796,7 @@ export function waterfront(scene,kit,rand,finishes,detail){
  const green=new T.MeshStandardMaterial({color:0x98a35b,roughness:1})
  const cell=globalThis.vertexBayDevice?.lowMemory?280:160
  for(const {geo,lit,items:all} of batches.values()){
- const material=lit?new T.MeshBasicMaterial():assigned.get(geo)||finishes.metal
+ const material=lit?new T.MeshBasicMaterial({color:new T.Color(1.94,1.73,1.48)}):assigned.get(geo)||finishes.metal
  const cells=new Map()
  for(const item of all){
  const m=item[1].elements,key=Math.floor(m[12]/cell)+','+Math.floor(m[14]/cell)

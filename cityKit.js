@@ -20,10 +20,11 @@ export function cityKit(scene,buildings,cam){
  const paint=new T.MeshStandardMaterial({vertexColors:true,metalness:.26,roughness:.54})
  function register(range,capacity){
  const mesh=new T.InstancedMesh(mergeGeometries(parts),paint,capacity)
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  parts=[];mesh.frustumCulled=false;mesh.count=0;scene.add(mesh)
  const candidates=[]
- entries.push({mesh,range,candidates,capacity})
- return (owner,x,y,z,angle=0)=>candidates.push({owner,x,y,z,m:new T.Matrix4().makeRotationY(angle).setPosition(x,y,z)})
+ entries.push({mesh,range,candidates,capacity,nearby:[]})
+ return (owner,x,y,z,angle=0)=>candidates.push({owner,x,y,z,dist:0,m:new T.Matrix4().makeRotationY(angle).setPosition(x,y,z)})
  }
  // Riveted rooftop cisterns.
  for(const s of [-1,1]){
@@ -114,6 +115,38 @@ export function cityKit(scene,buildings,cam){
  for(let j=-3;j<=3;j++)pier(null,s*437.9,.02,j*158+12,s*Math.PI/2)
  for(let j=-2;j<=2;j++)pier(null,j*169,.02,s*657.9,s>0?0:Math.PI)
  }
+ // Projecting bays share the destruction transform of their facade.
+ // Dark reveals and the bronze lip read from the street and from above.
+ box(0,0,.83,7.9,.24,1.81,stone)
+ box(0,-.17,.74,7.52,.13,1.64,coal)
+ box(0,.08,1.72,8,.11,.12,copper)
+ for(const x of [-3.8,0,3.8]){
+ box(x,.64,1.59,.09,1.15,.09,iron)
+ box(x,-.43,.46,.15,.55,.87,iron)
+ }
+ for(const h of [.34,.77,1.19])box(0,h,1.59,7.68,.055,.065,h>1?zinc:iron)
+ for(const side of [-1,1]){
+ box(side*3.8,1.19,.8,.085,.074,1.61,zinc)
+ box(side*3.72,1.69,.25,.27,3.38,.64,stone)
+ for(let j=0;j<5;j++)box(side*3.72,1.24+j*.37,.61,.35,.072,.75,copper)
+ }
+ box(-1.93,.34,1.16,3.12,.47,.52,iron)
+ for(let j=0;j<9;j++)add(new T.IcosahedronGeometry(.23+.074*(j%3)),j*.33-3.26,.65,1.16,j%3?0x496437:0x839249)
+ const balcony=register(173,144)
+ // Street-level recessed entry, glazed awning, projecting amber sign.
+ for(const side of [-1,1]){
+ box(side*2.1,1.79,.32,.39,3.62,.68,iron)
+ box(side*2.1,.41,.39,.52,.81,.76,stone)
+ box(side*.92,1.52,.17,1.74,3.03,.21,0x142636)
+ box(side*.12,1.42,.33,.061,.78,.083,copper)
+ box(side*1.96,2.48,.69,.14,1.46,.09,0xffbe74)
+ }
+ box(0,3.52,1.06,5.57,.17,2.24,coal)
+ box(0,3.47,2.19,5.57,.085,.04,0xffbe74)
+ for(let j=-3;j<=3;j++)box(j*.81,3.39,1.08,.061,.11,2.16,copper)
+ box(2.36,4.46,.91,.25,1.99,1.47,iron)
+ for(let j=0;j<3;j++)box(2.36,3.94+j*.47,1.67,.19,.32,.04,0xf2ab52)
+ const lobby=register(128,70)
  for(const [i,b] of buildings.entries()){
  const {x,z,w,d,h}=b.parts[0]
  if(!b.landmark){
@@ -123,6 +156,12 @@ export function cityKit(scene,buildings,cam){
  for(let j=0;j<4;j++){
  const a=Math.PI*j/2,dx=Math.sin(a),dz=Math.cos(a)
  const depth=(j%2?w:d)/2
+ if((i+j)%2===0)lobby(b,x+dx*depth,.21,z+dz*depth,a)
+ if(!b.landmark&&(i+j)%3===1){
+ const offset=i%2?4.6:-4.6
+ for(let level=6.93;level<h-4;level+=3.47)
+ balcony(b,x+dx*depth+dz*offset,level,z+dz*depth-dx*offset,a)
+ }
  if((i+j)%3===0){
  for(let level=0;level<Math.min(5,Math.floor((h-5)/3.47));level++){
  escape(b,x+dx*depth,4.88+level*3.47,z+dz*depth,a)
@@ -132,19 +171,23 @@ export function cityKit(scene,buildings,cam){
  }
  hydrant(null,x+16.41,.23,z-12.7,-Math.PI/2)
  }
+ const closest=(a,b)=>a.dist-b.dist
  const frustum=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),23)
  return ()=>{
  frustum.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
- for(const {mesh,candidates,range,capacity} of entries){
- let n=0
- for(const {owner,x,y,z,m} of candidates){
+ for(const {mesh,candidates,range,capacity,nearby} of entries){
+ nearby.length=0
+ for(const item of candidates){
+ const {owner,x,y,z}=item
  if(owner?.falling||Math.abs(x-cam.position.x)>range||Math.abs(z-cam.position.z)>range)continue
  sphere.center.set(x,y,z)
- if(sphere.center.distanceToSquared(cam.position)>range*range||!frustum.intersectsSphere(sphere))continue
- mesh.setMatrixAt(n++,m)
- if(n>=capacity)break
+ item.dist=sphere.center.distanceToSquared(cam.position)
+ if(item.dist<=range*range&&frustum.intersectsSphere(sphere))nearby.push(item)
  }
- mesh.count=n;mesh.instanceMatrix.needsUpdate=!!n
+ if(nearby.length>capacity)nearby.sort(closest)
+ mesh.count=Math.min(nearby.length,capacity)
+ for(let i=0;i<mesh.count;i++)mesh.setMatrixAt(i,nearby[i].m)
+ if(mesh.count)mesh.instanceMatrix.needsUpdate=true
  }
  }
 }

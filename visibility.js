@@ -35,7 +35,7 @@ export function visibility(scene,cam){
  const previous=new Int32Array(src.count).fill(-1)
  let version=-1,colorVersion=-1
  const radius=range==='tree'||range==='leaves'?1.1:.5
- const planes=radius>1?facePlanes(src.geometry):null
+ const planes=radius>1&&src.material.side!==T.DoubleSide?facePlanes(src.geometry):null
  if(planes)src.geometry.setIndex(new T.BufferAttribute(new Uint16Array(planes.length*3),1))
  jobs.push(()=>{
  ids.length=0

@@ -9,7 +9,12 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(-800));console.error(errors.at(-1))}})
  const code="import {firstContact} from './comets.js'\n"+fs.readFileSync('game.js','utf8').replace('frame(last)',`
  window.api={city,drive,get kick(){return kick},buildings,get hp(){return hp},abilitiesFX,energy,trails,get slow(){return dodgeTime},frames(n){while(n--){body.position.y=0;tick(simulationDelta(1/60))}},firstContact,hitEnemy,flyEnemy,fleetFX,get kills(){return kills},scene,ports,axes:()=>[ax,ay],pointers,grab,pitch:()=>pitch,sky,pad,shots,hostile,missiles,body,yaw:()=>yaw,boots,pilot,pos,orbit,cam,hero,feet,setCruise,release,reset,ops,foes,
- stick(x,y){drag=77;jx=x;jy=y},
+ steering:()=>drag!=null,stick(x,y){
+ const pad=document.getElementById('pad'),rect=pad.getBoundingClientRect()
+ pad.dispatchEvent(new PointerEvent(drag===77?'pointermove':'pointerdown',{
+ pointerId:77,pointerType:'touch',buttons:1,bubbles:true,cancelable:true,
+ clientX:rect.left+rect.width/2+31*x,clientY:rect.top+rect.height/2-31*y}))
+ },
  step(n){while(n--){body.position.y=0;tick(1/60)}},
  paint(){showFire(fx);traffic(time,pos);renderFlight(scene,cam,speed,abilitiesFX)}}
  `)
@@ -148,7 +153,7 @@ const fs=require('fs'),esbuild=require('esbuild'),assert=require('node:assert/st
  assert.ok(await p.evaluate(()=>api.sky.locks.length>1&&api.yaw()<-.025))
  await p.evaluate(()=>document.getElementById("hit").dispatchEvent(new PointerEvent("pointerup",{pointerId:api.pointers.get("hit"),pointerType:"touch"})))
  await step(3)
- assert.ok(await p.evaluate(()=>api.sky.ammo<5&&api.pointers.has("pad")&&api.yaw()<-.03),'Second finger release')
+ assert.ok(await p.evaluate(()=>api.sky.ammo<5&&api.steering()&&api.yaw()<-.03),'Second finger release')
  await touch('touchEnd',[])
  await p.evaluate(()=>{
  const {reset,step,sky,foes,pos}=api

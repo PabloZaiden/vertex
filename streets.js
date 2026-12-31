@@ -139,7 +139,7 @@ export function streets(scene,texture,asphalt,heights,cam){
  cars.push({x:44*lane+sign*3.46,z:609+44*block+14+k*6,sign,speed:0,color:new T.Color(paints[Math.floor(rnd()*paints.length)])})
  }
  }
- const make=(geo,mat)=>{const mesh=new T.InstancedMesh(geo,mat,110);mesh.frustumCulled=false;scene.add(mesh);return mesh}
+ const make=(geo,mat)=>{const mesh=new T.InstancedMesh(geo,mat,110);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;scene.add(mesh);return mesh}
  const paint=make(paintGeometry,new T.MeshPhysicalMaterial({vertexColors:true,roughness:.29,metalness:.56,clearcoat:.73,clearcoatRoughness:.19}))
  const trim=make(trimGeometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.28}))
  const pilotPosition=new T.Vector3()
@@ -167,7 +167,7 @@ export function streets(scene,texture,asphalt,heights,cam){
  const fast=make(new T.BoxGeometry(1.75,1.2,4.25),new T.MeshLambertMaterial())
  // Allocate both color attributes before compilation, even when every
  // detailed car is outside the initial camera frustum.
- for(const mesh of [paint,fast])mesh.setColorAt(0,new T.Color())
+ for(const mesh of [paint,fast]){mesh.setColorAt(0,new T.Color());mesh.instanceColor.setUsage(T.DynamicDrawUsage)}
  const shadowSurface=texture(64,c=>{
  const glow=c.createRadialGradient(32,32,0,32,32,32)
  glow.addColorStop(0,'#000000ed');glow.addColorStop(.6,'#000000ad');glow.addColorStop(1,'#00000000')

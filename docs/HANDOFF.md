@@ -1,5 +1,13 @@
 # Continuidad de Vertex
 
+## 2026-12-31 · Entornos de campaña y Skybreak
+
+[Comparador de Skybreak](skybreak/index.html) con seis cámaras idénticas sobre 2bc080c y la versión actual. Usar node tools/whiteout-review.cjs --sky para reproducirlas. Los conjuntos de detalle ahora actualizan sus matrices dinámicas y priorizan piezas cercanas al llenar el cupo. Se ven escaleras, azoteas, balcones, marquesinas y entradas. Las copas del parque usan ramas con hojas y hay senderos, bancos y luminarias. La prueba de vuelo usa eventos de puntero para que el joystick adquiera y suelte el contacto real de prueba.
+
+Black Tide incorpora pasarelas y balizas en el puente. Whiteout separa la espuma de cada pilote y añade compresores. Redline tiene intercambiadores y rejillas incandescentes. Aftershock incorpora esmalte envejecido, manifolds, equipos de cubierta y bobinas de intensidad más estable. Los cuatro sectores comparten desgaste, fracturas y sombras de relieve orientadas según el sol local. La caché de terreno pasa a v3.
+
+Pasaron build, gpu/prepare.test.cjs, display.test.cjs, touchStick.test.cjs, skybreak.test.cjs, campaignBalance.test.cjs y campaign.test.cjs para las cuatro misiones con daño inyectado. En Chromium WebGPU las 40 muestras de las cinco escenas registraron cero pipelines, texturas o buffers nuevos. Se cargaron por HTTP las 30 vistas de los comparadores. Las mediciones cubren esas cámaras y la revisión visual sigue siendo subjetiva. No se midió rendimiento en equipos físicos. Para futuras revisiones conservar estas capturas como referencia y comparar en los mismos encuadres antes de sustituirlas.
+
 ## 2026-12-31 · Revisión visual en vuelo
 
 [Meridian](meridian/index.html) incluye el render anterior, el nuevo y el concepto. Aftershock tiene subestaciones con bobinas independientes, pasarelas, cableado, escaleras, radares y turbinas con balizas. El sol de la escena y del agua comparte dirección. El encuadre de cubierta se prepara antes de entregar el control porque la pasada a 22 m llegó a pedir seis buffers adicionales. [Whiteout](whiteout/index.html) suma bandejas de cables y luces bajo la antena. [Redline](redline/index.html) suma rejillas, conducciones y bridas en los extremos del circuito. [Black Tide](tide/index.html) cambia la luz, los reflejos, el balizamiento del puente y las terrazas.

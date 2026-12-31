@@ -97,11 +97,19 @@ function mapped(mat,u,kind){
  .add(vec3(3.3,1.02,.15).mul(core)).add(vec3(.35,.029,.003).mul(embers))
  mat.colorNode=mat.colorNode.mul(1.48).add(vec3(.16,.039,.011).mul(ridge))
  }
+ // Slanted bedding breaks up large rock faces. Fade mineral seams with
+ // projected footprint before they become narrower than a pixel.
+ const bed=vec2(p.x.add(p.z.mul(.61)),p.y.add(p.x.mul(.23)).sub(p.z.mul(.16)))
+ const strat=texture(tex,bed.mul(vec2(.021,.16)).add(stones.r.mul(.064))).r
+ const fold=abs(strat.sub(.39).add(ledge.sub(.45).mul(.26)))
+ const band=smoothstep(.018,.095,fold).oneMinus().mul(smoothstep(.28,2.5,max(dFdx(p).length(),dFdy(p).length())).oneMinus())
+ const cleavage=band.mul(smoothstep(.31,.73,stones.g)).mul(axis.y.abs().oneMinus())
+ mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.41,.44,.49),cleavage)).mul(strat.mul(.51).add(.77))
  const grit=sample(tex,.54)
  const close=smoothstep(18,118,cameraPosition.sub(p).length()).oneMinus()
  const fissure=smoothstep(.12,.47,grit.g.add(ledge.mul(.31)))
  mat.colorNode=mat.colorNode.mul(mix(1,fissure.mul(.44).add(.67),close))
- relief(mat,stones.g.add(ledge.mul(.36)).add(grit.g.mul(close).mul(.16)),.21)
+ relief(mat,stones.g.add(ledge.mul(.36)).sub(cleavage.mul(.32)).add(grit.g.mul(close).mul(.16)),.21)
  return mat
  }
  const plate=sample(u.plates.value,1.08),scan=sample(u.weather.value,1.08*.77)
@@ -206,11 +214,38 @@ function mapped(mat,u,kind){
  mat.roughnessNode=mix(.53,.19,puddle)
  mat.metalnessNode=puddle.mul(.29)
  }
- relief(mat,pit,road?.009:.004)
+ // Runoff under seams, exposed aggregate and flecks of worn primer.
+ const near=smoothstep(30,196,cameraPosition.sub(positionWorld).length()).oneMinus()
+ const grit=tile(wall.mul(1.87),0,.5).g
+ const flake=smoothstep(.59,.76,grit.add(pit.sub(.5).mul(.51))).mul(near)
+ const groove=abs(fract(wall.y.mul(.333).add(.04)).sub(.5))
+ const streak=tile(wall.mul(vec2(.37,.029)),0,.5).b
+ const soot=smoothstep(.45,.72,streak).mul(n.y.oneMinus()).mul(smoothstep(.02,.28,groove).oneMinus()).mul(near)
+ mat.colorNode=mat.colorNode.mul(soot.mul(.38).oneMinus()).mul(mix(1,grit.mul(.78).add(.62),near))
+ if(kind==='metal'||kind==='hull'){
+ mat.colorNode=mix(mat.colorNode,vec3(.31,.245,.18),flake.mul(.29))
+ mat.metalnessNode=mix(.29,.76,flake)
+ }
+ mat.roughnessNode=clamp(mat.roughnessNode.add(soot.mul(.18)).sub(flake.mul(.16)),.16,.98)
+ relief(mat,pit.add(grit.mul(near).mul(.22)).sub(soot.mul(.2)),road?.009:stone?.011:.005)
  return mat
 }
 export function shade(m,ocean,r,ultra){
  // Local coordinates keep the grain anchored to folding fins and tendons.
+ if(m.name==='Marine enamel'){
+ const mat=r.library.fromMaterial(m),p=positionWorld
+ const panel=vec2(p.x.add(p.z.mul(.83)),p.y)
+ const salt=noise(panel.mul(vec2(1.27,.17)))
+ const dust=noise(panel.mul(.16))
+ const foot=smoothstep(12,28,p.y).oneMinus()
+ const streak=smoothstep(.42,.9,salt).mul(dust).mul(foot.mul(.51).add(.32))
+ const seam=abs(fract(p.y.div(9)).sub(.5))
+ const collar=smoothstep(.002,.009,seam).oneMinus().mul(smoothstep(20,26,p.y)).mul(smoothstep(60,175,cameraPosition.sub(p).length()).oneMinus())
+ mat.colorNode=materialColor.rgb.mul(mix(vec3(1),vec3(.53,.34,.21),streak)).mul(collar.mul(.46).oneMinus())
+ mat.roughnessNode=streak.mul(.5).add(.32)
+ relief(mat,salt.sub(collar),.007)
+ return mat
+ }
  if(m.name==='Glacial ice'){
  const mat=r.library.fromMaterial(m),p=positionWorld
  const bend=noise(p.xz.mul(.018))
@@ -249,7 +284,13 @@ export function shade(m,ocean,r,ultra){
  mat.emissiveNode=mat.colorNode.mul(.14)
  }
  mat.roughnessNode=mix(.25,.91,dry)
- relief(mat,seams,.071)
+ const side=vec2(p.z.add(p.x.mul(.77)),p.y.add(p.z.mul(.15)).sub(p.x.mul(.22)))
+ const chips=texture(m.map,side.mul(vec2(.41,1.23))).g
+ const cracks=smoothstep(.025,.105,abs(chips.add(seams.mul(.29)).sub(.51))).oneMinus()
+ const chipsNear=smoothstep(35,195,cameraPosition.sub(p).length()).oneMinus()
+ const chipsAO=cracks.mul(chipsNear).mul(smoothstep(.18,.52,seams))
+ mat.colorNode=mat.colorNode.mul(chipsAO.mul(.53).oneMinus()).mul(chips.mul(.84).add(.64))
+ relief(mat,seams.add(chips.mul(.38)).sub(chipsAO.mul(.18)),.104)
  return mat
  }
  if(m.name==='Brood skin'){
@@ -350,8 +391,27 @@ function citySurface(mat,u){
  const h=texture((u.cityHeight||u.heights).value,p.xz.add(vec2(.29,-1).mul(t)).mul(vec2(1,.8)).div(1024).add(.5)).r.mul(255)
  cover=max(cover,smoothstep(0,4,h.sub(p.y).sub(t*.2)))
  }
- const grain=road?texture(mat.bumpMap).r:texture(u.cement.value,p.xz.mul(.18)).r
- if(road)mat.roughnessNode=clamp(grain.mul(.72).add(.23),.28,.87)
+ const face=abs(normalWorld)
+ const wall=face.y.greaterThan(.64).select(p.xz,vec2(face.x.greaterThan(face.z).select(p.z,p.x),p.y))
+ const grain=road?texture(mat.bumpMap).r:texture(u.cement.value,wall.mul(.18)).r
+
  mat.colorNode=materialColor.rgb.mul(clamp(grain.mul(road?3:2.55),.42,1.68)).mul(mix(vec3(1),vec3(.39,.49,.64),cover))
+ if(road){
+ // Rainwater collects in depressions along the gutters. Keep the
+ // crosswalks and stripes embedded in the same wet pavement.
+ const block=abs(fract(p.xz.div(44).add(.5)).sub(.5)).mul(44)
+ const edge=min(block.x,block.y)
+ const pools=noise(p.xz.mul(.68)).mul(.46).add(grain.mul(.53)).add(noise(p.xz.mul(2.51)).mul(.23)).add(smoothstep(2.8,4.2,edge).mul(.17))
+ const wet=smoothstep(.39,.92,pools)
+ mat.colorNode=mat.colorNode.mul(mix(vec3(1),vec3(.47,.55,.62),wet))
+ mat.roughnessNode=mix(clamp(grain.mul(.73).add(.38),.38,.89),.32,wet)
+ mat.metalnessNode=mix(.12,.34,wet)
+ }else{
+ const streak=texture(u.cement.value,wall.mul(vec2(.34,.027))).r
+ const foot=smoothstep(.22,1.6,p.y.add(grain.mul(.32)))
+ mat.colorNode=mat.colorNode.mul(mix(vec3(.4,.43,.48),vec3(1),foot)).mul(streak.mul(.84).add(.7))
+ mat.roughnessNode=clamp(materialRoughness.add(grain.mul(.24)).sub(streak.mul(.31)),.23,.96)
+ relief(mat,grain.add(streak.mul(.29)),.012)
+ }
  return mat
 }

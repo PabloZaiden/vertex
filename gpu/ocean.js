@@ -76,13 +76,16 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
  let breaker=beach+large.x*5.+swell.y*4.+wave.z;
  let curl=sin(breaker*.82+t*1.95);
  wash+=(1.-smoothstep(.4,12.,breaker))*(.32+.36*curl+.44*(1.-smoothstep(0.,3.,breaker)))*clamp(.63+fine.x*3.+chop.y,0.,1.6);
- let contact=mix(.43,1.,smoothstep(0.,6.,wall));
+ let contact=mix(.43,1.,smoothstep(0.,6.,beach));
+ let lip=1.-smoothstep(.2,4.8,beach+1.7*chop.y+fine.x);
+ wash+=lip*(.48+.23*sin(2.1*t+large.x*6.+swell.y*3.));
  // Turquoise light through thin water and refracted caustics in the shoals.
  let ripple=textureSample(wind,wS,(p.xz+large*.81)*.21-t*vec2f(.018,.027)).rg-.5;
  let shoal=depth.r*(1.-smoothstep(18.,88.,beach));
  let caustic=1.-smoothstep(.004,.058,abs(ripple.x+fine.y*.57));
  let shafts=shoal*caustic*(1.-smoothstep(22.,127.,d))*max(v.y,0.);
- let shallows=base*(1.+swell.x*.38)+vec3f(.017,.122,.095)*shoal*(.76+large.x)+vec3f(.12,.24,.18)*shafts;
+ let scatter=${sector==='ice'?'vec3f(.71,1.18,1.51)':sector==='fire'?'vec3f(1.24,.59,.52)':sector==='storm'?'vec3f(.77,1.04,1.08)':'vec3f(.85,.93,1.)'};
+ let shallows=scatter*base*(1.+swell.x*.38)+vec3f(.017,.122,.095)*shoal*(.76+large.x)+vec3f(.12,.24,.18)*shafts;
 
  let shock=distance(p.xz,impact.xy)-impact.z*16.+large.y*6.;
  wash+=impact.w*(1.-smoothstep(.2,4.,abs(shock)))*(1.-smoothstep(.3,3.6,impact.z));
@@ -110,7 +113,8 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
  `:''}
  let cover=clamp(froth+(wash+.23*ebb)*(.44+a.x+fine.y)*bubbles,0.,1.);
  let fog=smoothstep(350.,3600.,d);
- return vec4f(mix(mix(c,mix(vec3f(.33,.54,.56),vec3f(.88,.91,.87),smoothstep(.03,.74,cover))*shade,cover),vec3f(.32,.393,.44),fog),1.-f*(1.-cover)*(1.-fog));
+ let foamLight=${sector==='fire'?'vec3f(1.,.66,.49)':sector==='ice'?'vec3f(.82,.94,1.)':'vec3f(1.,.96,.89)'};
+ return vec4f(mix(mix(c,mix(vec3f(.33,.54,.56),vec3f(.88,.91,.87),smoothstep(.03,.74,cover))*shade*foamLight,cover),vec3f(.32,.393,.44),fog),1.-f*(1.-cover)*(1.-fog));
 }`)
 
 export function oceanPass(screen){

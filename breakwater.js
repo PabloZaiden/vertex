@@ -111,16 +111,22 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  city=sector!=='bay'?installations(land,finishes,rand,kit):waterfront(land,kit,rand,finishes,detail)
  // Bake contact foam into the existing distance field. The ocean shader
  // animates the lip, with no per-pile work during flight.
- if(sector==='storm'){
+ if(sector!=='bay'){
  const {data,width,height}=sea.screen.coast.image
- for(const o of city.solid){
- if(o.base>=0)continue
- const radius=o.w===10?8:o.w/2
+ for(const o of sector==='ice'?city.pilings:city.solid){
+ if(!(o.base<0))continue
+ const radius=sector==='fire'&&o.w===85?48:o.w===10?6:o.w/2
+ const reach=Math.ceil((Math.max(radius,o.d/2)+24)/4)
  const cx=(o.x+1024)/4-.5,cz=(o.z+1856)/4-.5
- for(let j=Math.floor(cz)-6;j<=cz+6;j++)for(let i=Math.floor(cx)-6;i<=cx+6;i++){
+ for(let j=Math.floor(cz)-reach;j<=cz+reach;j++)for(let i=Math.floor(cx)-reach;i<=cx+reach;i++){
  if(i<0||j<0||i>=width||j>=height)continue
  const k=2*(j*width+i)
- data[k+1]=Math.min(data[k+1],Math.max(1,Math.round(16*Math.hypot(i-cx,j-cz)-4*radius)))
+ const dx=Math.abs(i-cx)*4,dz=Math.abs(j-cz)*4
+ const edge=Math.hypot(dx,dz)-radius
+ // Water continues below open decks. Only the perimeter breaks waves.
+ const dist=sector==='ice'?Math.max(0,edge)*2.6:sector==='fire'&&radius>40?Math.max(0,edge):Math.abs(edge)
+ const blend=1-clamp((dist-13)/10,0,1)
+ data[k+1]=Math.round(T.MathUtils.lerp(data[k+1],Math.min(data[k+1],Math.max(1,4*dist)),blend))
  }
  }
  }

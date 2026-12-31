@@ -38,7 +38,12 @@ export function meridian({scene,solid,sites,put,strut,ring,rig,release,finish}){
  for(let j=0;j<4;j++){
  const a=j*Math.PI/2+.39,q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-a)
  const part=(r,y,d,w,h,l,mat,color)=>put('block',mat,color,x+r*Math.cos(a)-d*Math.sin(a),y,z+r*Math.sin(a)+d*Math.cos(a),w,h,l,q)
- part(39,12.8,0,6,5.6,7,'service',0xd18b42)
+ part(39,12.8,0,6,5.6,7,'paint',0xe09c32)
+ for(const side of [-1,1]){
+ part(39,12.78,side*3.54,5.6,4.7,.14,'metal',gun)
+ for(let i=0;i<8;i++)part(39,11.2+i*.42,side*3.65,4.62,.18,.22,'paint',iron)
+ }
+ for(const h of [10.3,15.27])part(39,h,0,6.2,.27,7.3,'paint',gun)
  part(39,15.7,0,6.6,.42,7.6,'paving',white)
  part(39,16.6,0,3,1.4,4,'metal',0x81929c)
  for(const d of [-2,0,2]){
@@ -66,7 +71,7 @@ export function meridian({scene,solid,sites,put,strut,ring,rig,release,finish}){
  for(const y of [10.87,11.62])strut(at(46.5,y),at(46.5,y,a+Math.PI/32),.13,gold)
  put('block','paint',gold,...at(37,10.04),.18,.06,3.7,q)
  if(j%4===0){
- put('block','service',j%12?gun:gold,...at(43,11.46),3.1,2.9,4.25,q)
+ put('block','paint',j%12?gun:gold,...at(43,11.46),3.1,2.9,4.25,q)
  put('block','metal',white,...at(43,13),3.25,.24,4.48,q)
  for(const h of [11,11.4,11.8,12.2])put('block','metal',iron,...at(44.62,h),.29,.16,3,q)
  }else if(j%4===2){
@@ -100,6 +105,23 @@ export function meridian({scene,solid,sites,put,strut,ring,rig,release,finish}){
  if(k%2===1)pipe(stud(13),stud(31),.46)
  put('column','paint',gold,...stud(33.15),.39,.36,.39)
  }
+ // Ribbed breaker cabinets, return lines and a raised valve manifold.
+ const yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-theta)
+ const panel=(r,h,d,w,b,l,c,m='paint')=>put('block',m,c,...p(r,h,d),w,b,l,yaw)
+ panel(9,10.27,0,4.7,.53,7.1,iron,'metal')
+ panel(9,12.06,-1.27,3.6,3.2,3.84,i%3?gun:gold)
+ panel(10.85,12.12,-1.27,.18,2.49,3.1,iron)
+ for(let k=0;k<8;k++)panel(11,11.19+k*.25,-1.27,.17,.073,2.76,gun)
+ panel(10.98,13.34,-1.27,.11,.14,1.7,white,'lamp')
+ for(const side of [-1,1]){
+ const d=side*3.45
+ strut(p(4.1,26,d*.53),p(5.84,24.8,d),.56,brass)
+ strut(p(5.84,24.8,d),p(5.84,12.4,d),.56,brass)
+ for(const y of [13,16,21,24])put('column','metal',gun,...p(5.84,y,d),.91,.44,.91)
+ pipe(p(5.84,12.4,d),p(8,11,d),.52)
+ }
+ put('column','paint',gold,...p(9,11.56,1.92),1.53,2.45,1.53)
+ for(const h of [10.4,12.45,12.83])ring(...p(9,h,1.92),.79,iron)
  // Twin bus lines fold back to the central transformer.
  for(const d of [-1,1]){
  const h=36+i%3*1.3
