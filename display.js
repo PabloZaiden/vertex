@@ -1,21 +1,4 @@
 export function display(app,notify){
- const stop=e=>{if(e.cancelable)e.preventDefault()}
- const options={passive:false,capture:true}
- // Safari can deliver gesture events in addition to individual touch pointers.
- for(const name of ['gesturestart','gesturechange','gestureend','dblclick','contextmenu'])
-  app.addEventListener(name,stop,options)
- app.addEventListener('touchmove',e=>{
-  if(e.touches.length>1||e.scale!=null&&e.scale!==1)stop(e)
- },options)
- app.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)stop(e)},options)
- let lastTap=-Infinity
- app.addEventListener('touchend',e=>{
-  const now=performance.now()
-  // The flight controls use pointer events. Preserve normal activation of
-  // settings, permission prompts and menu buttons.
-  if(e.target.closest('#hud')&&!e.target.closest('header,#stance,#cycle,#grab,#scan,#objective')&&now-lastTap<350)stop(e)
-  lastTap=now
- },options)
  const buttons=app.querySelectorAll('[data-full]')
  const current=()=>document.fullscreenElement||document.webkitFullscreenElement
  function sync(){

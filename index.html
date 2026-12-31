@@ -179,7 +179,7 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 @media(max-width:800px){#app #comms{bottom:5%;width:35%}}
 @media(max-width:580px){#app #comms{bottom:auto;top:29%;width:64%}#app #raidOrders{max-width:84vw;white-space:normal;text-align:center}}
 #options{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:7px 0;font:600 12px system-ui;color:#d7eaf4}
-#options select{color:#99f5ff;background:#0b2135;border:1px solid #648898;border-radius:5px;padding:5px}
+#options select{font-size:16px;touch-action:none;color:#99f5ff;background:#0b2135;border:1px solid #648898;border-radius:5px;padding:5px}
 #options label{display:flex;align-items:center;gap:5px}
 #medals{font:700 10px monospace;color:#ffce8b;letter-spacing:.08em}
 #app #menu #playType #fullGame{grid-column:1/-1;min-height:32px;display:flex;justify-content:space-between;align-items:center}
@@ -204,6 +204,42 @@ html,body,main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adju
 </details>
 <p id="tip">Drag to look · Steer with the left stick or tilt.</p></section>
 </main>
+<script>
+// Install before fetching the package. Safari may target the canvas, a
+// document margin or a transient overlay instead of the flight HUD.
+;(()=>{
+ const capture={capture:true,passive:false}
+ const cancel=e=>{if(e.cancelable)e.preventDefault()}
+ for(const type of ['gesturestart','gesturechange','gestureend','dblclick','contextmenu'])
+ window.addEventListener(type,cancel,capture)
+ window.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture)
+ let last=-Infinity,x=0,y=0,moved=false
+ window.addEventListener('touchstart',e=>{
+ const t=e.touches[0]
+ x=t.clientX;y=t.clientY;moved=e.touches.length>1
+ },{capture:true,passive:true})
+ window.addEventListener('touchmove',e=>{
+ if(e.touches.length>1||e.scale!=null&&e.scale!==1){moved=true;cancel(e);return}
+ const t=e.touches[0]
+ if(t&&Math.hypot(t.clientX-x,t.clientY-y)>10)moved=true
+ },capture)
+ window.addEventListener('touchend',e=>{
+ const now=performance.now(),rapid=now-last<450
+ last=now
+ if(!rapid||!e.cancelable)return
+ const action=e.target.closest?.('button,input,label,summary,a,select')
+ // Native pickers and sliders handle their own touches under touch-action:none.
+ if(action?.matches('select,input[type=range]'))return
+ cancel(e)
+ // A cancelled touchend suppresses Safari's compatibility click. Preserve
+ // the second activation only for controls that need a click.
+ if(action&&!action.onpointerdown&&!moved&&e.changedTouches.length){
+ const t=e.changedTouches[0]
+ if(action.contains(document.elementFromPoint(t.clientX,t.clientY)))action.click()
+ }
+ },capture)
+})()
+</script>
 <script>// HTTP uses independently compressed, content-addressed sections. File previews
 // retain a standalone script because browsers restrict local fetch requests.
 async function boot(name,parts,block,size){
@@ -267,4 +303,4 @@ async function boot(name,parts,block,size){
  }catch(e){console.error(e);failed(e.message)}
 }
 
-boot("vertex-gpu.bundle.js",["aa2c82f7cfd04b86f44896e301643dbd525198494091a2315245161e158e0a48","45a1a3116c94286b93991ad8592259f55050b51f13c2eff16d79d0cea5db7218","13d87b7571cc3bceb76b6e244ffa7e958e891a54225161b6e5d0250729ce5625","1f1a8f501c23246b500a1cc9f4787b1ed6829710fe8df3bf903e63d42ac50396","4b5404976bb61420c0ae4ba9f4cf35d52b831e363831ac14ad092221d7f51eb7","197fd093417d5835395e8066f731518360082af3752191a178f1db990333bffd","4ce10dc9277ada01542da6b8a4afe629980cf07e07c2e4deee6ee1066a1b07fb","25da076c5449831c21e727109678d53b42694da64dcd0eb04ac70836efed0de5","ddba80efe558cd7b0eb1b14d1b7d017eaf09020e65e4243a46e75dcb8851ee27","391a14d93bd8965ae1a3d189a4fdb1de61712eb08f9bbe2e4fa6d2cffbb75966","f798b09c5f42248bf5c8b230dbb4b26333c1b2b299980f788862444b95e36b99","39ff4db65b188d4c5eed82227f8f6c381b5112f658c9da02ea293690a79933da","e7ef3403153cecd26493d01a5a523c71caa4d5db8f29a8aa12ec4b58ca78d109","002f48f477b90be4675133e51ddc5606f02093dfbf69f70cbdef8d7f61356b97","25a054eeda8ad6db5125474b98c33fbcbdedff06b03065cfb47147714b286a7f"],2097152,31388462)</script></html>
+boot("vertex-gpu.bundle.js",["aa2c82f7cfd04b86f44896e301643dbd525198494091a2315245161e158e0a48","45a1a3116c94286b93991ad8592259f55050b51f13c2eff16d79d0cea5db7218","13d87b7571cc3bceb76b6e244ffa7e958e891a54225161b6e5d0250729ce5625","70cdf02949d6bf20a9e6df226e945565c4a13205d85b71a06f52ddbb30dfd3d8","7aeba52cf2d9cea018be004df91f6479ba44a045f736269cc64679fd09cf3783","ffe7f1919ef49eda7f7066f83dab81459fd6c3e2ae5ed10072a053f3582b18d0","1548255213fa1212d81f4fb153a3daab09e304c4e2b4c0ff3f550ce2f259ee75","5c94ee88f2460ab6ce6650d2de6b32fb32bc9d68cb507a0664edab2d8cfd0fc4","adf833e2a9cfd24552f0aa521def3db314f7fa9a4a2fd320b24a9cf99e74d9c6","739f208933c9dee974a81b0e64774c20cc53484e874eae8ba885230e65085e3a","dfd0557d20886efb533b96e5d2272280a276ea376cf7f5d6fa368f3ffac344af","fb185093b35c9bddaefa9c0f271b3904d0be442c2e09e0168840b27630144ddb","0bf16b6284879eb9393dd22288f74ae02667ec7390291e8e5318469ccb384fad","121dd5314c7fecba7db8e938b699ce66b9461490795bbea4faa7e1449bdc9494","5abc6b1a57e4620997ff46ab230111bae6de9fb7563f4ad705523e16b9521e39"],2097152,31387941)</script></html>

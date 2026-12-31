@@ -1,5 +1,9 @@
 # Continuidad de Vertex
 
+## 2026-12-31 · Zoom táctil
+
+La protección empieza en shell.html antes de descargar el paquete y cubre también overlays, menú y márgenes. display.test.cjs pasó con gestos simulados, pantalla completa, guía y controles. Falta validar Safari físico. Sigue la recuperación del joystick.
+
 ## 2026-12-31 · Aftershock y preparación de la campaña
 
 Se puede jugar [Aftershock](http://localhost:8080/?explore=bay&sector=storm&launch=1) después de Redline o desde el menú. El estrecho de Meridian tiene turbinas animadas, espuma de contacto, tres subestaciones y un enfrentamiento con Warden. Hay que eliminar a ambos Echo antes de dañarlo. En Whiteout, volar bajo durante el barrido de Boreal abre una ventana de ataque. El reloj usa segundos y la dificultad queda vinculada al intento. Iron se habilita con una misión superada y Blitz con tres distintas.

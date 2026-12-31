@@ -20,6 +20,9 @@ const js=require('esbuild').buildSync({stdin:{contents:`import {padGuide} from '
  }
  el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true}))
  if(el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true})))throw Error('Double tap')
+ for(const node of [document.body,document.querySelector('#menu'),document.querySelector('#pause'),document.querySelector('#cycle')]){
+ if(node.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true})))throw Error('Zoom guard '+node.id)
+ }
  const pinch=new Event('touchmove',{bubbles:true,cancelable:true})
  Object.assign(pinch,{touches:[{},{}],scale:1.3})
  if(el.dispatchEvent(pinch))throw Error('Pinch')
