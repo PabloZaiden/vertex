@@ -1,5 +1,9 @@
 # Continuidad de Vertex
 
+## 2026-12-31 · Joystick táctil
+
+touchStick.js permite retomar el control con un toque nuevo, incluso tras perder la captura. El fin de contacto se escucha en la ventana. Pasó touchStick.test.cjs con dos contactos CDP, cancelación, captura fallida y eventos tardíos. Pendiente revisar el acabado frente al arte.
+
 ## 2026-12-31 · Zoom táctil
 
 La protección empieza en shell.html antes de descargar el paquete y cubre también overlays, menú y márgenes. display.test.cjs pasó con gestos simulados, pantalla completa, guía y controles. Falta validar Safari físico. Sigue la recuperación del joystick.

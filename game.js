@@ -564,14 +564,23 @@ function read(){
  const values=controls(sample,base,range,$('swap').checked,$('invX').checked,$('invY').checked)
  ax=values[0];ay=values[1]
 }
+import {touchStick} from './touchStick.js'
+const resetStick=touchStick($('pad'),$('stick'),(id,x,y)=>{
+ drag=id;jx=x;jy=y
+},()=>{
+ if(tilt&&cruise>0){
+ tiltPitch=pitch;base=sample;ax=ay=0
+ }
+ drag=null;jx=jy=driveX=driveY=0
+})
 const pointers=new Map()
 function release(){
- pointers.clear();abilitiesFX.cancel();drive.cancel()
+ resetStick();pointers.clear();abilitiesFX.cancel();drive.cancel()
  sky.cancel()
  pad.clear()
  gripControl.cancel()
  orbit.release()
- keys={};drag=null;jx=jy=driveX=driveY=0;$('stick').style.transform=''
+ keys={};driveX=driveY=0
 }
 let raw,rotationTimer
 function recenter(){
@@ -666,7 +675,7 @@ function pause(){
 $('pause').onclick=pause
 document.onvisibilitychange=()=>{if(document.hidden)pause()}
 // A second finger can operate any other control without stealing the first.
-for(const id of ['fire','hit','pad','throttle']){
+for(const id of ['fire','hit','throttle']){
  const el=$(id)
  el.onpointerdown=e=>{
  if(e.button!==0||pointers.has(id)||id==='throttle'&&e.pointerType!=='touch')return
@@ -676,7 +685,6 @@ for(const id of ['fire','hit','pad','throttle']){
  keys[id]=true
  if(id==='fire')keys.trigger=true
  if(id==='hit')keys.launch=true
- if(id==='pad')drag=e.pointerId
  el.onpointermove(e)
  }
  el.onpointermove=e=>{
@@ -686,23 +694,10 @@ for(const id of ['fire','hit','pad','throttle']){
  const fraction=clamp((rect.bottom-e.clientY-19)/(rect.height-38),0,1)
  setCruise(Math.round((Number(el.min)+fraction*(el.max-el.min))/5)*5)
  }
- if(id!=='pad')return
- const b=el.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.max(31,Math.hypot(x,y))
- jx=x/l;jy=-y/l;$('stick').style.transform='translate('+jx*31+'px,'+-jy*31+'px)'
  }
  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
  if(pointers.get(id)!==e.pointerId)return
  pointers.delete(id);keys[id]=false
- if(id==='pad'){
- // The stick steers relative to the current nose. Resume motion input
- // around that same attitude and the phone's current orientation.
- if(tilt&&cruise>0){
- tiltPitch=pitch
- base=sample
- ax=ay=0
- }
- drag=null;jx=jy=driveX=driveY=0;$('stick').style.transform=''
- }
  if(id==='hit'&&e.type!=='pointerup'){keys.launch=false;sky.cancel()}
  }
 }
