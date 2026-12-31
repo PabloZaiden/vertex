@@ -1,3 +1,5 @@
+import {music,preloadScore} from './score.js'
+import {difficulty} from './career.js'
 import {campaign} from './campaign.js'
 import {sector,route} from './sectors.js'
 import {textureBudget} from './gpu/textureBudget.js'
@@ -507,6 +509,7 @@ $('setSpeed').onpointerdown=e=>{
 }
 throttle.oninput=()=>{setCruise(throttle.value)}
 function reset(){
+ challenge=threat.value
  campaignUI.reset()
  throttle.max=270;setCruise(50)
  gyroHeld=false;tiltPitch=null;footCam=precision=shoulder=0;pos.set(0,78,145);yaw=pitch=kills=time=damage=0;speed=13;hp=100
@@ -543,7 +546,7 @@ let gyroHeld=false,tiltPitch=null,sample,angle,lastReading=0,driveX=0,driveY=0,s
 import {turbine} from './turbine.js'
 let engine
 function audioStart(){
- try{sound??=new AudioContext();sound.resume();engine??=turbine(sound,sector);campaignUI.prepare()}catch{}
+ try{sound??=new AudioContext();sound.resume();engine??=turbine(sound,sector);soundtrack.attach(sound);campaignUI.prepare()}catch{}
 }
 function cue(name,side){
  if(name==='cannon'||name==='salvo'||name==='warp'||name==='ignite')squad.hear(pos)
@@ -629,6 +632,7 @@ function fly(sensor){
 async function start(sensor){
  if(!ops.applyFlightMode())return
  audioStart()
+ if(!time&&!bay.phase)challenge=threat.value
  if(hp<=0||bay.active&&bay.phase===4)reset()
 
  if(sensor)try{
@@ -1003,6 +1007,11 @@ import {hitFeedback} from './hitFeedback.js'
 const feedback=hitFeedback($('hud'))
 function hitEnemy(f,amount,close=false,special=false,contact=null){
  if(f.h<=0)return
+ if(f.warden&&foes.some(other=>other.echo&&other.h>0)){
+ if($('comms').hidden)message('WARDEN  /  BREAK THE ECHOES')
+ return
+ }
+ if(challenge==='blitz')amount*=2
  if(f.site)return bay.hit(f.site,f.g.position,amount)
  const vulnerable=f.open>0
  if(close&&vulnerable&&!special){
@@ -1048,7 +1057,7 @@ function hitEnemy(f,amount,close=false,special=false,contact=null){
  combo=chain>0?Math.min(combo+1,5):1;chain=8
  const reward=(100+f.type*100+(close?100:0))*combo
  points+=reward;kills++;energy.reward()
- hp=Math.min(100,hp+(close?10:2))
+ if(challenge!=='iron')hp=Math.min(100,hp+(close?10:2))
 
  streak=1.45
  hudText($('combo'),(close?'FINISHER':'KILL')+'  +'+reward+(combo>1?'   ×'+combo:''))
@@ -1092,7 +1101,7 @@ const pulse=pulseAttack({scene:weapons,pos,cue,blocked,hurt:receiveHit,avoid:()=
 function receiveHit(amount){
  if(drive.running||roll>0||grab.active||damage>0)return
  director.rest(time+1.75)
- hp-=Math.round(amount);damage=.42
+ hp-=Math.round(amount*(challenge==='blitz'?2:challenge==='ace'?1.42:challenge==='cadet'?.58:1));damage=.42
  const impact=new V(0,0,1).applyAxisAngle(new V(0,1,0),yaw)
  const to=pos.clone().addScaledVector(impact,Math.min(7,amount*.36))
  if(!pilot.ground&&!pilot.landing&&!pilot.jump)pos.lerp(to,blocked(pos,to,1.7)*.94)
@@ -1608,7 +1617,7 @@ function tick(dt){
  }
  const boss=foes.find(f=>f.type===3)
  const inBattle=boss&&(boss.active||boss===orbit.target)
- hudHidden($('bossBar'),!!ops.drill||!(inBattle||carrier.active))
+ hudHidden($('bossBar'),!!ops.drill&&!bay.raid||!(inBattle||carrier.active))
  if(carrier.active){
  $('phase').textContent=(sector==='fire'?'CINDER':'VESPER')+'  /  '+carrier.status
  $('bossLife').style.width=100*carrier.health+'%'
@@ -1843,8 +1852,11 @@ const pad=controller({
  trigger(){keys.launch=true},
  speed(delta){setCruise(throttle.valueAsNumber+delta)}
 })
-const campaignUI=campaign({bay,cam,release,audio:()=>sound,mix:()=>engine,score:()=>({points,kills}),finish:pause,retry(record){
+const soundtrack=music(),threat=difficulty()
+let challenge='standard'
+const campaignUI=campaign({bay,cam,release,soundtrack,audio:()=>sound,mix:()=>engine,score:()=>({points,kills,hp,challenge}),finish:pause,retry(record){
  reset()
+ challenge=record.challenge||'standard'
  points=record.points;kills=record.kills
  const [x,z]=route.boss
  if(record.stage===3)pos.set(x,173,z+310)
@@ -1889,6 +1901,7 @@ function frame(now){
  resume=false
  let dt=Math.min(bay.active?.25:.05,Math.max(0,now-last)/1000);last=now
  pad.poll(dt)
+ soundtrack.set(ops.paused?-1:bay.active&&bay.phase===4?3:!playing?-1:bay.active?(bay.phase===3?2:bay.phase?1:0):carrier.active||foes.some(f=>f.type===3)?2:foes.length?1:0)
  if(ops.paused){engine?.update(false,0,0);requestAnimationFrame(frame);return}
  if(playing&&campaignUI.report(filmDelta)){
  engine?.update(false,0,0)
@@ -1944,7 +1957,7 @@ T.DefaultLoadingManager.onLoad=async()=>{
  traffic(0,pos)
  showFire([{g:hero,t:.14,large:true,blue:false}])
  const extras=[...warmModels.filter(m=>!m.parent),...hostile.models,...carrier.prepare(),...burstPool.map(o=>o.g)]
- await Promise.all([sky.load(nativeBay.lowMemory),hardware.load(nativeBay.lowMemory)])
+ await Promise.all([preloadScore(nativeBay.lowMemory),sky.load(nativeBay.lowMemory),hardware.load(nativeBay.lowMemory)])
  await nativeBay.load(bay,cam,hero,scene,renderFlight,extras,weapons)
  warmModels.length=0
  showFire(fx);trails(0,0,cam);seed=initialSeed

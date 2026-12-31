@@ -128,14 +128,19 @@ export function controller(api){
  function menu(dt){
  const area=$('menu')
  if(edge(9)){(document.body.classList.contains('debug')?$('touch'):area.querySelector('#playType [aria-pressed=true]')).click();return}
- const items=[...area.querySelectorAll('button:not(:disabled),input')].filter(el=>el.getClientRects().length&&!el.matches('[data-full],#motion'))
+ const items=[...area.querySelectorAll('button:not(:disabled),input,select')].filter(el=>el.getClientRects().length&&!el.matches('[data-full],#motion'))
  if(!items.length)return
  let i=items.indexOf(document.activeElement)
  if(i<0)i=Math.max(0,items.indexOf($('playType').querySelector('[aria-pressed=true]')))
  const dir=edge(12)||edge(14)?-1:edge(13)||edge(15)?1:0
  const item=items[(i+dir+items.length)%items.length]
  if(item!==document.activeElement)item.focus()
- if(edge(0))item.click()
+ if(edge(0)){
+ if(item.tagName==='SELECT'){
+ do{item.selectedIndex=(item.selectedIndex+1)%item.options.length}while(item.options[item.selectedIndex].disabled)
+ item.dispatchEvent(new Event('change'))
+ }else item.click()
+ }
  }
  return state
 }

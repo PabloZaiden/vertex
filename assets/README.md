@@ -92,3 +92,9 @@ The review script loads the built game, switches aircraft with touch input and s
 
 - Original Vertex industrial assemblies in `redline.glb`, generated from `tools/redline.py` with Blender. The Redline reference in `docs/redline/concept.png` was generated for Vertex with OpenAI ImageGen.
 - `atlas.pcm` contains original English dialogue generated for Vertex with OpenAI Sound, filtered and levelled for radio playback. Signed little-endian 16-bit PCM, 24000 Hz mono, with offsets and lengths in samples in `atlas.json`. The Black Tide supply order uses captions only.
+
+### Aftershock and flight music
+
+The original Meridian Strait reference in `docs/meridian/concept.png` was generated with OpenAI ImageGen for Vertex. The comparison images are Chromium WebGPU captures. The turbines, substations and command crowns are procedural Vertex geometry.
+
+`flight-score.mp3` is an original instrumental score generated for Vertex with OpenAI Sound. The game embeds a 32 kHz stereo MP3 at 112 kb/s. The exploration, encounter and boss sections start at 0, 28 and 56 seconds. The ending starts at 84 seconds. The player decodes once at 24 kHz in Balanced or 16 kHz in Lite, blends loop seams and lowers the level under ATLAS.

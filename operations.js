@@ -46,7 +46,7 @@ export function operations(api){
  free.checked=isFree()
  const bay=data.drill==='bay'
  $('fullGame').setAttribute('aria-pressed',!bay)
- for(const [id,name] of [['explore','bay'],['ice','ice'],['fireSector','fire']])$(id).setAttribute('aria-pressed',bay&&name===sector)
+ for(const [id,name] of [['explore','bay'],['ice','ice'],['fireSector','fire'],['storm','storm']])$(id).setAttribute('aria-pressed',bay&&name===sector)
  $('drills').hidden=bay
  if(bay){
  const empty=emptyBay
@@ -145,6 +145,7 @@ export function operations(api){
  const cityMode=()=>free.checked?'flight':null
  $('explore').onclick=()=>choose('bay','bay')
  $('ice').onclick=()=>choose('bay','ice')
+ $('storm').onclick=()=>choose('bay','storm')
  $('fireSector').onclick=()=>choose('bay','fire')
  $('fullGame').onclick=()=>choose(cityMode())
  // Debug also offers direct launch through the input-device buttons.

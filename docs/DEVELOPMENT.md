@@ -129,3 +129,12 @@ Use `node tools/whiteout-review.cjs --pass`, `node tools/whiteout-review.cjs --f
 ### Radio de campaña
 
 `node radio.test.cjs` reproduce dos órdenes consecutivas de Redline con motor, alertas, disparos y explosiones en un OfflineAudioContext estéreo. La segunda interrumpe deliberadamente la primera. Verifica ambos arranques y el margen de pico. Deja una copia mono de escucha en /tmp/atlas-combat.raw (s16le 16 kHz). Usar `node audio.test.cjs` para la alerta y las pruebas de estrés y `node campaignBalance.test.cjs` para la secuencia de locuciones por sector.
+
+### Aftershock
+
+- `node tools/whiteout-review.cjs --storm --pass` guarda las vistas de Meridian y el paso a 22 m en archivos con prefijo `/tmp/strait-`. La prueba consulta pipelines, texturas y buffers tardíos después de esperar a la GPU.
+- `node campaign.test.cjs storm ice` verifica las escoltas del Guardián y la ventana de ataque de Boreal con daño inyectado. `node campaignLive.test.cjs` verifica el HTML en Lite con tres sectores y preferencias guardadas.
+- `node score.test.cjs` renderiza los cambios de sección y el silencio en los dos perfiles. `node career.test.cjs` comprueba rangos y desbloqueos. `node gpu/diagnostics.test.cjs` verifica la ventana temporal y exportación.
+- `node gpu/memory.test.cjs --balanced --flight` requiere el servidor local en 8080. El contador suma solicitudes a WebGPU. El uso residente del proceso y el rendimiento sostenido deben medirse en los equipos de destino.
+
+Para analizar capturas manuales usá `node tools/flight-audit.cjs vertex-webgpu-*.json`. Reporta FPS, la peor ventana móvil de 5 segundos, percentiles, coordenadas del peor intervalo y altas tardías de recursos. La tolerancia instrumental de 59,5 contempla el redondeo de las marcas de tiempo. Se exige al menos un minuto, ningún intervalo mayor a 20 ms y cero altas registradas. El informe sólo describe el tramo que contiene el archivo. Repetir en iPhone y iPad con audio, en combate y tras una pausa.

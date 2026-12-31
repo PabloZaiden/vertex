@@ -45,6 +45,10 @@ const {launch}=require('./harness.cjs')
  assert.ok(totals.textures<225*1048576)
  }else assert.ok(totals.count<8000&&totals.textures<85*1048576)
  if(!balanced)await page.tap(city?'#fullGame':'#explore')
+ if(balanced){
+ await page.waitForSelector('#film',{timeout:120000})
+ await page.tap('#skipShot',{timeout:120000})
+ }
  await page.waitForSelector('#hud',{timeout:90000})
  if(process.argv.includes('--flight')){
  await page.waitForTimeout(65000)

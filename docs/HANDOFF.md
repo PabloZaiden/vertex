@@ -1,5 +1,20 @@
 # Continuidad de Vertex
 
+## 2026-12-31 · Aftershock y preparación de la campaña
+
+Se puede jugar [Aftershock](http://localhost:8080/?explore=bay&sector=storm&launch=1) después de Redline o desde el menú. El estrecho de Meridian tiene turbinas animadas, espuma de contacto, tres subestaciones y un enfrentamiento con Warden. Hay que eliminar a ambos Echo antes de dañarlo. En Whiteout, volar bajo durante el barrido de Boreal abre una ventana de ataque. El reloj usa segundos y la dificultad queda vinculada al intento. Iron se habilita con una misión superada y Blitz con tres distintas.
+
+La banda sonora instrumental tiene tres secciones en bucle y una coda. La mezcla cede espacio a ATLAS. Aftershock y la orden del carguero de Black Tide siguen con subtítulos solamente. El generador de voz bloqueó la solicitud. Los derrumbes incorporan demora por altura, rebotes y humo en planos superpuestos. El monitor de depuración usa un búfer circular y conserva el formato de descarga.
+
+[Comparador de Meridian](meridian/index.html). Se revisaron cuatro vistas y siete muestras de vuelo bajo a 22 m. Se corrigieron la forma del canal, la cubierta, los pilotes, las aspas y la espuma. Quedan diferencias con el concepto en la densidad industrial y el contraste de la luz rasante. Las 23 pestañas de los cuatro comparadores cargaron por HTTP. Las capturas no acreditan el rendimiento de equipos físicos.
+
+Se ejecutaron la compilación, npm test, menu.test.cjs, raid.test.cjs, campaignBalance.test.cjs y campaign.test.cjs. Se repitieron las pruebas de los dos jefes nuevos y la revisión del último cambio de Meridian. Las pruebas de campaña inyectan daño. Las pruebas adicionales de música, carrera y telemetría se corrieron por separado y se incorporaron al comando de pruebas. Las vistas medidas de Meridian y las fases medidas de Black Tide registraron cero pipelines, texturas y buffers tardíos.
+
+Se verificaron por HTTP en Lite la salida de Whiteout, el salto de su introducción, el cambio a Redline con introducción automática y la entrada a Aftershock. Se conservaron Ace y Music desactivada. Se escuchó el ensayo de radio con cambio deliberado de orden, turbina, combate, música y alertas. El pico de la mezcla estéreo fue de 0,542 sobre 1.
+
+
+Black Tide Balanced en Chromium con SwiftShader, lienzo de 1833 × 1145. La primera prueba agotó la espera del HUD durante la introducción. Se ajustó la prueba para omitir la escena y cronometrar desde el HUD. Al cargar y después de 65 segundos se observaron 28.032 buffers, 62.050.048 bytes solicitados de buffers y unos 162 MiB de texturas. Son totales acumulados de solicitudes, no memoria residente. El siguiente control requiere hardware real. Verificar combates completos y estabilidad en iPhone e iPad, analizar Save debug con `node tools/flight-audit.cjs registro.json` y comprobar la mezcla por los parlantes del dispositivo.
+
 ## 2026-12-30 · Mezcla y entorno
 
 Las 14 voces de ATLAS se remasterizaron desde la toma original. El banco de 24 kHz tiene un índice por muestra en assets/atlas.json. Se decodifica el sector activo. La voz atenúa el fondo después de la compresión y deja libre la alerta de misiles. El sonido de las estaciones sigue la posición y el estado de las instalaciones. La orden de suministros de Black Tide continúa sólo con subtítulos. Sound bloqueó el pedido de corrección.

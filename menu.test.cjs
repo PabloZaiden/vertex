@@ -18,7 +18,7 @@ const assert=require('node:assert/strict')
  await page.addScriptTag({content:js})
  await page.waitForFunction(()=>window.testMode,null,{timeout:300000})
  await page.screenshot({path:'/tmp/menuV'+button+'.png'})
- assert.equal(await page.locator('#playType button').count(),4)
+ assert.equal(await page.locator('#playType button').count(),5)
  assert.equal(await page.isChecked('#freeFlight'),query.includes('free=1'))
  for(const empty of button==='fullGame'?[false,true]:[query.includes('free=1')]){
  await page.setChecked('#freeFlight',empty)

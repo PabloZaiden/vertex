@@ -91,7 +91,7 @@ fn ocean(p:vec3f,eye:vec3f,wave:vec4f,t:f32,jet:vec3f,heading:vec2f,power:f32,sh
  wash+=strength[u32(i)]*foam*clamp(1.+4.*fine.y+2.*large.x,.13,1.5)*smoothstep(-9.,11.,trail)*(1.-smoothstep(40.,210.,trail));
  }
 
- wash+=.54*(1.-smoothstep(2.,15.,length(vec2f(abs(p.x)-277.,p.z-62.))))*(1.+fine.x);
+ ${sector==="bay"?"wash+=.54*(1.-smoothstep(2.,15.,length(vec2f(abs(p.x)-277.,p.z-62.))))*(1.+fine.x);":""}
  let froth=(1.-smoothstep(30.,150.,d))*smoothstep(.25,.46,wave.w+.29*(a.x+b.x-.76));
  // Leave lace-like holes between the breaking lip and spent foam.
  let lace=smoothstep(.12,.66,.36+fine.y+large.y*.6+ripple.x*.84);

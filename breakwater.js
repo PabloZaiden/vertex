@@ -2,6 +2,7 @@ import thermalKit from './assets/redline.glb'
 import redViews from './redlineViews.json'
 import whiteoutViews from './whiteoutViews.json'
 import polarKit from './assets/whiteout.glb'
+import meridianViews from './meridianViews.json'
 import {route,sector} from './sectors.js'
 import {installations} from './installations.js'
 import {textureBudget} from './gpu/textureBudget.js'
@@ -36,7 +37,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  scene.environmentRotation.y=-.55
  scene.fog=new T.FogExp2(0x84919c,.00041)
  const light=new T.DirectionalLight(0xffd49a,5.4)
- if(sector!=='bay'){
+ if(sector==='storm'){scene.fog.color.set(0x8fa8b6);light.color.set(0xffddab)}else if(sector!=='bay'){
  const ice=sector==='ice'
  if(ice)scene.fog.density=.00032
  scene.fog.color.set(ice?0xa4adb7:0x90574d)
@@ -82,7 +83,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  const grid=params.get('explore')==='bay'?readTerrain():null
  manager.itemStart('Breakwater')
  const source=sector==='ice'?polarKit:sector==='fire'?thermalKit:model
- new GLTFLoader().parse(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength),'',async file=>{
+ async function ready(file){
  try{
  const baked=await grid
  if(grid)globalThis.vertexBayDevice.stats.terrain=baked?'cached':'generated'
@@ -90,7 +91,10 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  if(active)build(baked)
  }catch(err){console.error(err);manager.itemError('Breakwater')}
  manager.itemEnd('Breakwater')
- },err=>{console.error(err);manager.itemError('Breakwater');manager.itemEnd('Breakwater')})
+ }
+ if(sector==='storm')ready({scene:new T.Group()})
+ else new GLTFLoader().parse(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength),'',ready,
+ err=>{console.error(err);manager.itemError('Breakwater');manager.itemEnd('Breakwater')})
  function build(baked){
  if(city||!kit)return
  let seed=42
@@ -105,11 +109,26 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
 
  sea.screen.coast=terrain(land,basalt,rand,detail,baked)
  city=sector!=='bay'?installations(land,finishes,rand,kit):waterfront(land,kit,rand,finishes,detail)
+ // Bake contact foam into the existing distance field. The ocean shader
+ // animates the lip, with no per-pile work during flight.
+ if(sector==='storm'){
+ const {data,width,height}=sea.screen.coast.image
+ for(const o of city.solid){
+ if(o.base>=0)continue
+ const radius=o.w===10?8:o.w/2
+ const cx=(o.x+1024)/4-.5,cz=(o.z+1856)/4-.5
+ for(let j=Math.floor(cz)-6;j<=cz+6;j++)for(let i=Math.floor(cx)-6;i<=cx+6;i++){
+ if(i<0||j<0||i>=width||j>=height)continue
+ const k=2*(j*width+i)
+ data[k+1]=Math.min(data[k+1],Math.max(1,Math.round(16*Math.hypot(i-cx,j-cz)-4*radius)))
+ }
+ }
+ }
  if(mobile&&city.dynamic.length)scene.add(...city.dynamic)
  sea.screen.vessels=city.vessels
  sea.screen.impact=city.impact
  sea.screen.deckMask=city.deckMask
- damage=bayDamage(scene,city,combat,pos,invalidate)
+ damage=bayDamage(scene,city,combat,pos,invalidate,cam)
  if(raid)operation=blackTide(scene,city,combat,pos,cam,damage)
  else $('mission').textContent=route.place.toUpperCase()
  render=globalThis.vertexBayDevice.createView(scene,sea.screen)
@@ -149,6 +168,7 @@ export function breakwater({combat,pos,hero,original,asphalt,patina,cam,renderer
  [-226,12,66,-277,22,38]
  ]
  function cityViews(){
+ if(sector==='storm')return meridianViews.map(([, ...shot])=>shot)
  if(sector==='ice')return whiteoutViews.map(([, ...shot])=>shot)
  if(sector==='fire')return redViews.map(([, ...shot])=>shot)
  return [[0,112,480,0,36,-500],[0,340,-1240,0,62,12],...[[-270,24],[276,-188],[-311,-572],[267,-821]].flatMap(([x,z])=>[[x+80,66,z+80,x,60,z],[x,164,z+40,x,80,z]])]

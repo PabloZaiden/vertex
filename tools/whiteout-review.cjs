@@ -1,8 +1,8 @@
 const {launch,bundle}=require('../gpu/harness.cjs')
 const assert=require('node:assert/strict')
 ;(async()=>{
- const sector=process.argv.includes('--fire')?'fire':process.argv.includes('--bay')?'bay':'ice'
- const prefix={fire:'red',bay:'tide',ice:'art'}[sector]
+ const sector=process.argv.includes('--storm')?'storm':process.argv.includes('--fire')?'fire':process.argv.includes('--bay')?'bay':'ice'
+ const prefix={storm:'strait',fire:'red',bay:'tide',ice:'art'}[sector]
  const browser=await launch((await import('@sparticuz/chromium')).default)
  const code=require('fs').readFileSync('game.js','utf8').replace('frame(last)',`
  window.sim={hero,cam,
@@ -25,10 +25,11 @@ const assert=require('node:assert/strict')
  document.querySelector('#menu').hidden=true
  sim.hero.visible=false
  })
- const views=sector==='ice'?[...require('../whiteoutViews.json')]:sector==='fire'?require('../redlineViews.json'):[['approach',0,45,325,-95,86,-822,56],['dock',405,22,-330,516,20,-540,60],['trees',-181,35,68,-346,48,-23,62],['city',236,114,-489,540,88,-871,60],['gardens',-218,45,-815,-287,46,-919,55],['quayside',-12,57,-1421,73,52,-1570,65],['overview',-574,243,342,-126,100,-713,57]]
+ const views=sector==='storm'?require('../meridianViews.json'):sector==='ice'?[...require('../whiteoutViews.json')]:sector==='fire'?require('../redlineViews.json'):[['approach',0,45,325,-95,86,-822,56],['dock',405,22,-330,516,20,-540,60],['trees',-181,35,68,-346,48,-23,62],['city',236,114,-489,540,88,-871,60],['gardens',-218,45,-815,-287,46,-919,55],['quayside',-12,57,-1421,73,52,-1570,65],['overview',-574,243,342,-126,100,-713,57]]
  // Sample a 60 m/s low pass at explicit times in seconds.
  if(process.argv.includes('--pass'))for(const seconds of [0,.35,.7,1.05,1.4,1.75,2.1]){
  const z=153-60*seconds
+ if(sector==='storm'){views.push(['pass-'+seconds,-89,22,z,-163,22,z-75,65,seconds===0?0:.35]);continue}
  views.push(['pass-'+seconds,-122,19,z,-190,24,z-61,65,seconds===0?0:.35])
  }
  for(const [label,...a] of views){

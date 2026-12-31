@@ -1,3 +1,5 @@
+import stormShots from './meridianViews.json'
+import {grade,better,unlock} from './career.js'
 import cues from './assets/atlas.json'
 import pcm from './assets/atlas.pcm'
 import fireShots from './redlineViews.json'
@@ -11,7 +13,8 @@ function read(id){
  if(record&&[2,3,4].includes(record.stage)&&Number.isSafeInteger(record.kills)&&Number.isSafeInteger(record.points))return record
  }catch{}
 }
-export function campaign({bay,cam,release,audio,mix,score,retry,finish}){
+export function campaign({bay,cam,release,audio,mix,soundtrack,score,retry,finish}){
+ const shots=sector==='storm'?stormShots:sector==='ice'?polarShots:fireShots
  const panel=$('film'),radio=$('comms'),skip=$('skipShot')
  const eye=cam.position.clone(),orientation=cam.quaternion.clone()
  let elapsed=0,film='',seen=-1,fov=59,stamp=0,saved=read(sector)
@@ -23,6 +26,7 @@ export function campaign({bay,cam,release,audio,mix,score,retry,finish}){
  const ctx=audio()
  if(buffer||!ctx||!bay.active||!bay.raid)return
  const bank=cues[sector],rate=24000
+ if(!bank)return
  const count=bank[4][0]+bank[4][1]-bank[0][0]
  const data=new DataView(pcm.buffer,pcm.byteOffset+bank[0][0]*2,count*2)
  buffer=ctx.createBuffer(1,count,rate)
@@ -37,10 +41,11 @@ export function campaign({bay,cam,release,audio,mix,score,retry,finish}){
  speaker.source.stop(now+.024)
  speaker=null
  mix().dialogue(0)
+ soundtrack?.dialogue(0)
  }
  function voice(stage){
  stop()
- const clip=cues[sector][stage]
+ const clip=cues[sector]?.[stage]
  if(!buffer||!toggle.checked||!clip)return
  const ctx=audio(),source=ctx.createBufferSource(),fade=ctx.createGain()
  const duration=clip[1]/buffer.sampleRate
@@ -53,6 +58,7 @@ export function campaign({bay,cam,release,audio,mix,score,retry,finish}){
  }
  speaker={source,fade}
  mix().dialogue(delay+duration)
+ soundtrack?.dialogue(delay+duration)
  source.start(ctx.currentTime+delay,offset,duration)
  }
  function silence(){
@@ -78,7 +84,7 @@ export function campaign({bay,cam,release,audio,mix,score,retry,finish}){
  release();silence();film=mode;elapsed=0
  eye.copy(cam.position);orientation.copy(cam.quaternion);fov=cam.fov
  $('hud').hidden=true;panel.hidden=false
- const complete=mode==='out'&&!route.next&&['ice','bay'].every(id=>read(id)?.best)
+ const complete=mode==='out'&&!route.next&&['ice','bay','fire'].every(id=>read(id)?.best)
  $('sceneTitle').textContent=mode==='in'?route.title:complete?'Campaign complete':'Mission complete'
  $('sceneTag').textContent=mode==='out'&&route.next?'Next · '+sorties[route.next].place:route.place
  $('sceneText').textContent=mode==='in'?route.brief:route.orders[3]
@@ -92,7 +98,7 @@ export function campaign({bay,cam,release,audio,mix,score,retry,finish}){
  if(intro&&t<.57){
  const u=t/.57
  if(sector!=='bay'){
- const [,x,y,z,a,b,c]=sector==='ice'?polarShots[0]:fireShots[0]
+ const [,x,y,z,a,b,c]=shots[0]
  cam.position.set(x+u*25,y-u*19,z-u*24)
  cam.lookAt(a+u*19,b,c)
  }else{
@@ -107,7 +113,7 @@ export function campaign({bay,cam,release,audio,mix,score,retry,finish}){
  cam.position.set(x+270*Math.sin(t*1.1),94+t*109,z+242*Math.cos(t))
  cam.lookAt(x,66,z)
  }
- cam.fov=intro&&t<.57&&sector!=='bay'?(sector==='ice'?polarShots:fireShots)[0][7]:48;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.fov=intro&&t<.57&&sector!=='bay'?shots[0][7]:48;cam.updateProjectionMatrix();cam.updateMatrixWorld()
  return true
  }
  function report(dt){
@@ -119,8 +125,14 @@ export function campaign({bay,cam,release,audio,mix,score,retry,finish}){
  seen=stage
  if(!stage){show('in');return view(0)}
  if(stage>=2){
- saved={stage,...score(),seconds,sabotage:bay.sabotage,best:saved?.best||0,fastest:saved?.fastest||0}
+ saved={stage,...score(),rank:saved?.rank,ace:saved?.ace,seconds,sabotage:bay.sabotage,best:saved?.best||0,fastest:saved?.fastest||0}
  if(stage===4&&!resumed&&seconds>0)saved.fastest=Math.min(seconds,saved.fastest||Infinity)
+ if(stage===4){
+ const par={bay:180,ice:200,fire:225,storm:210}[sector]
+ saved.result=grade(seconds,saved.hp,resumed,par)
+ saved.rank=better(saved.rank,saved.result)
+ if(saved.challenge==='ace'&&!resumed)saved.ace=true
+ }
  if(stage===4)saved.best=Math.max(saved.best,saved.points)
  try{localStorage.setItem(key(sector),JSON.stringify(saved))}catch{}
  }
@@ -144,14 +156,19 @@ export function campaign({bay,cam,release,audio,mix,score,retry,finish}){
  const {kills,points}=score()
  $('results').textContent=route.title+'   /   '+kills+' kills   ·   '+points+' pts · '+clock(seconds)+(resumed?' · Checkpoint':won?' · Best '+clock(saved.fastest):'')
  if(won){
+ $('results').textContent+=' · Rank '+saved.result+' · '+(saved.challenge||'standard')
  $('title').textContent='VICTORY'
  if(route.next)$('nextSortie').textContent='Next · '+sorties[route.next].title
  }
  }
+ let clears=0
+ unlock($('difficulty'))
  for(const id of Object.keys(sorties)){
  const record=read(id)
- $('card-'+id).textContent=record?.best?'✓ '+record.best+' PTS':sorties[id].place
+ if(record?.best)clears++
+ $('card-'+id).textContent=record?.best?(record.ace?'★ ':'✓ ')+(record.rank||'')+'  '+record.best+' PTS':sorties[id].place
  }
+ $('medals').textContent=['CADET','WINGMAN','LEADER','CAPTAIN','COMMANDER'][clears]+'  '+clears+'/4'
  }
  $('checkpoint').onclick=()=>{if(saved&&saved.stage<4){retry(saved);seconds=saved.seconds||0;resumed=true}}
  $('nextSortie').onclick=()=>{$('freeFlight').checked=false;$(route.next==='fire'?'fireSector':route.next).click()}

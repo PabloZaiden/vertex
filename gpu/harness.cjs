@@ -6,6 +6,6 @@ exports.launch=async server=>{
 exports.bundle=async code=>{
  const result=await require('esbuild').build({entryPoints:['gpu/main.js'],plugins:[require("./backend.cjs"),{name:'simulation',setup(build){
  build.onLoad({filter:/\/game\.js$/},()=>({contents:code,loader:'js'}))
- }}],loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary'},bundle:true,write:false})
+ }}],loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary','.mp3':'binary'},bundle:true,write:false})
  return result.outputFiles[0].text
 }

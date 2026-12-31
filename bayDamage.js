@@ -28,8 +28,8 @@ function entry(o,p,q,r,limit,contact){
  }
  return t
 }
-export function bayDamage(scene,city,{burst,shake},pos,invalidate){
- const ruins=wrecks(scene)
+export function bayDamage(scene,city,{burst,shake},pos,invalidate,cam){
+ const ruins=wrecks(scene,cam)
  const all=city.solid,live=new Set(),changed=new Set(),bins=new Map(),ships=[]
  const index=(x,z)=>x*1000+z
  // Static bounds are immutable. Only the three vessels need a separate pass.
@@ -105,7 +105,8 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  o.ship.position.y=-u*u*35
  o.ship.visible=u<1
  }else{
- const tilt=o.kind==='Gantry'?1.28:drop?.42:.11
+ const tall=o.kind==='Spire'||o.kind==='Tower'||o.kind==='Array'||o.kind==='Cooler'||o.kind==='Grid'
+ const tilt=tall?.31:o.kind==='Gantry'?1.28:drop?.42:.11
  const sign=o.fallSign
  matrix.makeRotationZ(sign*tilt*u).setPosition(o.x,bottom-u*u*(extent+(drop?16:0)),o.z)
  matrix.multiply(shift.makeTranslation(-o.x,-bottom,-o.z))
@@ -118,6 +119,13 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  const section=roof?clamp(4+Math.round((m.elements[14]-o.z)/9),0,8):0
  part.multiplyMatrices(roof?panels[section]:matrix,m)
  // Secondary members shear off as their load-bearing frame drops.
+ if(tall){
+ // Delay each upper floor until the compression wave reaches it.
+ const height=clamp((m.elements[13]-bottom)/extent,0,1)
+ const fall=clamp((u-height*.21)/(1-height*.21),0,1)
+ part.elements[13]+=(u*u-fall*fall)*extent
+ part.elements[12]+=sign*height*height*extent*.12*fall
+ }
  if(!roof&&i%5===0&&mesh.instanceColor){
  const k=Math.min(1,u*2),a=i*2.4
  part.elements[12]+=Math.sin(a)*k*4
@@ -138,6 +146,7 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  const s=pieces[cursor++%count]
  s.p.copy(p);s.age=0;s.size=size*(.28+Math.random()*.8)
  s.v.set(Math.random()-.5,Math.random()*.9+.13,Math.random()-.5).multiplyScalar(10+Math.random()*22)
+ s.bounces=0
  s.floor=Math.max(0,ground(p.x,p.z))
  }
  chunk.visible=true
@@ -218,7 +227,14 @@ export function bayDamage(scene,city,{burst,shake},pos,invalidate){
  if(s.p.y>s.floor||s.v.y>0){
  s.v.y-=25*dt;s.p.addScaledVector(s.v,dt)
  if(s.p.y<=s.floor){
- s.p.y=s.floor;s.v.multiplyScalar(.43);s.v.y=s.floor&&s.v.y< -2?-s.v.y:0
+ const energy=-s.v.y
+ s.p.y=s.floor
+ if(s.floor===0){
+ s.age=Math.max(s.age,6.7);s.v.set(0,0,0)
+ }else{
+ s.v.multiplyScalar(.53)
+ s.v.y=energy>3&&s.bounces++<3?energy*.36:0
+ }
  }
  }
  const scale=s.size*clamp(7-s.age,0,1)

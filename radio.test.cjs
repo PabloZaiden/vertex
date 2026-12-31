@@ -7,10 +7,10 @@ const {buildSync}=require('esbuild')
  try{
  const page=await browser.newPage()
  await page.goto('file://'+process.cwd()+'/shell.html?explore=bay&sector=fire')
- const script=buildSync({stdin:{contents:"export {campaign} from './campaign.js'; export {turbine} from './turbine.js'",resolveDir:process.cwd()},globalName:'bank',bundle:true,loader:{'.mulaw':'binary','.pcm':'binary'},write:false}).outputFiles[0].text
+ const script=buildSync({stdin:{contents:"export {music,preloadScore} from './score.js'; export {campaign} from './campaign.js'; export {turbine} from './turbine.js'",resolveDir:process.cwd()},globalName:'bank',bundle:true,loader:{'.mp3':'binary','.mulaw':'binary','.pcm':'binary'},write:false}).outputFiles[0].text
  await page.addScriptTag({content:script})
  const mix=await page.evaluate(async()=>{
- document.body.insertAdjacentHTML('beforeend','<input id="radioVoice">')
+ document.body.insertAdjacentHTML('beforeend','<input id="music" type="checkbox"><input id="radioVoice">')
  localStorage.vertexVoice='1'
  const ctx=new OfflineAudioContext(2,48000*7,48000)
  const engine=bank.turbine(ctx,'fire'),bay={active:true,raid:true,phase:1}
@@ -25,7 +25,10 @@ const {buildSync}=require('esbuild')
  return source
  }
  const point={clone:()=>({})}
- const ui=bank.campaign({bay,score:()=>({kills:0,points:0}),cam:{position:point,quaternion:point},audio:()=>ctx,mix:()=>engine})
+ await bank.preloadScore()
+ const soundtrack=bank.music()
+ soundtrack.attach(ctx);soundtrack.set(1)
+ const ui=bank.campaign({bay,soundtrack,score:()=>({kills:0,points:0}),cam:{position:point,quaternion:point},audio:()=>ctx,mix:()=>engine})
  ui.prepare()
  const stops=[.1,.53,.92,1.21,1.75,2.08,2.33,2.56,3.4,4.6,5.5].map(t=>ctx.suspend(t))
  const result=ctx.startRendering()
@@ -36,7 +39,7 @@ const {buildSync}=require('esbuild')
  cam:{matrixWorld:{elements:[1,0,0]}},foes:[],shots:[]
  })
  if(i===0)ui.report(0)
- if(i===2){bay.phase=3;ui.report(.1)}
+ if(i===2){bay.phase=3;soundtrack.set(2);ui.report(.1)}
  if(i===9)document.getElementById('radioVoice').click()
  if(i<8){engine.cue('cannon');engine.cue('trackTone',i/9)}
  if(i===3||i===7)engine.impact('blast',14,0)
@@ -51,7 +54,7 @@ const {buildSync}=require('esbuild')
  }
  return {peak,pcm,narration}
  })
- console.log('Stereo combat and radio peak',mix.peak)
+ console.log('Stereo combat, score and radio peak',mix.peak)
  assert.equal(mix.narration,2)
  assert.ok(mix.peak>.12&&mix.peak<.97)
  fs.writeFileSync('/tmp/atlas-combat.raw',Buffer.from(Int16Array.from(mix.pcm).buffer))

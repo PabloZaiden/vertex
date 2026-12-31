@@ -1,3 +1,4 @@
+import {meridian} from './meridian.js'
 import * as T from 'three'
 import {sector,polarArrays} from './sectors.js'
 
@@ -370,6 +371,10 @@ export function installations(scene,finish,rand,kit){
  }
  owner=null
  }
+ const storm=sector==='storm'
+ let turn
+ if(storm)turn=meridian({scene,solid,sites,put,strut,ring,rig(...args){rig(...args);return owner},release(){owner=null},finish})
+ else{
  const locations=ice?polarArrays:[[-270,24],[276,-188],[-311,-572],[267,-821]]
  locations.forEach(([x,z],i)=>{
  station(x,z,i)
@@ -534,6 +539,7 @@ export function installations(scene,finish,rand,kit){
  put('dome','light',0xffffff,x,h,z,5,ice?4:19,5)
  owner=null
  }
+ }
  for(const {shape,material,items} of batches.values()){
  const mesh=new T.InstancedMesh(shapes[shape],material==='light'?signal:material==='shell'?shell:finish[material],items.length)
  items.forEach(({owner,c,m},i)=>{
@@ -547,6 +553,7 @@ export function installations(scene,finish,rand,kit){
  deckMask.minFilter=deckMask.magFilter=T.LinearFilter
  deckMask.needsUpdate=true
  return {sites,solid,deckMask,piers:[],dynamic:[],vessels:[],impact:new T.Vector4(0,0,4,0),update(t){
- signal.color.set(ice?0xffbb72:0xff9b31).multiplyScalar((ice?3.6:2.5)+.48*Math.sin(t*3))
+ turn?.(t)
+ signal.color.set(storm?0x49f9ff:ice?0xffbb72:0xff9b31).multiplyScalar((ice?3.6:2.5)+.48*Math.sin(t*3))
  }}
 }

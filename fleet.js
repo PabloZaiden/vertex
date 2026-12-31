@@ -18,7 +18,35 @@ export const types=[
  {name:'HOUND',hp:8,range:5,pace:18,scale:1.12,delay:1.05,damage:15}
 ]
 export function buildFleet({hardware,warmModels,raid,scene,shell,plate,part,group,glow,combinePanels,metal,steel,white,red,gem,ring}){
-// Twin ducted lift fans and a low, articulated four-legged chassis.
+// Grow a swept crown on the two command variants before warming the pool.
+ function crown(hull,warden){
+ const shell=new T.MeshStandardMaterial({color:warden?0x285562:0x91bed2,metalness:.37,roughness:.36})
+ const vein=new T.MeshBasicMaterial({color:warden?0x52fbff:0xff6645})
+ vein.color.multiplyScalar(3)
+ const count=warden?5:3
+ for(const side of [-1,1])for(let i=0;i<count;i++){
+ const a=i/(count-1)
+ const arch=new T.CatmullRomCurve3([
+ new V(.24*side,.24,-.28),new V(side*(.72+a),.85-a*.4,-.75),
+ new V(side*(1.14+1.32*a),1.23-a,-1.52),
+ new V(side*(warden?.68+2.5*a:1.32+2*a),(warden?2.24:1.38)-a*1.82,-2.16-a)])
+ const thorn=new T.TubeGeometry(arch,16,.19,8)
+ const attr=thorn.attributes.position,v=new V()
+ for(let j=0;j<=16;j++){
+ const center=arch.getPointAt(j/16)
+ for(let k=0;k<=8;k++){
+ const idx=j*9+k
+ v.fromBufferAttribute(attr,idx).sub(center).multiplyScalar(1.22-j*.075).add(center)
+ attr.setXYZ(idx,v.x,v.y,v.z)
+ }
+ }
+ thorn.computeVertexNormals()
+ hull.add(new T.Mesh(thorn,shell))
+ const ridge=new T.Mesh(new T.TubeGeometry(arch,16,.041,5),vein)
+ ridge.position.y=.102;hull.add(ridge)
+ }
+ }
+ // Twin ducted lift fans and a low, articulated four-legged chassis.
 function chassis(hull,crawler){
  const dark=0x151c24,alloy=0x556778,paint=crawler?0xa54521:0xbd8648
  const length=crawler?3.9:6.2
@@ -145,6 +173,10 @@ function chassis(hull,crawler){
  combinePanels(hull)
  prepareFleetDetail(hull)
  hardware.install(hull,type)
+ if(raid&&type===3){
+ const id=new URLSearchParams(location.search).get('sector')
+ if(id==='ice'||id==='storm')crown(hull,id==='storm')
+ }
  root.removeFromParent();warmModels.push(root)
  return root
  })

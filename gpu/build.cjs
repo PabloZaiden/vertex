@@ -3,7 +3,7 @@ const name='vertex-gpu.bundle.js'
 async function build(){
 const {outputFiles:[file]}=await require('esbuild').build({plugins:[require("./backend.cjs")],
  entryPoints:['gpu/main.js'],bundle:true,write:false,minify:true,
- loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary'}
+ loader:{'.glb':'binary','.webp':'dataurl','.mulaw':'binary','.pcm':'binary','.mp3':'binary'}
 })
 fs.writeFileSync(name,file.contents)
 const block=2*1024*1024,parts=[]

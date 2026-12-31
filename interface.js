@@ -6,7 +6,9 @@ export function mount(){
  <button id="explore">01 · Black Tide<span id="card-bay">Breakwater Bay</span></button>
  <button id="ice">02 · Whiteout<span id="card-ice">Kestrel Sound</span></button>
  <button id="fireSector">03 · Redline<span id="card-fire">Ember Caldera</span></button>
+ <button id="storm">04 · Aftershock<span id="card-storm">Meridian Strait</span></button>
  <button id="fullGame" data-mode="sky">Skybreak<span>Survival</span></button></div>
+ <div id="options"><label>Threat <select id="difficulty"><option value="cadet">Cadet</option><option value="standard">Standard</option><option value="ace">Ace</option><option value="iron" disabled>Iron · No repairs</option><option value="blitz" disabled>Blitz · 2× damage</option></select></label><label><input type="checkbox" id="music" checked> Music</label><span id="medals"></span></div>
  <div id="choices"><label><input id="freeFlight" type="checkbox"> Free flight</label><label><input id="lite" type="checkbox"> <span id="liteLabel">Lite</span></label><label><input id="debug" type="checkbox"> Debug</label><label><input type="checkbox" id="radioVoice" checked> Voice</label><label id="gyroChoice"><input id="useGyro" type="checkbox"> Gyro</label></div>
  <div id="drills" role="group" aria-label="Practice drill" hidden>
  <button data-drill="flight">Flight</button><button data-drill="combat">Combat</button><button data-drill="defense">Defense</button><button data-drill="squad">Squad</button><button data-drill="capital">Vesper</button></div></div>`)
@@ -63,6 +65,7 @@ export function mount(){
  .sky .usingPad #skyStatus{bottom:80px}
  #raidPin,#raidOrders{position:absolute;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);font:700 10px monospace;letter-spacing:.6px;color:#ffdc91;background:#071825d9;border-left:2px solid #ffab36;padding:4px 7px}
  #raidOrders{top:24%;left:50%;padding:8px 14px;letter-spacing:1.2px;font-size:clamp(10px,2vw,14px);background:linear-gradient(90deg,#05131aea,#143041ce);color:white;border-color:var(--ice)}
+ #hud:has(#comms:not([hidden])) #raidOrders.briefing{display:none}
  #raidOrders.won{color:var(--ice);box-shadow:0 0 30px #30ebff44}
  #bayTools,#bayScreen{display:none}
  .debug.explore #bayTools{position:absolute;display:flex;gap:4px;bottom:52px;left:50%;transform:translateX(-50%);pointer-events:auto;z-index:11}

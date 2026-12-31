@@ -13,7 +13,7 @@ const assert=require('node:assert/strict')
  `)
  try{
  const js=await bundle(code)
- for(const id of process.argv.slice(2).length?process.argv.slice(2):['ice','fire','bay']){
+ for(const id of process.argv.slice(2).length?process.argv.slice(2):['storm','ice','fire','bay']){
  const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true})
  const errors=[]
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
@@ -21,7 +21,7 @@ const assert=require('node:assert/strict')
  await page.goto('file://'+process.cwd()+'/shell.html?explore=bay&sector='+id)
  await page.addScriptTag({content:js})
  await page.waitForFunction(()=>!!window.sim||document.querySelector('#loadStep').textContent.includes('Retry'),null,{timeout:180000})
- await page.tap('#'+({ice:'ice',fire:'fireSector',bay:'explore'})[id])
+ await page.tap('#'+({storm:'storm',ice:'ice',fire:'fireSector',bay:'explore'})[id])
  const draw=async label=>{
  assert.deepEqual(await page.evaluate(()=>sim.draw()),[0,0,0])
  await page.screenshot({path:'/tmp/'+id+'-'+label+'.png'})
@@ -71,7 +71,22 @@ const assert=require('node:assert/strict')
  await page.tap('#checkpoint')
  await page.evaluate(()=>sim.step(.25))
  assert.equal(await page.evaluate(()=>sim.carrier.hangarsDisabled),id==='fire')
+ if(id==='storm')assert.equal(await page.evaluate(()=>{
+ const f=sim.foes.find(f=>f.warden)
+ sim.hitEnemy(f,100)
+ return f.h
+ }),78)
+ if(id==='ice')assert.deepEqual(await page.evaluate(()=>{
+ const boss=sim.foes.find(f=>f.command)
+ boss.active=true;sim.pos.y=41;sim.sweep(8)
+ return [boss.spec.name,boss.stun,boss.open]
+ }),['BOREAL',2.6,2.6])
  await draw('finale')
+ if(id==='storm')assert.equal(await page.evaluate(()=>{
+ for(const f of [...sim.foes])if(f.echo)sim.hitEnemy(f,100)
+ sim.step(.12)
+ return sim.foes.find(f=>f.warden).enraged
+ }),true)
  assert.equal(await page.evaluate(()=>{
  const {foes,step,hitEnemy}=sim
  for(const f of [...foes])if(!f.module||f.module==='relay')hitEnemy(f,100)
@@ -88,8 +103,8 @@ const assert=require('node:assert/strict')
  await draw('out')
  await page.tap('#skipShot')
  assert.equal(await page.textContent('#title'),'VICTORY')
- if(id!=='fire'){
- const next=id==='bay'?'Whiteout':'Redline'
+ if(id!=='storm'){
+ const next=id==='bay'?'Whiteout':id==='ice'?'Redline':'Aftershock'
  assert.equal(await page.textContent('#nextSortie'),'Next · '+next)
  }
  await page.tap('#again')

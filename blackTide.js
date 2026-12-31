@@ -3,6 +3,7 @@ import * as T from 'three'
 import {hudText} from './hudValues.js'
 const V=T.Vector3
 export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,score},pos,cam,damage){
+ const storm=sector==='storm',projected=new V()
  const hud=document.getElementById('hud'),mission=document.getElementById('mission')
  const marker=document.createElement('div'),banner=document.createElement('div')
  marker.id='raidPin';banner.id='raidOrders'
@@ -10,7 +11,7 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  hud.append(marker,banner)
  const ship=city.solid.filter(o=>o.ship)[1]
  const sites=city.sites||[ship,...city.solid.filter(o=>o.kind==='Depot').slice(0,2)]
- const names=city.sites?sites.map((_,i)=>(sector==='ice'?'ARRAY ':'COOLER ')+String.fromCharCode(65+i)):['MUNITIONS SHIP','FUEL DEPOT','ARSENAL']
+ const names=city.sites?sites.map((_,i)=>(sector==='ice'?'ARRAY ':storm?'GRID ':'COOLER ')+String.fromCharCode(65+i)):['MUNITIONS SHIP','FUEL DEPOT','ARSENAL']
  const lamps=new T.MeshBasicMaterial({color:0xff4813})
  lamps.color.multiplyScalar(4)
  const housing=new T.MeshStandardMaterial({color:0x28333d,metalness:.72,roughness:.38})
@@ -41,13 +42,14 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  }
  }
  function announce(stage,order,time){
+ banner.classList.toggle('briefing',stage!==phase&&stage<4)
  phase=stage;until=time+3.2
  banner.textContent=order;banner.hidden=false
  banner.classList.toggle('won',stage===4)
  cue(stage===4?'confirm':'locked')
  }
  function approach(time){
- announce(2,sector==='ice'?'02   /   SILENCE THE ARRAY':sector==='fire'?'02   /   BREAK ALL FOUR PIPES TO DISABLE HANGARS':'02   /   DESTROY THE SUPPLY LINE',time)
+ announce(2,sector==='ice'?'02   /   SILENCE THE ARRAY':sector==='fire'?'02   /   BREAK ALL FOUR PIPES TO DISABLE HANGARS':storm?'02   /   SEVER THE GRID':'02   /   DESTROY THE SUPPLY LINE',time)
  for(const f of terminals){
  const o=f.site
  if(o.falling)continue
@@ -64,12 +66,26 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  }
  function finale(time){
  const [x,z]=route.boss
+ if(storm){
+ announce(3,'03   /   DESTROY THE ECHOES TO EXPOSE WARDEN',time)
+ spawn([[3,x,129,z,35,110],[5,x+78,110,z+75,20,111],[5,x-78,110,z+75,20,112]])
+ for(const f of foes){
+ if(f.id===110){f.warden=true;f.spec.name='WARDEN';f.h=f.spec.hp=78;f.spec.scale*=1.45;f.hull.scale.setScalar(f.spec.scale)}
+ if(f.id===111||f.id===112){f.echo=true;f.spec.name='ECHO'}
+ }
+ return
+ }
  const hunt=sector==='ice'
  announce(3,hunt?'03   /   HUNT THE COMMAND FLIGHT':'03   /   BREAK BOTH SHIELDS',time)
  if(!hunt)carrier.start(x,z,{sabotage})
  if(sabotage)message('COOLANT LOST  /  HANGARS OFFLINE')
  // The commander is mandatory even if a patrol followed the pilot here.
- if(hunt)spawn([[3,x+6,180,z+155,16,110]])
+ if(hunt){
+ spawn([[3,x+6,180,z+155,16,110]])
+ const chief=foes.find(f=>f.id===110)
+ if(chief){chief.spec.name='BOREAL';chief.h=chief.spec.hp=54;chief.command=true}
+ sweep=time+7
+ }
  else reinforce([[3,x+6,180,z+155,16,110]])
  reinforce([[4,x-64,145,z+111,22,111]])
  if(hunt)reinforce([[5,x+84,139,z,30,112],[5,x-96,190,z+22,38,113]])
@@ -93,7 +109,8 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  function tick(time){
  if(!phase){
  announce(1,'01   /   DESTROY INTERCEPTORS',time)
- if(sector==='ice')spawn([[5,-114,72,263,33,101],[5,115,65,259,35,102],[4,-10,37,177,17,103]])
+ if(storm)spawn([[4,-80,81,223,18,101],[4,80,81,223,18,102],[1,0,120,124,20,103]])
+ else if(sector==='ice')spawn([[5,-114,72,263,33,101],[5,115,65,259,35,102],[4,-10,37,177,17,103]])
  else if(sector==='fire')spawn([[0,15,64,245,24,101],[4,-85,85,194,28,102],[4,85,85,194,28,103],[5,0,28,109,13,119]])
  else spawn([[4,-39,38,290,12,101],[5,30,50,272,18,102],[0,4,27,233,12,103]])
  }
@@ -133,6 +150,23 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  finale(time)
  }
  }
+ if(phase===3&&storm&&!flight&&!foes.some(f=>f.echo&&f.h>0)){
+ for(const f of foes)if(f.warden){f.enraged=true;f.spec.pace*=1.35;f.spec.delay*=.8}
+ flight=1;announce(3,'WARDEN  /  SHIELD DOWN',time);cue('emp')
+ }
+ if(phase===3&&sector==='ice'&&!flight&&time>=sweep){
+ sweep=time+7
+ const chief=foes.find(f=>f.command&&f.h>0)
+ if(chief&&chief.active){
+ if(pos.y<=55){
+ chief.stun=2.6;chief.open=2.6;chief.wind=0
+ announce(3,'SIGNAL LOST   /   BOREAL EXPOSED',time);cue('emp')
+ }else{
+ chief.wait=0;chief.priority=6
+ announce(3,'TRACKED   /   DIVE BELOW 55 M',time)
+ }
+ }
+ }
  if(phase===3&&sector==='ice'&&!foes.length&&flight===0){
  flight++
  announce(3,'03   /   SIGNAL SPLIT   /   LAST TRANSMITTERS',time)
@@ -140,7 +174,7 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  }
  if(phase===3&&carrier.status.startsWith('III ·'))hudText(banner,'03   /   DESTROY THE CORE')
  if(phase===3&&carrier.status==='REACTOR FAILURE')hudText(banner,'03   /   CLEAR THE BLAST')
- if(phase===3&&(sector==='ice'?flight===1&&!foes.length:carrier.won)){
+ if(phase===3&&(sector==='ice'?flight===1&&!foes.length:storm?!foes.some(f=>f.warden&&f.h>0):carrier.won)){
  announce(4,route.title.toUpperCase()+'   /   MISSION COMPLETE',time)
  reward()
  }
@@ -149,20 +183,20 @@ export function blackTide(scene,city,{foes,carrier,spawn,message,cue,reward,scor
  hudText(mission,'VICTORY · '+kills+' KILLS · '+points+' PTS')
 
  }else{
- const task=phase===1?'INTERCEPT  ·  '+foes.length:phase===2?(sector==='ice'?'ARRAY':sector==='fire'?'COOLING':'SUPPLY')+'  ·  '+sites.filter(o=>o.falling).length+'/'+sites.length:sector==='ice'?'HUNT  ·  '+foes.length:(sector==='fire'?'CINDER':'VESPER')+'  ·  '+carrier.status
- const scan=phase===2&&sector==='ice'?' · '+(pos.y<=55?'LOW':'HIGH')+' '+Math.ceil(sweep-time)+'s':''
+ const task=phase===1?'INTERCEPT  ·  '+foes.length:phase===2?(sector==='ice'?'ARRAY':sector==='fire'?'COOLING':storm?'GRID':'SUPPLY')+'  ·  '+sites.filter(o=>o.falling).length+'/'+sites.length:sector==='ice'?'HUNT  ·  '+foes.length:storm?(flight?'WARDEN  ·  '+Math.ceil(100*(foes.find(f=>f.warden)?.h||0)/78)+'%':'ECHOES  ·  '+foes.filter(f=>f.echo).length):(sector==='fire'?'CINDER':'VESPER')+'  ·  '+carrier.status
+ const scan=sector==='ice'&&(phase===2||phase===3&&foes.some(f=>f.command&&f.active))?' · '+(pos.y<=55?'LOW':'HIGH')+' '+Math.ceil(sweep-time)+'s':''
  hudText(mission,route.title.toUpperCase()+'  /  '+task+scan)
  }
  banner.hidden=time>until+(phase===4?4:0)
  let best=Infinity,target
  for(const f of foes){
- if(f.h<=0||phase===2&&!f.site||phase===3&&sector!=='ice'&&!['relay','core'].includes(f.module))continue
+ if(f.h<=0||phase===2&&!f.site||phase===3&&storm&&(flight?!f.warden:!f.echo)||phase===3&&!storm&&sector!=='ice'&&!['relay','core'].includes(f.module))continue
  const d=f.g.position.distanceTo(pos)
  if(d<best){best=d;target=f}
  }
  marker.hidden=!target||target.visible&&(!target.module||best<100)
  if(marker.hidden)return
- const p=target.g.position.clone().project(cam)
+ const p=projected.copy(target.g.position).project(cam)
  const behind=p.z>1
  let x=p.x,y=-p.y
  if(behind){x=-x;y=-y;if(Math.abs(x)+Math.abs(y)<.02)y=1}

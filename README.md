@@ -12,11 +12,16 @@
 
 ### Campaign
 
-Select any operation directly. Each one opens with a live flyover and an English briefing. **Skip**, Enter, Space or gamepad A cuts to flight. **Voice** plays ATLAS from the game package. The freighter order is caption-only. Radio captions remain on with Voice off. **Free flight** opens the selected map without campaign events or enemies.
+Select any operation directly. Each one opens with a live flyover and an English briefing. **Skip**, Enter, Space or gamepad A cuts to flight. **Voice** plays ATLAS from the game package. The freighter order and Aftershock use captions only. Radio captions remain on with Voice off. **Free flight** opens the selected map without campaign events or enemies.
 
 1. [Black Tide • Breakwater Bay](http://localhost:8080/?explore=bay&launch=1) — Break through the bridge patrol. Follow the amber marker to the moving freighter and two depots. Expect a counterattack. Destroy both shield relays on Vesper, then hit the exposed core.
-2. [Whiteout • Kestrel Sound](http://localhost:8080/?explore=bay&sector=ice&launch=1) — Clear the interceptors and take out all three radar dishes. Watch the sweep countdown. Stay at or below 55 m when it reaches zero to avoid reinforcements. Evade every sweep to earn 500 bonus points. Chase down the command flight and the last transmitters at the head of the fjord.
+2. [Whiteout • Kestrel Sound](http://localhost:8080/?explore=bay&sector=ice&launch=1) — Clear the interceptors and take out all three radar dishes. Watch the sweep countdown. Stay at or below 55 m when it reaches zero to avoid reinforcements. Evade every sweep to earn 500 bonus points. Hunt Boreal at the head of the fjord. Dive to 55 m or lower during its seven-second scans to stun it and open its guard. Finish the last transmitters.
 3. [Redline • Ember Caldera](http://localhost:8080/?explore=bay&sector=fire&launch=1) — Enter between the steam mains. Destroy each cooling tower directly or rupture its striped, illuminated feed. Break all four feeds to earn 500 points and shut down Cinder’s hangars. Destroy the shields. Expect a close-range surge as soon as the core opens.
+4. [Aftershock • Meridian Strait](http://localhost:8080/?explore=bay&sector=storm&launch=1) — Intercept the scouts in the wind farm, sever three substations and destroy both Echoes. The Warden accelerates as soon as the second escort falls. [Compare the live environment with its concept](docs/meridian/index.html).
+
+**Threat** sets incoming damage for a new sortie. Choose Cadet, Standard or Ace. A first mission clear unlocks Iron, which disables kill repairs. Clear three distinct missions for Blitz, which doubles incoming and outgoing combat damage. On a controller, focus Threat with the D-pad and press A to cycle available settings. Checkpoints preserve the original threat. **Music** switches the adaptive instrumental mix on or off independently of **Voice**.
+
+**Rank** reflects flight time and remaining health. Finish with at least 70 health within 3:00 in Black Tide, 3:20 in Whiteout, 3:45 in Redline or 3:30 in Aftershock for S. Rank A requires 35 health and a time within 140% of par. Other full runs earn B. A checkpoint clear earns C. A star marks a full Ace clear.
 
 **Retry checkpoint** appears at the start of the installation strike and the final engagement. It restores the stage, sabotage, elapsed flight time and score with a fresh aircraft and a rebuilt encounter. Returning to the same mission menu on this device also offers the saved checkpoint when browser storage is available. After victory, select the next mission or replay a map. Only uninterrupted runs from the opening count toward the fastest time. Pauses and cinematics are excluded. Skybreak survival remains independent.
 

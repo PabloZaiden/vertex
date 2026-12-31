@@ -263,7 +263,7 @@ export function turbine(ctx,sector='bay'){
  const turbineBed=play('wash',0,1,0,0,0,true)
  const passing=play('core',0,1,0,0,1600,true),rocket=play('wind',0,1,0,0,3400,true)
  // A single preloaded source follows the weighted centre of nearby stations.
- const plant=sector==='fire',polar=sector==='ice'
+ const plant=sector==='fire'||sector==='storm',polar=sector==='ice'
  const station=plant||polar?play(plant?'core':'wind',0,1,0,0,plant?890:3650,true):null
  let hornAt=0,under=false,previousSpeed=0,previousTime=-1,burn=false
  const clamp=x=>Math.max(0,Math.min(1,x))
