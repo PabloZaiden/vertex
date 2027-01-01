@@ -1,24 +1,70 @@
-# VERTEX • Plan de producción y criterios de calidad
+# Vertex · Plan de producción y criterios de cierre
 
-## Plan vigente de Skybreak
+**Corte del 1 de enero de 2027** · Versión jugable revisada `e12b0e7` · [Juego publicado](https://pablozaiden.github.io/vertex/) · [Historial de pruebas](HANDOFF.md) · [Cómo reproducirlas](DEVELOPMENT.md)
 
-[Dirección visual de Breakwater](breakwater/README.md) · El 3D jugable debe igualar o superar las seis referencias. El primer tramo a validar es el vuelo rasante bajo el puente.
+Skybreak y las cuatro misiones de campaña están implementados y publicados. **Quedan abiertos cuatro frentes.** La próxima tarea es comparar el vuelo rasante bajo el puente de Black Tide con el arte y corregir las diferencias en el juego. El rendimiento en dispositivos físicos queda postergado por decisión del usuario.
 
-Black Tide es la primera misión ofensiva en la bahía. Para la siguiente revisión, grabar una pasada bajo el puente, el ataque a los depósitos, un agarre de Robot y el combate con Vesper. Revisar la transición entre formas, la lectura de los objetivos y el costo de una salva durante un derrumbe en el teléfono.
+## Qué ya se puede jugar
 
-| Orden | Trabajo | Cómo evaluarlo |
+| Escenario | Implementado | Evidencia visual local |
 |---|---|---|
-| 1 | Construir el protagonista definitivo con un esqueleto mecánico común, bisagras, actuadores y espacio real para replegar cada pieza. Modelar paneles, cabina y juntas. Crear mapas de normales, pintura, rugosidad y desgaste y versiones simplificadas para distancia. | Revisar cada transformación en cámara lenta desde cuatro ángulos. Seguir el recorrido de una pieza de una forma a otra y corregir intersecciones. |
-| 2 | Llevar Manta al mismo acabado. Diferenciar después Reaper, Wasp, Sentinel y Eclipse por silueta, propulsión y anticipación. | Reconocer el rival y cuándo carga el ataque con la interfaz apagada. |
-| 3 | Integrar grabaciones propias o con licencia de turbinas, mecanismos e impactos. Mezclar según distancia, velocidad y dirección. Dar prioridad a la alerta entrante. | Comparar a igual volumen en auriculares y parlante mono durante una salva completa. |
-| 4 | Añadir daño visual por pieza, fragmentos, iluminación transitoria y estelas que se disipen en el espacio. | Seguir al blanco a través del humo y distinguir una intercepción de un impacto. |
-| 5 | Probar oleadas con roles complementarios y un jefe que dé motivos para usar las tres formas. Explorar blancos destruibles después. | Registrar qué decisiones cambian al repetir el encuentro. |
+| Skybreak | Supervivencia independiente, oleadas, ciudad con tránsito, edificios destruibles, azoteas, parque y práctica de vuelo y combate. | [Seis vistas antes y después](skybreak/index.html) |
+| Black Tide | Patrulla del puente, carguero móvil, dos depósitos, contraataque y Vesper con relés y núcleo vulnerable. | [Bahía, puente, puerto y ciudad](tide/index.html) |
+| Whiteout | Tres antenas, barridos con umbral de 55 m, refuerzos y ataque a Boreal durante el escaneo. | [Fiordo, antena, grúa y muelle](whiteout/index.html) |
+| Redline | Cuatro circuitos de refrigeración, sabotaje de tuberías como ruta alternativa y combate con Cinder. | [Caldera, torres y conductos](redline/index.html) |
+| Aftershock | Parque eólico, tres subestaciones, dos escoltas Echo y combate final contra Warden. | [Estrecho, cubierta y turbinas](meridian/index.html) |
 
-Primero alcanzar la calidad visual del arte conceptual. Después optimizar y medir tiempo por cuadro, memoria y temperatura en teléfono físico durante diez minutos. Conservar una referencia anterior, medir también los peores cuadros durante transformaciones y salvas y revisar la legibilidad en pantalla chica.
+### Sistemas compartidos implementados
+
+- **Piloto y combate.** Kestrel articulado con transformación reversible entre Jet, Hybrid y Robot. Armas, fijación de blancos, Warp, agarre, lanzamiento, esquiva y Overdrive contra hasta ocho rivales móviles. Manta, Reaper, Wasp, Sentinel y Eclipse tienen modelos orgánicos y poses de ataque. Hay visores del [piloto](http://localhost:8080/?inspect=1) y la [flota](http://localhost:8080/?inspect=fleet).
+- **Controles.** Táctil, gyro, mando y teclado. Tres distancias de cámara, mirada independiente del rumbo e inversión vertical unificada. Protección contra doble toque y recuperación del joystick ante interrupciones.
+- **Campaña.** Selección de misión, vuelo libre, introducciones salteables, objetivos, puntos de control, reintentos, dificultades, modificadores Iron y Blitz, rangos, récords y avance a la siguiente operación. [Reglas y controles](../README.md).
+- **Imagen y sonido.** Materiales con desgaste, reflejos, espuma, luces, humo, estelas y derrumbes. Música adaptativa, mezcla espacial, alerta de misil única que acelera y sube de tono, subtítulos y 14 líneas de ATLAS. [Fuentes y licencias](../assets/README.md).
+- **Motor.** WebGPU con Balanced por defecto, Lite para equipos limitados, opciones Native y Ultra, precarga de geometría y pipelines, caché de terreno, paquetes con reintentos, preferencias persistentes y exportación de diagnóstico.
+
+## Pendientes por prioridad
+
+Marcar una casilla cuando exista evidencia y enlazarla en [Continuidad](HANDOFF.md). Una implementación puede estar publicada y seguir pendiente de aceptación visual, jugable o en hardware.
+
+### 1. Calidad visual · abierto, prioridad actual
+
+Todos los entornos deben igualar o superar el arte durante el juego. Comparar encuadres equivalentes, primeros planos, vuelo bajo y movimiento con el personaje y el HUD. Conservar el antes y el después. Corregir silueta, escala, materiales, iluminación, atmósfera y detalle que desaparezca o titile al desplazarse.
+
+- [ ] **Black Tide.** Contrastar las [seis referencias de Breakwater](breakwater/README.md). Grabar el cruce bajo el puente, el ataque a los depósitos, un agarre de Robot y Vesper. Revisar agua, acantilados, puerto y torres desde cerca.
+- [ ] **Whiteout.** Comparar la escala de la antena, el hielo fracturado, la nieve en las laderas y el contacto del agua con los pilotes en la pasada del muelle.
+- [ ] **Redline.** Revisar densidad industrial, calor de los hornos, vapor y profundidad de la caldera al recorrer los conductos y destruirlos.
+- [ ] **Aftershock.** Comparar la luz rasante y el oleaje, pasar junto a las aspas y revisar el cableado, el desgaste y la escala de la cubierta durante el ataque.
+- [ ] **Skybreak.** Revisar desde la calle hasta las azoteas la variedad de fachadas, tránsito, vegetación y cambios de detalle. El comparador de esta ciudad usa la versión anterior como referencia de regresión.
+- [ ] **Personajes y efectos.** Revisar las transformaciones en cámara lenta desde cuatro ángulos, articulaciones e intersecciones. Reconocer cada rival y su anticipación sin HUD. Distinguir daño por pieza, impacto e intercepción a través del humo y mantener al blanco visible durante derrumbes.
+
+### 2. Audio · faltan voces y escucha final
+
+- [ ] Grabar e integrar la orden del carguero de Black Tide y las intervenciones de Aftershock. Hoy solo tienen subtítulos. El intento de generación anterior quedó bloqueado. Igualar voz, volumen y tratamiento de radio, actualizar el banco y su índice y documentar la procedencia.
+- [ ] Comprobar sincronía al saltar la introducción y al reintentar. Mantener subtítulos con Voice apagado. Comparar turbinas, mecanismos, impactos y diálogo en auriculares y mono. Verificar que una salva múltiple conserve una sola alarma y que el sonido se recupere tras una pausa o caída de rendimiento.
+
+### 3. Jugabilidad · falta validación de partidas reales
+
+- [ ] Completar las cuatro misiones desde el inicio en Standard con controles normales y sin daño inyectado. Registrar duración, muertes, objetivos confusos, tácticas y uso de cada forma. Comprobar las rutas alternativas y el paso entre misiones.
+- [ ] Repetir desde los puntos de control y comprobar restauración, puntaje, rangos y desbloqueos. Contrastar Cadet, Ace, Iron y Blitz. En Skybreak revisar la dificultad de las oleadas y la utilidad de las tres formas.
+- [ ] Ajustar ritmo y dificultad según esos resultados y repetir los encuentros afectados. Cerrar cuando los objetivos se entiendan, los ataques se puedan anticipar y las partidas terminen sin bloqueos.
+
+### 4. Estabilidad en dispositivos · postergado
+
+- [ ] En Safari de iPhone y iPad comprobar doble toque en menú y partida, joystick con dos dedos, pérdida de captura, rotación, pausa y regreso desde otra app. Probar disparo simultáneo, gyro e inversión del eje Y.
+- [ ] Medir al menos diez minutos por equipo con el perfil predeterminado. Incluir Balanced en iPhone y Lite en el iPad de menor memoria. Probar arranque frío y con caché, espera inmóvil, vuelta hacia la bahía, torres, transformaciones, salvas y derrumbes.
+- [ ] Guardar registros antes y después. Objetivo de 60 FPS sostenidos, sin pérdida del dispositivo, degradación progresiva, cortes de audio ni cargas tardías. Revisar tiempos de cuadro y picos, memoria residente, nuevas asignaciones de GPU y temperatura. Medir tiempos y distancias en segundos y metros.
+
+## Qué se verificó y hasta dónde
+
+| Evidencia registrada en la última entrega jugable | Alcance |
+|---|---|
+| Compilación, pruebas de preparación WebGPU, pantalla y joystick | Chromium y gestos simulados. Safari físico sigue abierto. |
+| Pruebas de Skybreak, balance y campaña | Las cuatro misiones pasaron la simulación con daño inyectado. La dificultad real requiere las partidas del punto 3. |
+| 40 muestras WebGPU y 30 vistas de comparadores por HTTP | Cero pipelines, texturas o buffers nuevos en las muestras. La medición cubre esas cámaras. La aceptación artística y la memoria sostenida se revisan por separado. |
 
 ## Archivo de la propuesta anterior
 
-Las secciones numeradas conservan referencias técnicas y criterios de evaluación. La campaña Blackout, sus hitos, sus estimaciones de producción y el rescate del viaducto quedaron descartados.
+Todo lo que sigue es histórico. Las secciones 03, 04 y 09 conservan criterios de diseño y evaluación para consulta. Blackout, el rescate del viaducto, las estimaciones y los hitos de aquella propuesta quedaron descartados. Los cuatro frentes anteriores definen el alcance vigente.
 
 ## 01 • Qué tiene que sentir el jugador
 

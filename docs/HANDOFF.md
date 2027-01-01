@@ -1,5 +1,9 @@
 # Continuidad de Vertex
 
+## 2027-01-01 · Estado del plan
+
+[Plan vigente](PLAN-AAA.md) actualizado sobre la versión jugable `e12b0e7`. Se separaron los sistemas publicados, las pruebas registradas y los pendientes de imagen, audio, jugabilidad y hardware. La próxima revisión empieza con el cruce bajo el puente de Black Tide frente a las seis referencias. Esta revisión solo cambia documentación. Se verificaron enlaces locales y correspondencia del HTML servido.
+
 ## 2026-12-31 · Entornos de campaña y Skybreak
 
 [Comparador de Skybreak](skybreak/index.html) con seis cámaras idénticas sobre 2bc080c y la versión actual. Usar node tools/whiteout-review.cjs --sky para reproducirlas. Los conjuntos de detalle ahora actualizan sus matrices dinámicas y priorizan piezas cercanas al llenar el cupo. Se ven escaleras, azoteas, balcones, marquesinas y entradas. Las copas del parque usan ramas con hojas y hay senderos, bancos y luminarias. La prueba de vuelo usa eventos de puntero para que el joystick adquiera y suelte el contacto real de prueba.
